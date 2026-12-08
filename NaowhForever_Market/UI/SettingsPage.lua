@@ -7,7 +7,7 @@ local Settings = ns.Shared.Settings
 
 local ORDER_AUCTIONEER, ORDER_SELLING, ORDER_AUCTIONS, ORDER_BAGS, ORDER_PRICES, ORDER_WATCH, ORDER_UPGRADES =
     5, 10, 15, 20, 30, 40, 45
-local ORDER_ORDERS, ORDER_LEDGER, ORDER_KEYS = 47, 50, 80
+local ORDER_ORDERS, ORDER_SNIPER, ORDER_LEDGER, ORDER_KEYS = 47, 48, 50, 80
 local TEXT_OFF = ns.L("Turn on The Market")
 local TEXT_PROFESSIONS_OFF = "Turn on Professions"
 local TEXT_NEEDS_TOOLTIP = ns.L("Needs Tooltip Lines")
@@ -16,12 +16,14 @@ local TEXT_NEEDS_BEST = ns.L("Needs Best Way to Sell")
 local TEXT_NEEDS_PERCENT = ns.L("Needs Undercut on Percent")
 local TEXT_NEEDS_AMOUNT = ns.L("Needs Undercut on Fixed Amount")
 local TEXT_NEEDS_ORDERS = ns.L("Needs Crates & Writs")
+local TEXT_NEEDS_SNIPER = ns.L("Needs Sniper")
 local MARGIN_RANGE = { 0, 100, 1 }
 local UNDERCUT_PERCENT_RANGE = { 1, 50, 1 }
 local UNDERCUT_AMOUNT_RANGE = { 1, 500, 1 }
 local AHEAD_RANGE = { 0, 200, 1 }
 local STEP_RANGE = { 0, 100, 5 }
 local USUAL_RANGE = { 0, 200, 10 }
+local SNIPER_RANGE = { 5, 100, 5 }
 local DURATIONS = { Market.C.DURATION_LABELS, Market.C.DURATIONS }
 local UNDERCUTS = { { match = "Match the Cheapest", step = "Smallest Step", silver = "One Silver",
     percent = "Percent", amount = "Fixed Amount" }, { "match", "step", "silver", "percent", "amount" } }
@@ -103,6 +105,15 @@ end
 local function OrdersWhy()
     if not PanelsOn() then return PanelsWhy() end
     return TEXT_NEEDS_ORDERS
+end
+
+local function SniperOn()
+    return Market.Sniper.On()
+end
+
+local function SniperWhy()
+    if not PanelsOn() then return PanelsWhy() end
+    return TEXT_NEEDS_SNIPER
 end
 
 local function QuantityNote()
@@ -306,6 +317,25 @@ page:Card({
           help = "How far over the cheapest listing the plan's Buy button still buys." },
         { key = "shopperLimit", label = "Ask Above Usual", slider = USUAL_RANGE, unit = "%", needs = OrdersOn, why = OrdersWhy,
           help = "Asks for a second click when a price is this far over your scans." },
+    },
+})
+
+page:Card({
+    id = "sniper", name = "Sniper", order = ORDER_SNIPER,
+    help = "Cheap listings found as they are listed, on the Buy tab beside the auction house.",
+    search = "snipe sniper deal bargain cheap new listing flip vendor sell price profit market value median",
+    rows = {
+        { key = "sniper", label = "Sniper", toggle = true, needs = PanelsOn, why = PanelsWhy,
+          help = "A Sniper view on Buy that keeps reading the auction house for cheap listings." },
+        { key = "sniperPercent", label = "Up to Market Value", slider = SNIPER_RANGE, unit = "%",
+          needs = SniperOn, why = SniperWhy,
+          help = "Lists an item at or under this share of its median price." },
+        { key = "sniperWatchOnly", label = "Watch List Only", toggle = true, needs = SniperOn, why = SniperWhy,
+          help = "Lists only the items on your Watch List." },
+        { key = "sniperVendor", label = "Vendor Flips", toggle = true, needs = SniperOn, why = SniperWhy,
+          help = "Also lists items selling for less than a vendor pays for them." },
+        { key = "sniperSound", label = "Sound on a Find", toggle = true, needs = SniperOn, why = SniperWhy,
+          help = "Plays a sound when the Sniper finds a listing." },
     },
 })
 

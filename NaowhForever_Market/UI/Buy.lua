@@ -1,4 +1,4 @@
--- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount, its shopping list bought from one button, and its runs, and in the full window the auction house's own search beside them.
+-- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount, its shopping list bought from one button, and its runs, the Sniper's cheap listings as they are listed, and in the full window the auction house's own search beside them.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -7,7 +7,7 @@ local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
 local Finder, Watch, Upgrades, Columns, Orders = Market.Finder, Market.Watch, Market.Upgrades, Market.Columns, Market.Orders
-local Plan, Route, Shopper = Market.Plan, Market.Route, Market.Shopper
+local Plan, Route, Shopper, Sniper = Market.Plan, Market.Route, Market.Shopper, Market.Sniper
 
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP, GAP = 40, 32, 15, 8, 3, 10
 local BUTTON_W, BUTTON_H = 86, 24
@@ -93,6 +93,8 @@ local UPGRADES_VIEW = { key = "upgrades", label = "Upgrades",
     tip = "Gear in your scans that beats what you wear, at or under your price." }
 local ORDERS_VIEW = { key = "orders", label = "Orders",
     tip = "Waylaid Crates and Craftsman's Writs, best value first, from your scans." }
+local SNIPER_VIEW = { key = "sniper", label = "Sniper",
+    tip = "Listings well under their usual price, or under what a vendor pays, as they are listed." }
 local KINDS = {
     { key = "crates", label = "Waylaid Crates" },
     { key = "writs", label = "Craftsman's Writs" },
@@ -102,7 +104,7 @@ local MODES = {
     { key = "fastest", label = "Fastest", tip = "Fewer zones to visit, without paying much more." },
 }
 
-local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter
+local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter, sniper
 local modes, planButton, runsButton, routeButton, showRuns, noPlan, shop
 local view = "watch"
 local kind = "crates"
@@ -344,6 +346,7 @@ function Page.Draw()
         Finder.Draw(orders)
         return DrawShop()
     end
+    if view == "sniper" then return Market.SniperView.Draw() end
     if view ~= "watch" then return Market.SearchView.Draw() end
     Finder.Draw(finder)
     DrawHead(finder.picked)
@@ -574,6 +577,12 @@ local function ShowView(key)
         searches:SetPoint("BOTTOMRIGHT")
     end
     if searches then searches:SetShown(key == "searches") end
+    if key == "sniper" and not sniper then
+        sniper = Market.SniperView.Build(column, WIDTH)
+        sniper:SetPoint("TOPLEFT", views, "BOTTOMLEFT", 0, -GAP)
+        sniper:SetPoint("BOTTOMRIGHT")
+    end
+    if sniper then sniper:SetShown(key == "sniper") end
     if upgrading and not upgrades then BuildUpgrades() end
     if upgrades then
         upgrades.box:SetShown(upgrading)
@@ -607,11 +616,12 @@ local function ViewList()
     shownViews[1], shownViews[2] = VIEWS[1], VIEWS[2]
     if Upgrades.On() then shownViews[#shownViews + 1] = UPGRADES_VIEW end
     if Orders.On() then shownViews[#shownViews + 1] = ORDERS_VIEW end
+    if Sniper.On() then shownViews[#shownViews + 1] = SNIPER_VIEW end
     return shownViews
 end
 
 local function ViewsKey()
-    return (Upgrades.On() and "u" or "") .. (Orders.On() and "o" or "")
+    return (Upgrades.On() and "u" or "") .. (Orders.On() and "o" or "") .. (Sniper.On() and "s" or "")
 end
 
 local function SyncViews()
@@ -619,7 +629,8 @@ local function SyncViews()
     if key == tabsShown then return end
     tabsShown = key
     Parts.SetTabs(views, ViewList())
-    if (view == "upgrades" and not Upgrades.On()) or (view == "orders" and not Orders.On()) then ShowView("watch") end
+    if (view == "upgrades" and not Upgrades.On()) or (view == "orders" and not Orders.On())
+        or (view == "sniper" and not Sniper.On()) then ShowView("watch") end
 end
 
 function Page.Build(parent)

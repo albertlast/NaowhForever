@@ -13,7 +13,7 @@ local Results = { list = list }
 Market.Results = Results
 
 local function Scan()
-    return ns.AuctionScanBrowsed ~= nil and ns.AuctionScanBrowsed()
+    return ns.AuctionScanBrowsed ~= nil and ns.AuctionScanBrowsed() or Market.Sniper.Running()
 end
 
 local function OnEvent(_, event, added)

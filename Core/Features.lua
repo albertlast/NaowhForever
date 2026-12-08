@@ -299,6 +299,7 @@ ns.FEATURES = {
         cheapUpgrades = false,
         cratesWrits = false,
         mailCollect = false,
+        sniper = false,
     },
     macros = {
         enabled = true,

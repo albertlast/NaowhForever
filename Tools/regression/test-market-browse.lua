@@ -25,6 +25,7 @@ local env, ns, M = t.env, t.ns, t.M
 
 local ran, search, picker = {}, nil, nil
 M.Searches = { Run = function(s) ran[#ran + 1] = s end }
+M.Sniper = { Running = function() return false end }
 local sortedBy = "lowest"
 M.Columns = {
     New = function() return {} end,

@@ -161,6 +161,7 @@ ns.Market = {
     Settings = { Get = function() return true end },
     Upgrades = { gains = {}, On = function() return false end },
     Orders = { On = function() return false end },
+    Sniper = { On = function() return false end },
     Shopper = { Stop = function() end },
     Pages = {},
     Dock = { Refresh = function() end },

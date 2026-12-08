@@ -17,6 +17,7 @@
     <Script file="Results.lua"/>
     <Script file="Searches.lua"/>
     <Script file="Upgrades.lua"/>
+    <Script file="Sniper.lua"/>
     <Script file="Orders.lua"/>
     <Script file="Plan.lua"/>
     <Script file="Shopper.lua"/>
@@ -50,6 +51,7 @@
     <Script file="UI\Prices.lua"/>
     <Script file="UI\Ledger.lua"/>
     <Script file="UI\Searches.lua"/>
+    <Script file="UI\Sniper.lua"/>
     <Script file="UI\Buy.lua"/>
     <Script file="UI\Shopping.lua"/>
     <Script file="UI\Move.lua"/>
