@@ -4,10 +4,12 @@ local listeners, frames, timers, account, messages = {}, {}, {}, {}, {}
 local BAG_SLOTS, TAB = 4, 6
 local containers = { [0] = {}, [1] = {}, [TAB] = {} }
 local slotCount = { [0] = BAG_SLOTS, [1] = BAG_SLOTS, [TAB] = 6 }
-local requests, now, combat, cursor = {}, 0, false, nil
+local requests, now, combat, cursor, usable = {}, 0, false, nil, true
 local pending, made, rows, prompt = nil, 0, {}, nil
 local MAX_STACK = 20
 local GEAR = 401
+local HEARTH, PICK, POLE, ARROWS, MARKED = 6948, 2901, 6256, 2512, 501
+local CLASSES = { [HEARTH] = { 15, 0 }, [PICK] = { 2, 14 }, [POLE] = { 2, 20 }, [ARROWS] = { 6, 2 }, [GEAR] = { 4, 1 } }
 local function Nothing() end
 local function Wipe(t) for k in pairs(t) do t[k] = nil end return t end
 local function Frame()
@@ -18,6 +20,7 @@ local function Frame()
     function f:UnregisterAllEvents() Wipe(self.events) end
     function f:Hide() self.shown = false end
     function f:IsShown() return self.shown end
+    function f:HookScript() end
     frames[#frames + 1] = f
     return f
 end
@@ -27,6 +30,7 @@ local panel, card, panelOwner
 local ns = { QoLSettings = S, GamepadStandDown = function() return false end, Apply = Nothing,
     L = function(text) return text end, Print = function(text) messages[#messages + 1] = text end,
     AccountSettings = function() return account end,
+    ScrapMarker = { Unscrap = Nothing, Refresh = Nothing },
     PromptText = function(_, text, _, onAccept) prompt = { text = text, accept = onAccept } end,
     Shared = { Parts = {}, Settings = {}, View = {} } }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -79,8 +83,9 @@ local env = setmetatable({ _G = { NaowhForever = ns }, wipe = Wipe, CreateFrame 
     GetCursorInfo = function() return cursor and "item" or nil end, GetTime = function() return now end,
     ClearCursor = function() cursor = nil end,
     BankFrame = bankFrame, BACKPACK_CONTAINER = 0, NUM_BAG_SLOTS = 1, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 1,
-    Enum = { BankType = { Character = 0 }, BagIndex = { CharacterBankTab_1 = TAB, CharacterBankTab_9 = TAB } },
-    C_Bank = { CanUseBank = function(kind) assert(kind == 0); return true end },
+    Enum = { BankType = { Character = 0 }, BagIndex = { CharacterBankTab_1 = TAB, CharacterBankTab_9 = TAB },
+        ItemClass = { Weapon = 2, Projectile = 6 }, ItemWeaponSubclass = { Generic = 14, Fishingpole = 20 } },
+    C_Bank = { CanUseBank = function(kind) assert(kind == 0); return usable end },
     C_Container = {
         GetContainerNumSlots = function(bag) return slotCount[bag] or 0 end,
         GetContainerNumFreeSlots = function() return 0, 0 end,
@@ -114,6 +119,10 @@ local env = setmetatable({ _G = { NaowhForever = ns }, wipe = Wipe, CreateFrame 
         end },
     C_Item = { GetItemInfo = function(id) return nil, "[" .. tostring(id) .. "]", 1, nil, nil, nil, nil, MAX_STACK end,
         GetItemFamily = function() return 0 end,
+        GetItemInfoInstant = function(id)
+            local class = CLASSES[id] or { 7, 0 }
+            return id, nil, nil, nil, nil, class[1], class[2]
+        end,
         IsEquippableItem = function(id) return id == GEAR end },
     bit = { band = function(a, b) return a == b and a or 0 end },
     C_Timer = { After = function(delay, fn) timers[#timers + 1] = { now + delay, fn } end },
@@ -146,6 +155,14 @@ local function Settle()
     Fire("BAG_UPDATE_DELAYED")
 end
 local function Clear() for _, bag in pairs(containers) do Wipe(bag) end end
+local function Advance(seconds)
+    now = now + seconds
+    local due = {}
+    for i = #timers, 1, -1 do
+        if timers[i][1] <= now then table.insert(due, 1, table.remove(timers, i)[2]) end
+    end
+    for _, fn in ipairs(due) do fn() end
+end
 local function Button(index) panel.actions[index][2]() end
 local function Said(text) return table.concat(messages, "\n"):find(text, 1, true) ~= nil end
 local function Row(title)
@@ -226,11 +243,19 @@ Clear()
 Wipe(messages)
 Place(0, 301, 5)
 Place(0, GEAR, 1, true)
+Place(0, PICK, 1)
 Place(1, 302, 20)
+Place(1, HEARTH, 1, true)
+Place(1, POLE, 1)
+Place(1, ARROWS, 200)
 Button(2)
 Settle()
 Settle()
+assert(not pending, "only the two loose stacks are deposited")
 assert(Carried(GEAR) == 1 and Carried(301) == 0 and Carried(302) == 0, "Empty Bags keeps soulbound gear")
+assert(Carried(HEARTH) == 1, "Empty Bags keeps the soulbound Hearthstone")
+assert(Carried(PICK) == 1 and Carried(POLE) == 1, "Empty Bags keeps unbound profession tools")
+assert(Carried(ARROWS) == 200, "Empty Bags keeps ammo")
 assert(account.bankEmptied["Player-1"][301] == 5 and account.bankEmptied["Player-1"][302] == 20,
     "what was emptied is remembered for this character")
 assert(Said("Deposited 25 items."), "the empty is reported")
@@ -269,7 +294,112 @@ combat = true
 count = #requests
 Button(2)
 assert(#requests == count, "nothing moves in combat")
+assert(Said("You can't move bank items in combat."), "a refused start says why")
 combat = false
+Wipe(messages)
+cursor = {}
+Button(1)
+assert(#requests == count and Said("Put down the item on your cursor first."), "an item on the cursor refuses the start")
+cursor = nil
+
+Clear()
+account.bankEmptied = nil
+Wipe(messages)
+Place(0, 701, 2)
+Button(2)
+Button(3)
+Button(3)
+assert(#requests == count + 1, "a press while another run moves waits")
+assert(#messages == 1 and Said("Another bank move is running"), "a waiting press says so once")
+Settle()
+assert(requests[#requests].bag == TAB and requests[#requests].id == 701, "the waiting Restore starts when Empty ends")
+Settle()
+assert(Carried(701) == 2 and next(account.bankEmptied["Player-1"]) == nil, "the queued Restore planned after Empty")
+
+Clear()
+Wipe(messages)
+Place(0, 702, 2)
+containers[0][1].locked = true
+count = #requests
+Button(2)
+assert(#requests == count and Said("Deposited 0 items."), "a locked stack is left alone")
+assert(account.bankEmptied["Player-1"][702] == nil, "a locked stack is not remembered")
+
+Clear()
+Wipe(messages)
+Place(0, 703, 2)
+Button(2)
+assert(pending and #requests == count + 1, "the move is requested")
+Advance(2)
+assert(Said("Deposited 0 items."), "a move the server never answers stops after the timeout")
+for _, f in ipairs(frames) do
+    if f ~= panel and f ~= bankFrame and f.events.BAG_UPDATE_DELAYED then error("a timed-out move releases its events") end
+end
+pending = nil
+containers[0][1].locked = nil
+
+Clear()
+Wipe(messages)
+Fire("BANKFRAME_CLOSED")
+Load("NaowhForever_QoL/Loot/BankMarker.lua")
+settings.bankMarkerMode = "move"
+Set("bankMarker", true)
+Place(0, MARKED, 4)
+ns.BankMarker.Mark(MARKED)
+Place(TAB, 101, 3)
+Fire("BANKFRAME_OPENED")
+Button(1)
+local restock = #requests
+assert(requests[restock].id == 101, "Restock starts first")
+Advance(1)
+assert(#requests == restock, "Bank Marker's deposit waits for Restock")
+assert(not Said("Another bank move is running"), "an automatic deposit waits without a chat line")
+Place(0, MARKED, 2)
+Settle()
+assert(requests[#requests].id == MARKED and requests[#requests].bag == 0, "Bank Marker deposits once Restock ends")
+Settle()
+assert(pending, "the waiting deposit counts what you hold when it runs")
+Settle()
+assert(Banked(MARKED) == 6 and Carried(MARKED) == 0, "the waiting deposit counts what you hold when it runs")
+assert(Carried(101) == 3, "both runs finished in one bank visit")
+
+local groupsPanel = panel
+Set("bankMarkerMode", "ask")
+Fire("BANKFRAME_CLOSED")
+Fire("BANKFRAME_OPENED")
+Place(0, MARKED, 3)
+ns.BankMarker.Mark(MARKED)
+Place(TAB, 101, 2)
+Advance(1)
+local ask = panel
+assert(ask ~= groupsPanel and ask.shown, "Ask First offers the marked items")
+panel = groupsPanel
+Wipe(messages)
+Button(1)
+restock = #requests
+ask.actions[1][2]()
+assert(#requests == restock and Said("Another bank move is running"), "a confirmed deposit waits and says so")
+Place(0, MARKED, 2)
+Settle()
+assert(requests[#requests].id == MARKED, "the confirmed deposit runs once Restock ends")
+Settle()
+assert(not pending and Banked(MARKED) == 9 and Carried(MARKED) == 2,
+    "a confirmation that waits deposits only the count it showed")
+Set("bankMarker", false)
+Fire("BANKFRAME_CLOSED")
+Fire("BANKFRAME_OPENED")
+
+Wipe(messages)
+Place(TAB, 101, 3)
+Button(1)
+Button(2)
+assert(Said("Another bank move is running"), "Empty waits for Restock")
+usable = false
+Fire("ITEM_LOCK_CHANGED")
+assert(not Said("Your character bank can't be used right now."), "a bank lost mid-run drops what waits")
+usable = true
+pending = nil
+for _, item in pairs(containers[TAB]) do item.locked = nil end
 
 Set("bankGroupsScope", "account")
 potions = Row("Potions")

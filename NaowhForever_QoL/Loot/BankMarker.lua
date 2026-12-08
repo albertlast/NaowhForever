@@ -32,7 +32,7 @@ local events, panel, bankOpen, offered, offerPending
 local ids, counts, remaining, held, seen = {}, {}, {}, {}, {}
 local guid
 local greyBag, greySlot, greyRunning, greyPending
-local Offer
+local Offer, Deposit
 
 local Bank = {}
 ns.BankMarker = Bank
@@ -181,9 +181,18 @@ local function Deposited(full, stacks)
     wipe(remaining)
 end
 
-local function Deposit()
+local function Resume()
+    Collect()
+    Deposit()
+end
+
+function Deposit()
     if panel then panel:Hide() end
-    if not AtBank() or Move.Busy() then return end
+    if not AtBank() then return end
+    if Move.Busy() then
+        if S.Get("bankMarkerMode") == "move" then return Move.Wait(Resume, true) end
+        return Move.Wait(Deposit)
+    end
     wipe(remaining)
     for i = 1, #ids do remaining[ids[i]] = counts[ids[i]] end
     Move.Run(remaining, nil, Allowed, Deposited)

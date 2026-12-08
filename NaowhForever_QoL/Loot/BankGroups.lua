@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
 local GetItemInfo = C_Item.GetItemInfo
+local GetItemInfoInstant = C_Item.GetItemInfoInstant
 
 local S = ns.QoLSettings
 local Parts, View = ns.Shared.Parts, ns.Shared.View
@@ -12,6 +13,8 @@ local Move = ns.BankMove
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
 local KEEP_LETTERS = 4
 local EMPTY = {}
+local CLASS_INDEX = 6
+local TOOLS = { [Enum.ItemWeaponSubclass.Generic] = true, [Enum.ItemWeaponSubclass.Fishingpole] = true }
 local SCOPE = { { char = "This Character", account = "Every Character" }, { "char", "account" } }
 local LIST_JOIN = ", "
 local TEXT_TITLE = ns.L("Bank by Group")
@@ -110,7 +113,10 @@ end
 
 local function Begin(onDone)
     wantBank, wantBags = Sum(toBank), Sum(toBags)
-    if not Move.Run(toBank, toBags, Allowed, onDone, true) then wipe(missing) end
+    local started, reason = Move.Run(toBank, toBags, Allowed, onDone, true)
+    if started then return end
+    wipe(missing)
+    if reason then ns.Print(reason) end
 end
 
 local function Restocked(full)
@@ -118,7 +124,7 @@ local function Restocked(full)
 end
 
 local function Restock()
-    if Move.Busy() then return end
+    if Move.Busy() then return Move.Wait(Restock) end
     wipe(toBank)
     wipe(toBags)
     wipe(missing)
@@ -154,15 +160,21 @@ local function EmptyDone(full)
     Report(TEXT_EMPTIED:format(wantBank - Sum(toBank)), full)
 end
 
+local function Kept(info)
+    if info.isBound then return true end
+    local classID, subclassID = select(CLASS_INDEX, GetItemInfoInstant(info.itemID))
+    return classID == Enum.ItemClass.Projectile or classID == Enum.ItemClass.Weapon and TOOLS[subclassID]
+end
+
 local function Empty()
-    if Move.Busy() then return end
+    if Move.Busy() then return Move.Wait(Empty) end
     wipe(toBank)
     wipe(toBags)
     wipe(missing)
     for bag = BACKPACK_CONTAINER, LAST_BAG do
         for slot = 1, GetContainerNumSlots(bag) do
             local info = GetContainerItemInfo(bag, slot)
-            if info and not (info.isBound and C_Item.IsEquippableItem(info.itemID)) then
+            if info and not Kept(info) then
                 toBank[info.itemID] = (toBank[info.itemID] or 0) + (info.stackCount or 1)
             end
         end
@@ -182,7 +194,7 @@ local function Restored(full)
 end
 
 local function Restore()
-    if Move.Busy() then return end
+    if Move.Busy() then return Move.Wait(Restore) end
     local record = Emptied()
     if not (record and next(record)) then return ns.Print(TEXT_NOTHING) end
     wipe(toBank)

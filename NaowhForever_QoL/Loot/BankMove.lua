@@ -11,12 +11,17 @@ local MOVE_TIMEOUT = 2
 local STACK_SIZE = 8
 local EMPTY = {}
 local EVENTS = { "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BANKFRAME_CLOSED", "PLAYER_REGEN_DISABLED" }
+local TEXT_WAIT = ns.L("Another bank move is running; this one starts when it finishes.")
+local TEXT_COMBAT = ns.L("You can't move bank items in combat.")
+local TEXT_CURSOR = ns.L("Put down the item on your cursor first.")
+local TEXT_NO_BANK = ns.L("Your character bank can't be used right now.")
 
 local events, running, timeoutPending, deadline
 local deposit, withdraw, allow, done, split
 local waitingID, waitingOut, beforeBags, beforeBank
 local stacks, waitingBag, waitingSlot, waitingSize, partialBag, partialSlot
 local Step, CheckTimeout
+local queue = {}
 
 local Move = {}
 ns.BankMove = Move
@@ -93,6 +98,8 @@ local function Finish(full)
     local callback = done
     done = nil
     callback(full, stacks)
+    if not C_Bank.CanUseBank(Enum.BankType.Character) then wipe(queue) end
+    while not running and #queue > 0 do table.remove(queue, 1)() end
 end
 
 function CheckTimeout()
@@ -186,7 +193,10 @@ function Step()
 end
 
 local function OnEvent(_, event)
-    if event == "BANKFRAME_CLOSED" or event == "PLAYER_REGEN_DISABLED" then return Finish() end
+    if event == "BANKFRAME_CLOSED" or event == "PLAYER_REGEN_DISABLED" then
+        wipe(queue)
+        return Finish()
+    end
     Step()
 end
 
@@ -194,8 +204,23 @@ function Move.Busy()
     return running == true
 end
 
+function Move.Wait(start, quiet)
+    for i = 1, #queue do
+        if queue[i] == start then return end
+    end
+    queue[#queue + 1] = start
+    if not quiet then ns.Print(TEXT_WAIT) end
+end
+
+local function Refusal()
+    if InCombatLockdown() then return TEXT_COMBAT end
+    if GetCursorInfo() then return TEXT_CURSOR end
+    return TEXT_NO_BANK
+end
+
 function Move.Run(toBank, toBags, allowed, onDone, canSplit)
-    if running or not AtBank() then return false end
+    if running then return false end
+    if not AtBank() then return false, Refusal() end
     deposit, withdraw, allow, done, split = toBank or EMPTY, toBags or EMPTY, allowed, onDone, canSplit
     running, stacks, waitingID, partialBag, partialSlot = true, 0, nil, nil, nil
     if not events then

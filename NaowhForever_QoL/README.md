@@ -1810,7 +1810,10 @@ NaowhForever_QoL/
 - Each deposit checks for a compatible empty slot or enough unlocked matching stack space first. A full
   bank stops the session with a chat message before calling the move API. Specialty bag families count
   only for matching items. The result separates source stacks from the individual items they contain.
-- Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight. Inventory and
+- Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight; a deposit that finds a
+  Bank by Group run moving waits for it (`Move.Wait`) instead of being lost for the visit. Under Move
+  Automatically it waits without a chat line and counts the marked items in your bags again when it runs; an
+  Ask First confirmation that waits keeps the counts its panel showed. Inventory and
   lock events advance it after both carried count decreases and character bank count increases.
   `MOVE_TIMEOUT` stops a stalled operation, including a full bank or a rejected item, without removing the
   remaining marks. The timeout is a watchdog, not a polling loop. Bank Marker never splits a stack: a stack
@@ -1835,9 +1838,12 @@ NaowhForever_QoL/
   an Every Character edit also drops this character's own rule for that group, so the default shows.
 - Restock deposits first, then withdraws, so the deposits free the bag space the withdrawals need. What the
   bank does not have is listed in chat after the counts of what moved.
-- Empty Bags deposits every bag item but soulbound equipment and adds what moved to `bankEmptied[guid]`;
-  Restore Bags withdraws those counts and forgets what came back or is no longer in the bank. What a full bag
-  left behind stays listed for the next Restore.
+- Empty Bags deposits every bag item but bound items (the Hearthstone among them), ammo
+  (`Enum.ItemClass.Projectile`) and profession tools, and adds what moved to `bankEmptied[guid]`. On Forever the
+  unbound tools are weapons of the Generic subclass (Mining Pick, Blacksmith Hammer, Skinning Knife, Arclight
+  Spanner) or Fishing Poles, read with `GetItemInfoInstant`; enchanting rods are bound. Restore Bags withdraws
+  those counts and forgets what came back or is no longer in the bank. What a full bag left behind stays listed
+  for the next Restore.
 - It moves through `BankMove.lua`, one move at a time, as Bank Marker does: the first move runs from the
   button's click and the rest from `BAG_UPDATE_DELAYED` and `ITEM_LOCK_CHANGED`. When only part of a stack is
   wanted it splits that part (`SplitContainerItem`) straight onto an empty slot or a matching stack with room
@@ -1845,6 +1851,10 @@ NaowhForever_QoL/
   `ClearCursor` and the run stops, so nothing is left on the cursor or locked. A whole stack goes by
   `UseContainerItem`: with `Enum.BankType.Character` into the bank, with no bank type out of it, as
   Blizzard's own bank buttons do.
+- One run moves at a time. A press while Bank Marker or another button's run is moving says so in chat and starts
+  when that run ends, planned then, so a Restore pressed during an Empty brings back what the Empty just stored.
+  Closing the bank, combat, or a run ending because the bank can no longer be used drops what waits. A start
+  the mover refuses says why: combat, an item on the cursor, or a bank that cannot be used.
 - Room is checked before each move, and a full bank or full bags stops the run with a chat line. Withdrawals
   count only the backpack and bags up to `NUM_BAG_SLOTS` as room: the reagent bag takes only reagents, and
   what its family reports on Forever is unverified.
