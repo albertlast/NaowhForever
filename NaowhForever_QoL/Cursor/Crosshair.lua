@@ -21,7 +21,8 @@ local MELEE = { WARRIOR = 1715, ROGUE = 1752, HUNTER = 2973, SHAMAN = 17364, PAL
 local DRUID_MELEE = { [CAT_FORM] = CLAW, [BEAR_FORM] = MAUL, [DIRE_BEAR_FORM] = MAUL }
 local EVENTS = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
     "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_TARGET_CHANGED", "UPDATE_SHAPESHIFT_FORM",
-    "SPELLS_CHANGED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }
+    "SPELLS_CHANGED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "PLAYER_ENTERING_WORLD" }
+local CONTENT = { party = "crossInDungeons", raid = "crossInDungeons", pvp = "crossInPvP", arena = "crossInPvP" }
 
 local PREVIEW_FIT = ns.QoLConstants.CURSOR_PREVIEW_FIT
 local STAGE_H = 170
@@ -34,7 +35,8 @@ local ARM_RANGE, THICKNESS_RANGE, GAP_RANGE = { 4, 100, 1 }, { 1, 20, 1 }, { 0, 
 local CIRCLE_RANGE, OUTLINE_RANGE, OFFSET_RANGE = { 10, 200, 1 }, { 1, 5, 1 }, { -500, 500, 1 }
 local STATES = {
     { key = "inRange", label = "In Range", tip = "No target, or your target in melee range: the crosshair in its own colors." },
-    { key = "outOfRange", label = "Out of Range", tip = "Your target out of melee range.", needs = "crossMelee" },
+    { key = "outOfRange", label = "Out of Range", tip = "Your target out of melee range.",
+      needs = function() return S.Get("crossMelee") or S.Get("crossOutOfRangeOnly") end },
 }
 local SUMMARY_ONE, SUMMARY = ns.L("%d arm%s%s%s"), ns.L("%d arms%s%s%s")
 local WITH_DOT, WITH_CIRCLE, COMBAT_ONLY = ns.L(", dot"), ns.L(", circle"), ns.L(", in combat only")
@@ -179,6 +181,9 @@ end
 
 local function Visible()
     if S.Get("crossCombatOnly") and not inCombat then return false end
+    if S.Get("crossOutOfRangeOnly") and not outOfMelee then return false end
+    local _, kind = IsInInstance()
+    if not S.Get(CONTENT[kind] or "crossInWorld") then return false end
     return not (S.Get("crossHideMounted") and IsMounted())
 end
 
@@ -204,6 +209,7 @@ local function SetOutOfMelee(out)
     if out == outOfMelee then return end
     outOfMelee = out
     Layout()
+    frame:SetShown(On() and Visible())
 end
 
 local function HasTarget()
@@ -219,7 +225,9 @@ local function Tick(_, elapsed)
     tickAcc = 0
     local inRange = C_Spell.IsSpellInRange(spell, "target")
     if inRange == nil or Secret(inRange) then return end
-    if not inRange and lastInRange == true and S.Get("crossMeleeSound") then StartAlarm() end
+    if not inRange and lastInRange == true and S.Get("crossMelee") and S.Get("crossMeleeSound") then
+        StartAlarm()
+    end
     if inRange then StopAlarm() end
     lastInRange = inRange
     SetOutOfMelee(not inRange)
@@ -227,9 +235,9 @@ end
 
 local function EvaluateMelee()
     spell = MeleeSpell()
-    if On() and S.Get("crossMelee") and spell and HasTarget() then
+    if On() and (S.Get("crossMelee") or S.Get("crossOutOfRangeOnly")) and spell and HasTarget() then
         ticker:SetScript("OnUpdate", Tick)
-        if not S.Get("crossMeleeSound") then StopAlarm() end
+        if not (S.Get("crossMelee") and S.Get("crossMeleeSound")) then StopAlarm() end
     else
         ticker:SetScript("OnUpdate", nil)
         StopAlarm()
@@ -312,6 +320,7 @@ local function PaintPreview(preview, state)
     local out = state == "outOfRange"
     local span = Look.Paint(preview.shape, preview.parts, out)
     preview.shape:SetScale(math.min(1, PREVIEW_FIT / math.max(1, span * 2)))
+    preview.shape:SetShown(out or not S.Get("crossOutOfRangeOnly"))
     preview.note:SetText("")
 end
 
@@ -333,6 +342,13 @@ ns.Shared.Settings.Page("QoL/Cursor & Crosshair", S):Card({
         Group("When"),
         { key = "crossCombatOnly", label = "Only In Combat", toggle = true },
         { key = "crossHideMounted", label = "Hide While Mounted", toggle = true },
+        { key = "crossOutOfRangeOnly", label = "Only Out of Melee Range", toggle = true,
+          help = "Shows only while your target is out of melee range, using the check under Out of Melee "
+              .. "Range. With Only In Combat on as well, only in combat. With no melee ability to check "
+              .. "(see Melee Spell ID), it never shows." },
+        { key = "crossInWorld", label = "Show in the World", toggle = true },
+        { key = "crossInDungeons", label = "Show in Dungeons and Raids", toggle = true },
+        { key = "crossInPvP", label = "Show in Battlegrounds", toggle = true },
         Group("Shape"),
         { key = "crossTop", label = "Top Arm", toggle = true },
         { key = "crossRight", label = "Right Arm", toggle = true },
