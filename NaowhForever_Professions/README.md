@@ -56,6 +56,8 @@ NaowhForever_Professions/
                        (P.ReagentUses)
   Consumables.lua      the consumables that suit you, by class, mana and level, the best marked, and every enchant by slot (P.Consumables)
   CraftQueue.lua       queued crafts, prerequisites, missing materials and click-driven execution (P.CraftQueue)
+  Gather.lua           the queue's gathering plan: each missing material from bags, bank, alts, a vendor or the
+                       auction house, and taking it from the bank (P.Gather)
   Patterns.lua         favourites at a trainer, and their patterns to buy (P.Patterns, ns.TrainerServiceInfo)
   Disenchant.lua       the bag items Disenchant can take, the ones you keep, the next one (P.Disenchant)
   DisenchantDeals.lua  resumable auction-scan searches for profitable and low-cost items (P.DisenchantDeals)
@@ -100,6 +102,8 @@ NaowhForever_Professions/
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
     Link.lua           the Link title bar button: your profession's trade link into an open chat box, or a menu that posts it
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
+    CraftGather.lua    the Crafting Queue's Gather tab: a step per missing material, with Take, a vendor pin and
+                       the Shopping List (P.CraftGatherView)
     CraftQueue.lua     the standalone Crafting Queue window (ns.ToggleCraftQueue)
     TrainFavorites.lua Train Favorites beside the trainer
     FavoriteMarks.lua  stars beside favorite unlearned recipes at trainers and merchants
@@ -720,6 +724,27 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   count on top of the queue's, and X takes the row off, the queued craft included. The next entry is
   selected only when its own profession is open; otherwise the open profession keeps its selection and
   the queue waits on Open First. The `ns.OnApply` listener acts only when the queue turns on or off.
+- Gathering Plan (`craftGather`) is off by default and needs the Crafting Queue. Off, the queue window has no
+  tabs and registers nothing more. On, it gets Queue and Gather tabs; the Gather list is built the first time
+  that tab is picked, and is worked out again only while it shows, on the window's own bag and profession
+  events plus `BANKFRAME_OPENED` and `BANKFRAME_CLOSED`.
+- The plan adds up every queued entry's reagents and takes off what queued entries make, so an intermediate
+  the queue already crafts (a bar for a later craft) is not gathered, and a material two crafts use is counted
+  once for both. It never reads the queue's order: the totals are the same whichever runs first.
+- Each material is taken from your bags, then your bank (`R.BankCount`), then your characters, then a vendor
+  or the auction house. A vendor material goes to a vendor unless Vendor Items on Shopping List is on and the
+  last scan has it cheaper on the auction house, as the Shopping List routes it; with that setting off the
+  Shopping List leaves vendor materials out, so they can only come from a vendor.
+- Your characters' counts are Quality of Life's Alt Item Counts (`account.alts`, by realm and faction): bags,
+  bank and mailbox, saved as each character last saw them. They are read only while QoL is loaded and Alt
+  Item Counts is on, which is what keeps all three up to date; otherwise the list says to turn it on. Your
+  own bags and bank are read live, and your own mailbox from that store, so they are never counted twice.
+  An alt with the most comes first.
+- Take moves whole stacks from the character bank (`CharacterBankTab_1` to `_9`) with
+  `C_Container.UseContainerItem`, as the game's own bank slot click does, until the count is covered, so it
+  can take a little more than the step asks; splitting a stack would need the cursor. It shows only while
+  you are at a banker (`C_PlayerInteractionManager.IsInteractingWithNpcOfType`) and does nothing in combat.
+  Locked slots are skipped; full bags are left to the game's own error.
 - Character profession state uses `Shared.CharacterData`: Forever surnames let two characters share a
   first name, so name and realm are not unique. A former name-and-realm table moves to the first GUID
   that uses it. It used to stay, and every later character with that first name started with a copy.
@@ -1050,6 +1075,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   (AuctionHouse.lua), `test-professions-ah-panels.lua` (the panels' edge, AuctionHouse.lua),
   `test-profession-merchant-events.lua` (Vendors.lua),
   `test-shopping-list-plan.lua` (ShoppingPlan.lua), `test-profession-craft-queue.lua` (CraftQueue.lua),
+  `test-profession-craft-gather.lua` (Gather.lua),
   `test-shopping-consumables.lua` (Consumables.lua),
   and the looks in `test-icon-look.lua` and
   `test-qol-bars-look.lua`.

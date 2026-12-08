@@ -97,6 +97,10 @@ local function ShoppingOn()
     return On() and S.Get("shoppingList") == true
 end
 
+local function CraftQueueOn()
+    return ShoppingOn() and S.Get("craftQueue") == true
+end
+
 local function ShoppingVendorOn()
     return ShoppingOn() and S.Get("shoppingVendor") == true
 end
@@ -348,6 +352,9 @@ page:Card({
         { key = "craftQueue", label = "Crafting Queue", toggle = true, needs = ShoppingOn,
           why = "Needs Shopping List",
           help = "Queues crafts and prerequisites, and adds their missing materials to the Shopping List." },
+        { key = "craftGather", label = "Gathering Plan", toggle = true, needs = CraftQueueOn,
+          why = "Needs Crafting Queue",
+          help = "A Gather tab in the Crafting Queue: where each missing material is, and how to get it." },
         { key = "shoppingVendor", label = "Vendor Items on Shopping List", toggle = true, needs = ShoppingOn,
           why = "Needs Shopping List",
           help = "Lists materials vendors sell under Buy from Vendor, with Buy buttons beside the merchant." },

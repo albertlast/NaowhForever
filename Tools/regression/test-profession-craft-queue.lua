@@ -470,9 +470,20 @@ ns.Shared = {
         TitleBar = function(window) return CreateFrame(nil, nil, window) end,
         FooterBrand = Noop,
         Resizable = Noop,
+        Tabs = function(parent, _, _, onPick)
+            local bar = CreateFrame(nil, nil, parent)
+            bar.onPick = onPick
+            return bar
+        end,
+        SetTabs = Noop,
+        PaintTabs = function(bar, shown) bar.picked = shown end,
+        IconButton = function(parent) return CreateFrame(nil, nil, parent) end,
     },
 }
 ns.Font = function(parent) return CreateFrame(nil, nil, parent) end
+function frameMethods:SetTextColor() end
+function frameMethods:GetStringHeight() return 0 end
+function frameMethods:SetText(text) self.text = text end
 local labelWidths = {}
 local buttons = {}
 ns.Button = function(parent, text, width)
@@ -496,7 +507,8 @@ env.GameTooltip = {
     AddLine = function(_, text) tooltipLines[#tooltipLines + 1] = text end,
     Show = Noop,
 }
-Load({ "NaowhForever_Professions/UI/CraftQueue.lua" }, env)
+Load({ "NaowhForever_Professions/Gather.lua", "NaowhForever_Professions/UI/CraftGather.lua",
+    "NaowhForever_Professions/UI/CraftQueue.lua" }, env)
 ns.OpenCraftQueue()
 
 local function Row(recipeID)
@@ -564,5 +576,34 @@ assert(queueWindow.width == 440 and queueWindow.minWidth == 440,
 queueWindow.width, queueWindow.subtitle.width = 600, 420
 ns.Professions.CraftQueueView.Render()
 assert(queueWindow.width == 600 and queueWindow.minWidth == 440, "a wide window was resized to its subtitle")
+
+local function TabBar()
+    for _, frame in ipairs(frames) do
+        if frame.onPick and frame.parent == queueWindow then return frame end
+    end
+end
+assert(not TabBar(), "the Queue and Gather tabs were built with Gathering Plan off")
+settings.craftGather = true
+ns.Professions.Recipes.BankCount = function() return 0 end
+ns.Professions.Vendors.VendorWaypoint = Noop
+env.C_Item.GetItemIconByID = function(id) return id end
+env.C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function() return false end }
+env.Enum = { PlayerInteractionType = { Banker = 1 } }
+ns.Professions.CraftQueueView.Render()
+local tabBar = TabBar()
+assert(tabBar and tabBar.shown and tabBar.picked == "queue", "turning Gathering Plan on did not show the tabs on Queue")
+Wipe(inventory)
+queue.Add(tradeSkill.GetRecipeInfo(101), 1)
+tabBar.onPick("gather")
+local gatherRow
+for _, frame in ipairs(frames) do
+    if frame.step and frame.shown then gatherRow = frame end
+end
+assert(gatherRow and gatherRow.name.text == "Buy 2 x Item 5000 on the auction house",
+    "the Gather tab did not list the material its prerequisite craft needs as a step")
+queue.Clear()
+settings.craftGather = false
+ns.Professions.CraftQueueView.Render()
+assert(not tabBar.shown, "turning Gathering Plan off left the tabs up")
 
 print("Crafting queue regression test: PASS")

@@ -267,6 +267,7 @@ ns.FEATURES = {
         shoppingList = false,
         shoppingListDock = false,
         craftQueue = false,
+        craftGather = false,
         shoppingVendor = false,
         shoppingVendorAuto = false,
         makeReagents = false,

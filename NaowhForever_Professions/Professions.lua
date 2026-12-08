@@ -19,7 +19,7 @@ local S = ns.UI.ModuleSettings("professions", {
     craftTimerFont = "", craftTimerFontSize = 14, craftTimerOutline = "OUTLINE", craftTimerTexture = "",
     craftTimerBgAlpha = 0.9,
     shoppingList = F.shoppingList, shoppingListDock = F.shoppingListDock,
-    craftQueue = F.craftQueue,
+    craftQueue = F.craftQueue, craftGather = F.craftGather,
     shoppingVendor = F.shoppingVendor, shoppingVendorAuto = F.shoppingVendorAuto,
     makeReagents = F.makeReagents, reagentUses = F.reagentUses,
     trainFavorites = F.trainFavorites, favoritesOnTop = F.favoritesOnTop, searchFavoritesAH = F.searchFavoritesAH,

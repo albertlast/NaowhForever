@@ -33,6 +33,7 @@
     <Script file="ReagentUses.lua"/>
     <Script file="Consumables.lua"/>
     <Script file="CraftQueue.lua"/>
+    <Script file="Gather.lua"/>
     <Script file="Patterns.lua"/>
     <Script file="Disenchant.lua"/>
     <Script file="DisenchantDeals.lua"/>
@@ -73,6 +74,7 @@
     <Script file="UI\Alts.lua"/>
     <Script file="UI\Link.lua"/>
     <Script file="UI\Tsm.lua"/>
+    <Script file="UI\CraftGather.lua"/>
     <Script file="UI\CraftQueue.lua"/>
     <Script file="UI\TrainFavorites.lua"/>
     <Script file="UI\FavoriteMarks.lua"/>
