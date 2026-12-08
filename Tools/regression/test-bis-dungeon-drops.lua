@@ -18,6 +18,7 @@ local EQUIP = {
     [12] = "INVTYPE_FINGER", [13] = "INVTYPE_HEAD", [14] = "INVTYPE_2HWEAPON",
     [20] = "INVTYPE_HEAD", [21] = "INVTYPE_HEAD", [22] = "INVTYPE_HEAD",
 }
+for id = 41, 49 do EQUIP[id] = "INVTYPE_HEAD" end
 
 -- [itemID] = { class, subclass, item level, required level, quality }, as the Journal's
 -- Data/Items.lua, and the dungeon that drops it.
@@ -66,7 +67,7 @@ end
 local function Fixture(class, level, sources, journal, dualWield)
     local list = Dungeons()
     local settings = { bisPvP = true }
-    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
+    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, BiSSellerSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
         Journal = journal ~= false and { Items = FACTS, Dungeons = function() return list end } or nil }
     local env = Env(ns, class, level, dualWield)
     ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
@@ -268,6 +269,29 @@ Case("a spec's ranking leaves out the other side's quest rewards", function()
     assert(List(m.R.Candidates(1, spec)) == "1,3,13", List(m.R.Candidates(1, spec)))
 end)
 
+Case("a spec's ranking leaves out what only the other side can buy or get", function()
+    local m = Fixture("MAGE", 60, { [41] = "Horde PvP vendor" .. SEP .. "Vendor",
+        [42] = "Alliance PvP vendor" .. SEP .. "Vendor", [43] = "Thora Feathermoon" .. SEP .. "Rare Spawn (Horde)",
+        [44] = "Lady Palanseer" .. SEP .. "Alterac Valley", [45] = "Mokvar" .. SEP .. "Orgrimmar",
+        [46] = "The Defilers - Revered" .. SEP .. "Reputation", [47] = "Kirin Tor - Honored" .. SEP .. "Reputation",
+        [48] = "Captain Dirgehammer" .. SEP .. "Stormwind City" })
+    m.ns.BiSSellerSide = { [44] = "Horde", [45] = "Horde", [48] = "Alliance" }
+    m.ns.BiSOtherSide = { Alliance = { [45] = { source = "Deliana" .. SEP .. "Ironforge", npc = 3, name = "Deliana",
+        map = 1, x = 1, y = 1, sells = true } }, Horde = {} }
+    m.ns.Journal.Factions = function(tab)
+        if tab == "pvp" then
+            return { { name = "Silverwing Sentinels", tab = tab, side = "Alliance", tiers = { { items = { 49 } } } },
+                { name = "Warsong Outriders", tab = tab, side = "Horde", tiers = { { items = { 49 } } } },
+                { name = "The Defilers", tab = tab, side = "Horde", tiers = { { items = { 46 } } } } }
+        end
+        return { { name = "Kirin Tor", tab = tab, tiers = { { items = { 47 } } } } }
+    end
+    local spec = { slots = { [1] = { 41, 42, 43, 44, 45, 46, 47, 48, 49, 13 } } }
+    assert(List(m.R.Candidates(1, spec)) == "42,45,47,48,49,13", List(m.R.Candidates(1, spec)))
+    m.ns.StatWeights.Faction = function() return "Horde" end
+    assert(List(m.R.Candidates(1, spec)) == "41,43,44,45,46,47,49,13", List(m.R.Candidates(1, spec)))
+end)
+
 Case("a spec's ranking and pre-raid picks leave out quest rewards the class cannot take", function()
     local m = Fixture("SHAMAN", 52, {}, false)
     m.ns.BiSClassQuests = { [2] = { 4, 2, 52, 50, 3, "Druid Quest" .. SEP .. "Quest", 1024, 9053 },
@@ -278,7 +302,7 @@ Case("a spec's ranking and pre-raid picks leave out quest rewards the class cann
 end)
 
 Case("PvP Gear off leaves PvP rank, PvP vendor, battleground and PvP faction gear out", function()
-    local m = Fixture("MAGE", 60, { [20] = "Rank 8" .. SEP .. "PvP Rank", [21] = "Horde PvP vendor" .. SEP .. "Vendor",
+    local m = Fixture("MAGE", 60, { [20] = "Rank 8" .. SEP .. "PvP Rank", [21] = "Alliance PvP vendor" .. SEP .. "Vendor",
         [22] = "Lady Palanseer" .. SEP .. "Alterac Valley", [15] = "The Defilers - Revered" .. SEP .. "Reputation",
         [16] = "Kirin Tor - Honored" .. SEP .. "Reputation" })
     m.ns.Journal.Factions = function(tab)

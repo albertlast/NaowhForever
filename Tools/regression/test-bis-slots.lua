@@ -41,7 +41,7 @@ local function Fixture(saved, char, worn, carried)
     ns.BiSClassQuests = {}
     ns.BiSWorldDrops = {}
     ns.BiSQuestLevels = {}
-    ns.BiSSpots, ns.BiSOtherSide = {}, {}
+    ns.BiSSpots, ns.BiSOtherSide, ns.BiSSellerSide = {}, {}, {}
     e.faction = "Alliance"
 
     -- A stand-in codec: what these cases care about is the payload, not how it is packed.

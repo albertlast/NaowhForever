@@ -58,7 +58,7 @@ local function Fixture(o)
         LevelPicks = function() return o.levelPicks end,
         Wieldable = function() return true end,
         ReqLevel = function(id) return (o.req or {})[id] or 1 end,
-        OtherSideQuest = function(id) return (o.otherSide or {})[id] == true end,
+        OtherSide = function(id) return (o.otherSide or {})[id] == true end,
         OtherClassQuest = function(id) return (o.otherClass or {})[id] == true end,
         Hidden = function(id) return (o.hidden or {})[id] == true end,
     }

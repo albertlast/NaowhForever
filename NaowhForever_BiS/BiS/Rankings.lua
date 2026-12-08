@@ -24,13 +24,17 @@ local WORLD_DROP = "World drop"
 local NOT_A_PLACE = { Crafted = true, Quest = true, ["Quest (Horde)"] = true, ["Quest (Alliance)"] = true,
     ["Quest Reward"] = true, [WORLD_DROP] = true, Reputation = true }
 local OTHER_SIDE_QUEST = { Alliance = "Quest (Horde)", Horde = "Quest (Alliance)" }
+local OTHER_SIDE_TAG = { Alliance = " (Horde)", Horde = " (Alliance)" }
+local OTHER_PVP_VENDOR = { Alliance = "Horde PvP vendor", Horde = "Alliance PvP vendor" }
 local PVP_PLACES = { ["PvP Rank"] = true, ["Alterac Valley"] = true }
 local PVP_VENDOR = "PvP vendor"
 local PVP_TAB = "pvp"
+local FACTION_TABS = { "reputation", PVP_TAB }
 local VIA_DETAIL = { quest = true, recipe = true }
 local EMPTY = {}
 
 local classSpecs
+local factionSide
 local rankPos = {}
 local drops, dropIDs
 local craftIDs, questIDs, worldIDs
@@ -217,8 +221,43 @@ function R.Ranked(set, order)
     return ids
 end
 
-function R.OtherSideQuest(itemID)
-    return Place(ns.BiSSource(itemID) or WORLD_DROP) == OTHER_SIDE_QUEST[SW.Faction()]
+local function OtherSide(itemID)
+    local seller = ns.BiSOtherSide[SW.Faction()]
+    return seller and seller[itemID]
+end
+
+local function FactionSide(itemID)
+    if not factionSide then
+        local J = ns.Journal
+        if not (J and J.Factions) then return nil end
+        factionSide = {}
+        for _, tab in ipairs(FACTION_TABS) do
+            for _, faction in ipairs(J.Factions(tab)) do
+                local side = faction.side or false
+                for _, tier in ipairs(faction.tiers) do
+                    for _, id in ipairs(tier.items) do
+                        if factionSide[id] == nil then
+                            factionSide[id] = side
+                        elseif factionSide[id] ~= side then
+                            factionSide[id] = false
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return factionSide[itemID]
+end
+
+function R.OtherSide(itemID)
+    local faction = SW.Faction()
+    local place, detail = Place(ns.BiSSource(itemID) or WORLD_DROP)
+    local tag = OTHER_SIDE_TAG[faction]
+    if place:sub(-#tag) == tag or detail == OTHER_PVP_VENDOR[faction] then return true end
+    local seller = ns.BiSSellerSide[itemID]
+    if seller and seller ~= faction and not OtherSide(itemID) then return true end
+    local side = FactionSide(itemID)
+    return side and side ~= faction or false
 end
 
 function R.OtherClassQuest(itemID)
@@ -242,7 +281,7 @@ end
 function R.Candidates(slot, spec)
     local ids = {}
     for _, id in ipairs(spec and spec.slots[slot] or EMPTY) do
-        if C_Item.GetItemInfoInstant(id) and not R.OtherSideQuest(id) and not R.OtherClassQuest(id)
+        if C_Item.GetItemInfoInstant(id) and not R.OtherSide(id) and not R.OtherClassQuest(id)
             and not R.Hidden(id) then
             ids[#ids + 1] = id
         end
@@ -264,7 +303,7 @@ function R.PreRaid(key)
         local slot = gear[1]
         local partner = slots[Items.PAIR[slot]]
         for _, id in ipairs(preRaid[slot] or EMPTY) do
-            if id ~= partner and C_Item.GetItemInfoInstant(id) and not R.OtherSideQuest(id)
+            if id ~= partner and C_Item.GetItemInfoInstant(id) and not R.OtherSide(id)
                 and not R.OtherClassQuest(id) and not R.Hidden(id) then
                 if not slots[slot] then
                     slots[slot] = id
@@ -349,11 +388,6 @@ function R.WorldDrops(slot, ranked, near)
         end
     end
     return Offered(worldIDs, slot, ranked, near)
-end
-
-local function OtherSide(itemID)
-    local seller = ns.BiSOtherSide[SW.Faction()]
-    return seller and seller[itemID]
 end
 
 function ns.BiSSource(itemID)

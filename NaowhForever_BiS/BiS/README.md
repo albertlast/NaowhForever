@@ -39,7 +39,7 @@ BiS/
     ClassQuests.lua   the gear class quests reward, its facts, source and quest, for the picker (Tools/build/bis_class_quests.py)
     WorldDrops.lua    the rare and epic gear that drops anywhere in the world, its facts, for the picker (Tools/build/bis_world_drops.py)
     QuestLevels.lua   the level you can first take a quest that rewards a piece of gear, where above its own (Tools/build/bis_quest_levels.py)
-    Spots.lua         where the NPC with a BiS stands out in the world, and the other faction's vendor (Tools/build/bis_spots.py)
+    Spots.lua         where the NPC with a BiS stands out in the world, the other faction's vendor and who each seller sells to (Tools/build/bis_spots.py)
     Enchants.lua      every enchant, what it gives and goes on, the skill it needs (Tools/build/enchants.py)
   Rankings.lua        rankings, a level's picks, dungeon drops, crafts, class quest rewards, world drops, sources, Run Next (B.Rankings)
   Lists.lua           your lists, their old formats, the Auto list's, and the ns calls that change them (B.Lists)
@@ -124,7 +124,7 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   list's own. The new list is made on the tab on show, ticked or not.
 - New List can also start from Pre-raid BiS: for the spec picked, each slot's pick the level-60 pre-raid
   lists agree on and its next two as backups (`preRaid` in `NaowhForever_BiSData/BiS.lua`, `R.PreRaid`), leaving out
-  what the client does not know, the other side's quest rewards and a second of the ring or trinket
+  what the client does not know, what only the other side can get (`R.OtherSide`) and a second of the ring or trinket
   already picked. Naowh Picks sits under it, greyed, until Naowh's own lists ship.
 - Older saved lists are moved when read: a character's own list from before lists were shared joins
   its class's (named for the character unless it had a name), a flat item list is put in slots, and
@@ -219,6 +219,11 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   Dungeon Set 2) names your side's vendor and where they stand (`ns.BiSOtherSide`, `R.Spot`).
   Those two sell only to players on their Tier 0.5 quests, so `Data/QuestLevels.lua` gives what they
   sell those quests' level (58).
+- The rankings, Pre-raid BiS and the Auto list leave out what only the other side can get
+  (`R.OtherSide`): a quest, rare or world boss marked for it, a Horde or Alliance PvP vendor's piece,
+  a piece only factions of that side give (the Journal's `side`; a piece the battleground factions of
+  both sides list stays for both), and a piece only vendors friendly to that side sell
+  (`ns.BiSSellerSide`, which covers every seller, those in a redrawn city with no spot too).
 - The quests are the Journal's records (its `Data/BiSQuests.lua`), so its rules (what to do first,
   the level, the chain, the waypoint, tracking) work on them. A quest's race limit is kept aside, as
   the Journal's rules know none; a race the mask does not know of is let through. `RACE_BITS` is your
