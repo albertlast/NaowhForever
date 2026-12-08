@@ -9826,7 +9826,10 @@ L["The cheapest listing, %s, is under this group's floor, so this is its normal 
 L["The cheapest listing, %s, is over this group's ceiling, so this is its normal price."] = true
 L["The cheapest listing, %s, is over this group's ceiling, so this is the ceiling."] = true
 L["Nobody is selling this right now. Priced at this group's normal price, %s."] = true
+L["This group's rules price it under its floor, so this is the floor."] = true
+L["This group's floor is a share of a price this item does not have yet, so it is not posted."] = true
 L["Under its group's floor"] = true
+L["No price for its floor"] = true
 L["Its group keeps these in your bags"] = true
 L["Held by Group Rules"] = true
 L["Up Next: %s"] = true

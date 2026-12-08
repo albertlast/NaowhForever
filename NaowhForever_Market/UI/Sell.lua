@@ -103,7 +103,10 @@ local REASONS = {
     overCeiling = ns.L("The cheapest listing, %s, is over this group's ceiling, so this is its normal price."),
     ceiling = ns.L("The cheapest listing, %s, is over this group's ceiling, so this is the ceiling."),
     normal = ns.L("Nobody is selling this right now. Priced at this group's normal price, %s."),
+    raised = ns.L("This group's rules price it under its floor, so this is the floor."),
+    unpriced = ns.L("This group's floor is a share of a price this item does not have yet, so it is not posted."),
     heldfloor = ns.L("Under its group's floor"),
+    heldunpriced = ns.L("No price for its floor"),
     heldkeep = ns.L("Its group keeps these in your bags"),
     heldSection = ns.L("Held by Group Rules"),
     groupUpNext = ns.L("Up Next: %s"),
@@ -155,7 +158,7 @@ local function CanPost(entry)
     if not entry or not Post.Ready() then return false end
     local _, why = Sell.Price(entry)
     local state = Listings.state
-    if why == "held" then return false end
+    if why == "held" or why == "unpriced" then return false end
     if why ~= "hand" and state ~= "listed" and state ~= "noanswer" then return false end
     local deposit = Post.Deposit(entry, Sell.Quantity(entry), Sell.Duration())
     return Sell.Quantity(entry) > 0 and (deposit or 0) <= GetMoney() and Sell.BidFits(entry)
@@ -173,7 +176,7 @@ local function Reason(entry, price, why, ref, passed)
     if why == "under" then return REASONS.under:format(Coins(ref - price), Coins(ref)) end
     if why == "silver" then return REASONS.silver:format(Coins(ref - price), Coins(ref)) end
     if why == "match" and past then return REASONS.matchPast:format(Coins(ref), past) end
-    if why == "vendor" then return REASONS.vendor end
+    if why == "vendor" or why == "unpriced" then return REASONS[why] end
     if why == "held" then return REASONS.held:format(Coins(ref), Coins(price)) end
     return REASONS[why]:format(Coins(ref))
 end
@@ -256,8 +259,8 @@ local function DrawFocus()
         return
     end
     local price, why, ref, passed = Sell.Price(entry)
-    if why == "held" and not entry.held and Listings.state == "listed" then
-        Sell.Hold(entry.key)
+    if (why == "held" or why == "unpriced") and not entry.held and Listings.state == "listed" then
+        Sell.Hold(entry.key, why)
         return DrawFocus()
     end
     head.icon.texture:SetTexture(entry.icon)

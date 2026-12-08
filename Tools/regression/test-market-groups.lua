@@ -2,6 +2,8 @@
 -- tells its listeners when it changes; Sell prices a grouped item by its rules (undercut, held at the floor, clamped
 -- to the ceiling, its normal price with nobody selling), posts no more than they allow, and Post Group puts the
 -- group first in Up Next; My Auctions offers a grouped auction for cancel only when its repost stays at the floor.
+-- A share of the market value is of the scan's median, which Sell's own searches never lower; no path posts under
+-- the floor, and an item whose share floor has no price to work from is held instead of posted without one.
 
 local checks = 0
 local function Check(label, value) assert(value, label); checks = checks + 1 end
@@ -14,7 +16,8 @@ local ORE, HERB, CLOTH = 2770, 765, 2589
 
 local t = Page.Setup({ bags = { [0] = { Stack(CLOTH, 40), Stack(ORE, 20), Stack(HERB, 10) } },
     status = { [ORE] = COMMODITY, [HERB] = COMMODITY, [CLOTH] = COMMODITY },
-    scan = { [ORE] = 10000, [HERB] = 200, [CLOTH] = 50000 } })
+    scan = { [ORE] = 10000, [HERB] = 200, [CLOTH] = 50000 }, scanAt = 1 })
+t.medians = { [ORE] = 10000, [HERB] = 200, [CLOTH] = 50000 }
 local M, Sell = t.M, t.M.Sell
 local G = M.Groups
 
@@ -104,6 +107,80 @@ Sell.SetPrice(ORE, 3500)
 t.page.Draw()
 Check("until a price is typed by hand", t.post.enabled)
 
+local function Reread()
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.RunTimers()
+end
+local function Search(itemID, rows)
+    t.results.commodity[itemID] = rows
+    t.Fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemID)
+end
+
+Sell.Reset()
+G.Create("Herbs")
+G.Add(HERB, "Herbs")
+t.scan[HERB] = 1
+Check("a share of the market value is of the scan's median, not the lowest your own search saw",
+    G.Price("Herbs", "floor", HERB) == 100 and G.Price("Herbs", "ceiling", HERB) == 400)
+Reread()
+Sell.Pick(HERB)
+local herb = Sell.Focus()
+Search(HERB, { Theirs(1) })
+Check("so a listing dumped under the default floor is held, not matched", Sell.Held(herb) == "floor")
+
+G.Create("Cloth")
+G.Add(CLOTH, "Cloth")
+G.SetFrom("Cloth", "floor", "gold")
+G.Set("Cloth", "floor", 100000)
+G.Set("Cloth", "under", "normal")
+t.medians[CLOTH] = 50000
+Reread()
+Sell.Pick(CLOTH)
+local cloth = Sell.Focus()
+Search(CLOTH, { Theirs(30000) })
+price, why = Sell.Price(cloth)
+Check("Post at Normal never posts under a gold floor", price == 100000 and why == "raised")
+Search(CLOTH, { Theirs(150000) })
+price, why = Sell.Price(cloth)
+Check("nor does the normal price over the ceiling", price == 100000 and why == "raised")
+Search(CLOTH, {})
+price, why = Sell.Price(cloth)
+Check("nor the normal price with nobody selling", price == 100000 and why == "raised")
+G.SetFrom("Cloth", "floor", "market")
+G.SetFrom("Cloth", "normal", "gold")
+G.Set("Cloth", "normal", 20000)
+price, why = Sell.Price(cloth)
+Check("a gold normal price under a share floor posts at the floor", price == 25000 and why == "raised")
+G.Set("Cloth", "normal", 0)
+G.SetFrom("Cloth", "ceiling", "gold")
+G.Set("Cloth", "ceiling", 20000)
+Search(CLOTH, { Theirs(30000) })
+price, why = Sell.Price(cloth)
+Check("and so does a ceiling under the floor", price == 25000 and why == "raised")
+t.scan[CLOTH] = 1
+Reread()
+Search(CLOTH, {})
+price, why = Sell.Price(cloth)
+Check("as does your own lowest with nobody selling and no normal price", price == 25000 and why == "raised")
+
+t.medians[CLOTH] = nil
+Search(CLOTH, { Theirs(30000) })
+Check("with no price to work a share floor out from it is held", Sell.Held(cloth) == "unpriced")
+Sell.Pick(CLOTH)
+Search(CLOTH, {})
+t.page.Draw()
+Check("with nobody selling too, and Post stays off", select(2, Sell.Price(cloth)) == "unpriced"
+    and not t.post.enabled)
+G.SetFrom("Cloth", "floor", "gold")
+G.Set("Cloth", "floor", 100000)
+Check("a gold floor needs no price data", (Sell.Price(cloth)) == 100000)
+
+Sell.PostGroup("Cloth")
+G.Rename("Cloth", "Linen")
+Check("a rename during Post Group keeps the group first", Sell.Posting() == "Linen")
+G.Delete("Linen")
+Check("and a delete ends it", Sell.Posting() == nil)
+
 local function Key(itemID) return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 } end
 local w = World.Setup({
     owned = { { auctionID = 1, itemKey = Key(ORE), quantity = 5, buyoutAmount = 5000, status = 0 },
@@ -126,5 +203,8 @@ Check("a grouped auction whose repost would go under its floor is not offered fo
 Check("an auction in no group still is", A.Status(A.list[2]) == "undercut" and A.NextUndercut() == A.list[2])
 WG.Set("Ores", "floor", 3000)
 Check("but one whose repost stays at or over the floor is", A.Status(A.list[1]) == "undercut")
+WG.SetFrom("Ores", "floor", "market")
+Check("one whose share floor has no price to work from is not offered for cancel",
+    A.Status(A.list[1]) == "unpriced" and not A.ToCancel(A.list[1]))
 
 print("market groups: " .. checks .. " checks passed")

@@ -40,9 +40,9 @@ local function MatchedLater(auction)
 end
 
 local function UnderFloor(auction, low)
-    local group = Groups.Of(auction.itemID)
-    local floor = group and Groups.Price(group, "floor", auction.itemID)
-    return floor ~= nil and Sell.Repost(low) < floor
+    local floor, unknown = Groups.Price(Groups.Of(auction.itemID), "floor", auction.itemID)
+    if unknown then return "unpriced" end
+    if floor and Sell.Repost(low) < floor then return "floor" end
 end
 
 local function Status(auction)
@@ -54,10 +54,10 @@ local function Status(auction)
     if auction.ahead == 0 then
         if low ~= auction.price then return "lowest" end
         if not MatchedLater(auction) then return "last" end
-        return UnderFloor(auction, low) and "floor" or "matched"
+        return UnderFloor(auction, low) or "matched"
     end
     if auction.ahead <= S.Get("aheadAllowed") then return "ahead" end
-    return UnderFloor(auction, low) and "floor" or "undercut"
+    return UnderFloor(auction, low) or "undercut"
 end
 
 local function Ahead(auction)

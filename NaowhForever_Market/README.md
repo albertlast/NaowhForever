@@ -31,7 +31,7 @@ your price lands among them: a click takes a listing's price, and a row's Buy or
 yours down. My Auctions checks each of your auctions against the listings,
 undercut ones first, filtered by name, and cancels them one press at a time, of its button or of a key you bind. Groups,
 a tab with Farm's, keeps named groups of items, each with a floor, normal and ceiling price (in gold or a share of
-the market value or the two-week average), how many to keep in your bags, how many to post at most and what to do
+the market value (the median of the last full scan or the release's prices) or the two-week average), how many to keep in your bags, how many to post at most and what to do
 when the cheapest listing is under the floor; Post Group puts a group's items first in Sell's Up Next at those
 prices, and My Auctions offers a grouped auction for cancel only when its repost would stay at or over the floor. Shopping List, with Professions loaded, lists
 what your Shopping List and your alts' still need; a row clicked there shows its listings with Buy, and what you
@@ -420,20 +420,27 @@ NaowhForever_Market/
 - Groups are the account's, in two tables of `ns.AccountSettings()`, so mailing and banking by group can
   read the same ones later. `marketGroups` is keyed by group name, each a rule:
   `{ floor, floorFrom, normal, normalFrom, ceiling, ceilingFrom, keep, most, under }`. A price's `From` is
-  `"gold"` (the price is copper) or `"market"` or `"average"` (the price is a percent of QoL's market value,
-  `ns.AuctionPrice`, or of `History.Average` over `HISTORY_DAYS`); 0, or a source with no price yet, is no
-  price. `keep` and `most` are counts, 0 for none; `under` is `"skip"`, `"floor"` or `"normal"`.
+  `"gold"` (the price is copper) or `"market"` or `"average"` (the price is a percent of QoL's median,
+  `ns.AuctionMedianList()`, or of `History.Average` over `HISTORY_DAYS`); 0 is no price. `Price` returns nil and
+  true for a percent whose source has no price yet. The market value is the median, not `ns.AuctionPrice`: that
+  is the lowest buyout seen, which every search lowers, Sell's own listings search and your own posts
+  included, so a floor or ceiling taken from it was a share of the very listing it was checked against and
+  never fired. The median comes only from a full scan or the release's prices. `keep` and `most` are counts, 0 for none; `under` is `"skip"`, `"floor"` or `"normal"`.
   `marketGroupItems` maps item ID to group name, so an item is in one group at most and a rename moves
   every item with it. Names are the keys.
 - Other files use `Market.Groups`: `List()` (a new array of names, sorted as the page lists them), `Of(itemID)`
   (its group name or nil), `Items(name)` (a new array of item IDs, empty for none; a table passed second is
   wiped and filled instead), `Get(name)` (the rule table), and `OnChange(fn)`, The Market's own listener list
   as `Plan.OnChange` and `Shopper.OnChange` have it, called when a group is made, renamed or deleted or an
-  item is added or removed. Rule edits do not call it: they change no membership.
+  item is added or removed. Rule edits do not call it: they change no membership. A rename passes the old
+  and new names and a delete the old one, so Sell's Post Group follows the group or ends with it.
 - A grouped item on Sell is priced as any other (one step under the cheapest that is not yours, or matching
   it), then held to its rules: under the floor it posts at the floor, at the normal price or not at all, as
   `under` says; over the ceiling at the normal price, or the ceiling with none; with nobody selling, at the
-  normal price. The floor rounds up to the next price that can post, so it is never undercut. Keep in Bags and
+  normal price, or your last scan's price with none. No path posts under the floor: a normal price, ceiling or
+  scan price under it posts at the floor instead. A floor that is a percent of a source with no price for the
+  item (Auction Prices off, never scanned, no history) holds the item rather than posting it with no floor,
+  until a price is typed by hand. The floor rounds up to the next price that can post, so it is never undercut. Keep in Bags and
   Post at Most cap its quantity, Post at Most counting what this visit already posted (`Sell.Posted`); an item
   with nothing left to post is held. The rules apply whenever a grouped item is posted, not only from Post Group.
 - Post Group checks a group's items one at a time as Up Next reaches them, through Sell's own listings search,
@@ -443,7 +450,8 @@ NaowhForever_Market/
   is typed by hand. The group and what it held last until you leave the auction house (`Sell.Reset`).
 - My Auctions shows a grouped auction that is undercut or Matched as Below floor, and leaves it out of Cancel
   Undercut, when the price Sell would repost it at (`Sell.Repost`, the cheapest that is not yours less your
-  Undercut) is under the group's floor: cancelling it would only post it lower than you allow.
+  Undercut) is under the group's floor: cancelling it would only post it lower than you allow. A floor with no
+  price to work from leaves it out of Cancel Undercut too, as No price for its floor.
 - The Groups page adds an item by link through a post-hook on `ChatFrameUtil.InsertLink`, as Professions'
   shopping window does, installed the first time the page shows: a shift-click while its box has focus fills it.
 - An owned auction's item key info (`GetItemKeyInfo`) can be missing until

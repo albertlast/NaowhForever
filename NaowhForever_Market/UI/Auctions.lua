@@ -20,8 +20,8 @@ local LINE_GAP = 3
 local UNDERCUT_SMALL = 0.03
 local PERCENT = 100
 local SECONDS_PER_HOUR, SECONDS_PER_MINUTE = 3600, 60
-local STATUS_ORDER = { undercut = 1, matched = 2, floor = 3, checking = 4, noanswer = 5, ahead = 6, last = 7,
-    lowest = 8, sold = 9 }
+local STATUS_ORDER = { undercut = 1, matched = 2, floor = 3, unpriced = 3, checking = 4, noanswer = 5, ahead = 6,
+    last = 7, lowest = 8, sold = 9 }
 local SCROLL_IN = 4
 local NAME_LEFT = ROW_IN + ROW_ICON + ICON_GAP
 local STATUS_RIGHT = ROW_IN + CANCEL_W + PILL_GAP
@@ -52,6 +52,7 @@ local STATUS_TEXT = {
     matched = ns.L("Matched"),
     last = ns.L("Last"),
     floor = ns.L("Below floor"),
+    unpriced = ns.L("No price for its floor"),
 }
 
 local page, header, scroll, list, empty, nextButton, sorter
@@ -84,7 +85,7 @@ local function StatusLook(auction)
         return STATUS_TEXT.large:format(math.floor(under / auction.price * PERCENT + 0.5)), St.RED_RGB
     end
     if status == "matched" then return STATUS_TEXT.matched, St.WARN_RGB end
-    if status == "floor" then return STATUS_TEXT.floor, St.WARN_RGB end
+    if status == "floor" or status == "unpriced" then return STATUS_TEXT[status], St.WARN_RGB end
     if status == "ahead" then return STATUS_TEXT.ahead:format(auction.ahead), St.HAVE_RGB end
     if status == "last" then return STATUS_TEXT.last, St.HAVE_RGB end
     if status == "lowest" then return STATUS_TEXT.lowest, St.HAVE_RGB end
