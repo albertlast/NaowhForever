@@ -29,6 +29,7 @@ local LEVELS_RANGE = { 5, 30, 1 }
 local EMPTY = {}
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
 local BAGANATOR_CORNER = { corner = "top_right", priority = 1 }
+local MAIL_ICON = "Interface\\MailFrame\\Mail-Icon"
 
 local FOR_ALL = {
     [WEAPON] = { [14] = true, [20] = true },
@@ -98,6 +99,7 @@ local BANK_TIPS = {
     ask = ns.L("Bank: offered at the next character bank"),
     none = ns.L("Bank"),
 }
+local TEXT_MAIL_TIP = ns.L("Mail: attached when you open the Send tab")
 
 local marks, hooked, bagOf, slotOf = {}, {}, {}, {}
 local installed, registered, events = false, false, nil
@@ -126,13 +128,21 @@ local function BankMarked(id)
     return ns.BankMarker and ns.BankMarker.IsMarked(id)
 end
 
+local function MailOn()
+    return ns.MailMarker and ns.MailMarker.On()
+end
+
+local function MailMarked(id)
+    return ns.MailMarker and ns.MailMarker.IsMarked(id)
+end
+
 local function On()
     return S.Get("enabled") and S.Get("scrapMarker") == true
 end
 Scrap.On = On
 
 local function Active()
-    return On() or BankOn()
+    return On() or BankOn() or MailOn()
 end
 
 function Scrap.Modifier()
@@ -202,7 +212,7 @@ end
 
 local function RuleMatch(id)
     local wear, old = S.Get("scrapRuleWear"), S.Get("scrapRuleOld")
-    if not (wear or old) or Kept()[id] or QUEST_GEAR[id] or BankMarked(id) then return nil end
+    if not (wear or old) or Kept()[id] or QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) then return nil end
     local _, _, _, equipLoc, _, classID, sub = GetItemInfoInstant(id)
     if (classID ~= WEAPON and classID ~= ARMOR) or NEVER_RULED[equipLoc or ""] then return nil end
     local name, _, quality, itemLevel, minLevel, _, _, _, _, _, price = GetItemInfo(id)
@@ -216,7 +226,7 @@ end
 Scrap.RuleMatch = RuleMatch
 
 local function State(id)
-    if QUEST_GEAR[id] or BankMarked(id) then return nil end
+    if QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) then return nil end
     if AccountMarks()[id] or CharMarks()[id] then return MARKED end
     if RuleMatch(id) then return RULED end
 end
@@ -264,16 +274,27 @@ local function NewMark(button, over)
     return mark
 end
 
+local function SetIcon(mark, bank, mail)
+    if bank then
+        mark.icon:SetTexture(St.BAG)
+    elseif mail then
+        mark.icon:SetTexture(MAIL_ICON)
+    else
+        mark.icon:SetAtlas(St.SCRAP_ATLAS)
+    end
+end
+
 local function Paint(button, over, id)
     local mark = marks[button]
     local bank = id and BankMarked(id)
-    local state = id and (bank or (showMark and On() and State(id)))
+    local mail = id and MailMarked(id)
+    local state = id and (bank or mail or (showMark and On() and State(id)))
     if not state then
         if mark then mark:Hide() end
         return
     end
     mark = mark or NewMark(button, over)
-    if bank then mark.icon:SetTexture(St.BAG) else mark.icon:SetAtlas(St.SCRAP_ATLAS) end
+    SetIcon(mark, bank, mail)
     mark:SetAlpha(state == RULED and RULE_ALPHA or 1)
     mark:Show()
 end
@@ -339,16 +360,16 @@ local function BaganatorPaint(mark, details)
     if not Active() or not (button.GetBagID and button:GetBagID()) then return false end
     HookClick(button, BaganatorClick)
     showMark = S.Get("scrapMarkerShow")
-    local bank = BankMarked(details.itemID)
-    local state = bank or (showMark and On() and State(details.itemID))
+    local bank, mail = BankMarked(details.itemID), MailMarked(details.itemID)
+    local state = bank or mail or (showMark and On() and State(details.itemID))
     if not state then return false end
-    if bank then mark.icon:SetTexture(St.BAG) else mark.icon:SetAtlas(St.SCRAP_ATLAS) end
+    SetIcon(mark, bank, mail)
     mark:SetAlpha(state == RULED and RULE_ALPHA or 1)
     return true
 end
 
 local function BaganatorJunk(_, _, id)
-    if BankMarked(id) then return false end
+    if BankMarked(id) or MailMarked(id) then return false end
     local _, _, quality, _, _, _, _, _, _, _, price = GetItemInfo(id)
     return (quality == POOR and price ~= nil and price > 0) or Scrap.IsScrap(id)
 end
@@ -379,6 +400,7 @@ function Scrap.Mark(id, link, bag, slot)
         return false
     end
     if ns.BankMarker and ns.BankMarker.HasMark and ns.BankMarker.HasMark(id) then ns.BankMarker.Clear(id) end
+    if ns.MailMarker and ns.MailMarker.HasMark(id) then ns.MailMarker.Clear(id) end
     local keep = ns.AccountSettings().scrapKeep
     if keep then keep[id] = nil end
     if S.Get("scrapMarkerScope") == "char" and Me() then
@@ -417,6 +439,7 @@ function Scrap.AddAll(ids)
     local list = (S.Get("scrapMarkerScope") == "char" and Me()) and WritableChar() or Writable("scrapItems")
     for i = 1, #ids do
         if ns.BankMarker and ns.BankMarker.HasMark and ns.BankMarker.HasMark(ids[i]) then ns.BankMarker.Clear(ids[i]) end
+        if ns.MailMarker and ns.MailMarker.HasMark(ids[i]) then ns.MailMarker.Clear(ids[i]) end
         list[ids[i]] = true
     end
     Changed()
@@ -431,9 +454,14 @@ end
 
 function Toggle(id, bag, slot)
     local link = GetContainerItemLink(bag, slot) or (TEXT_ITEM .. id)
+    if MailMarked(id) then
+        ns.MailMarker.Clear(id, link)
+        return
+    end
     if BankOn() then
         if BankMarked(id) then
             ns.BankMarker.Clear(id, link)
+            if MailOn() then ns.MailMarker.Mark(id, link, bag, slot) end
         elseif not On() or State(id) then
             ns.BankMarker.Mark(id, link)
         elseif not Scrap.Mark(id, link, bag, slot) then
@@ -441,7 +469,13 @@ function Toggle(id, bag, slot)
         end
         return
     end
-    if State(id) then Scrap.Unscrap(id, link) else Scrap.Mark(id, link, bag, slot) end
+    if not MailOn() then
+        if State(id) then Scrap.Unscrap(id, link) else Scrap.Mark(id, link, bag, slot) end
+    elseif On() and State(id) then
+        if not ns.MailMarker.Mark(id, link, bag, slot) then Scrap.Unscrap(id, link) end
+    elseif not On() or not Scrap.Mark(id, link, bag, slot) then
+        ns.MailMarker.Mark(id, link, bag, slot)
+    end
 end
 
 local function Forget(list)
@@ -674,6 +708,11 @@ local function OnItem(tooltip, data)
         tooltip:AddLine(BANK_TIPS[S.Get("bankMarkerMode")] or BANK_TIPS.ask, c.r, c.g, c.b)
         return
     end
+    if MailMarked(id) then
+        local c = T.accent
+        tooltip:AddLine(TEXT_MAIL_TIP, c.r, c.g, c.b)
+        return
+    end
     if not On() then return end
     local state = State(id)
     if not state then return end
@@ -735,7 +774,7 @@ local function Apply()
 end
 
 S.OnChange(function(key)
-    if key == "enabled" or key:find("^scrap") or key:find("^bankMarker") then Apply() end
+    if key == "enabled" or key:find("^scrap") or key:find("^bankMarker") or key == "mailMarker" then Apply() end
 end)
 ns.OnApply(Apply)
 

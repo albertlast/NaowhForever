@@ -111,6 +111,7 @@ local S = UI.ModuleSettings("qol", {
     ahSource = "tsm", ahAutoScan = F.ahAutoScan, ahAutoScanMinutes = 15,
     altCounts = F.altCounts, mailAlts = F.mailAlts, mailQuickAttach = F.mailQuickAttach, mailExpiry = F.mailExpiry,
     mailGroups = F.mailGroups,
+    mailMarker = F.mailMarker,
     characters = F.characters,
     taskList = F.taskList, taskListShopping = false, taskListPin = false, taskListScale = 1, taskListLock = false,
     xpTicker = F.xpTicker, xpTickerLevel = true, xpTickerElapsed = true,

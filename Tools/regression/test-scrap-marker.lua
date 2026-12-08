@@ -1136,4 +1136,54 @@ bankMarks[201] = true
 Alt(cloth)
 check("marking junk removes an inactive saved bank mark", Scrap.IsScrap(201) and not bankMarks[201])
 
+local mailMarks, mailBound = {}, {}
+ns.MailMarker = {
+    On = function() return state.values.mailMarker == true end,
+    HasMark = function(id) return mailMarks[id] == true end,
+    IsMarked = function(id) return state.values.mailMarker == true and mailMarks[id] == true end,
+    Mark = function(id)
+        if mailBound[id] then return false end
+        Scrap.Unscrap(id); bankMarks[id] = nil; mailMarks[id] = true; Scrap.Refresh(); return true
+    end,
+    Clear = function(id) mailMarks[id] = nil; Scrap.Refresh() end,
+}
+Scrap.Clear()
+bankMarks[201] = nil
+Set("bankMarker", true)
+Set("mailMarker", true)
+state.bags[0][1] = 201
+UpdateBags()
+Alt(cloth)
+Alt(cloth)
+check("mail cycle: junk, then bank", bankMarks[201] and not mailMarks[201])
+Alt(cloth)
+check("mail cycle: bank to mail", mailMarks[201] and not bankMarks[201] and not Scrap.IsScrap(201))
+check("a mail mark shows the mail icon", Mark(cloth).shown == true and Mark(cloth).icon.texture == "Interface\\MailFrame\\Mail-Icon")
+wipe(tip.lines)
+state.tooltip(tip, { id = 201 })
+check("a mail mark's tooltip says when it goes", tip.lines[1] == "Mail: attached when you open the Send tab")
+check("a mail item is not junk to the bag integration", not junk.callback(0, 1, 201))
+Alt(cloth)
+check("mail cycle: mail to unmarked", not mailMarks[201] and not bankMarks[201] and not Scrap.IsScrap(201))
+Set("bankMarker", false)
+Alt(cloth)
+Alt(cloth)
+check("without the bank: junk to mail", mailMarks[201] and not Scrap.IsScrap(201))
+Alt(cloth)
+check("without the bank: mail to unmarked", not mailMarks[201] and not Scrap.IsScrap(201))
+Set("scrapMarker", false)
+Alt(cloth)
+check("mail-only marking works with Junk Marker off", mailMarks[201])
+Alt(cloth)
+check("mail-only mark toggles off", not mailMarks[201])
+Set("scrapMarker", true)
+Set("mailMarker", false)
+mailMarks[201] = true
+Alt(cloth)
+check("marking junk removes an inactive saved mail mark", Scrap.IsScrap(201) and not mailMarks[201])
+Set("mailMarker", true)
+mailBound[201] = true
+Alt(cloth)
+check("soulbound junk the mail refuses leaves Junk", not Scrap.IsScrap(201) and not mailMarks[201])
+
 print(("test-scrap-marker: %d checks passed"):format(checks))

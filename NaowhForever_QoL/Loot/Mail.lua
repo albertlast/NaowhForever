@@ -15,6 +15,8 @@ local NO_SUBCLASS = -1
 local TRADE_GOODS = Enum.ItemClass.Tradegoods
 local CONSUMABLE = Enum.ItemClass.Consumable
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
+local MARKS = "mailMarks"
+local SEND_TAB = 2
 
 local TEXT_GOLD = ns.L("Gold on this realm: ")
 local TEXT_NO_ALTS = ns.L("Log in on your other characters once and they appear here.")
@@ -34,6 +36,10 @@ local TEXT_CONSUMABLES = ns.L("Consumables")
 local TEXT_ATTACH_TITLE = ns.L("Attach from your bags")
 local TEXT_NOTHING = ns.L("No trade goods, consumables or unbound gear in your bags.")
 local TEXT_ATTACH_ROW = "%s (%d %s)"
+local TEXT_MARKED_ROW = ns.L("Marked for the mail")
+local TEXT_MARKED = ns.L(" marked for the mail.")
+local TEXT_CLEARED = ns.L(" is no longer marked for the mail.")
+local TEXT_BOUND = ns.L(" is soulbound, so it can't be mailed.")
 local TEXT_EXPIRED = ns.L("may have expired")
 local TEXT_UNDER_DAY = ns.L("less than a day")
 local TEXT_DAYS = "d"
@@ -57,10 +63,47 @@ local onDone
 local counts, labels, order = {}, {}, {}
 local events = CreateFrame("Frame")
 
+local Marker = {}
+ns.MailMarker = Marker
+
 local function Tag() return ns.Color("accent", "Naowh Mail") end
 
 local function On(key)
     return S.Get("enabled") and S.Get(key)
+end
+
+function Marker.On()
+    return On("mailMarker") and not ns.GamepadStandDown()
+end
+
+function Marker.HasMark(id)
+    local marks = ns.Shared.CharacterData(MARKS)
+    return marks ~= nil and marks[id] == true
+end
+
+function Marker.IsMarked(id)
+    return Marker.On() and Marker.HasMark(id)
+end
+
+function Marker.Mark(id, link, bag, slot)
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if info and info.isBound then
+        ns.Print(link .. TEXT_BOUND)
+        return false
+    end
+    ns.ScrapMarker.Unscrap(id)
+    if ns.BankMarker.HasMark(id) then ns.BankMarker.Clear(id) end
+    ns.Shared.CharacterData(MARKS, true)[id] = true
+    ns.Print(link .. TEXT_MARKED)
+    ns.ScrapMarker.Refresh()
+    return true
+end
+
+function Marker.Clear(id, link)
+    local marks = ns.Shared.CharacterData(MARKS)
+    if marks then marks[id] = nil end
+    if link then ns.Print(link .. TEXT_CLEARED) end
+    ns.ScrapMarker.Refresh()
 end
 
 local function Coins(copper)
@@ -130,18 +173,23 @@ local function StopAttaching()
     events:UnregisterEvent("MAIL_SEND_SUCCESS")
 end
 
-local function Mailable(bag, slot)
+local function Mailable(bag, slot, marked)
     local itemID = C_Container.GetContainerItemID(bag, slot)
     if not itemID then return end
     local _, _, subType, _, _, classID, subClassID = C_Item.GetItemInfoInstant(itemID)
-    if classID ~= TRADE_GOODS and classID ~= CONSUMABLE and not GEAR[classID] then return end
+    if marked then
+        if not Marker.HasMark(itemID) then return end
+    elseif classID ~= TRADE_GOODS and classID ~= CONSUMABLE and not GEAR[classID] then
+        return
+    end
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or info.isBound or info.isLocked or info.itemID ~= itemID then return end
-    if GEAR[classID] and (info.quality or 0) < Enum.ItemQuality.Uncommon then return end
+    if not marked and GEAR[classID] and (info.quality or 0) < Enum.ItemQuality.Uncommon then return end
     return itemID, classID, subClassID or NO_SUBCLASS, subType
 end
 
 local function Matches(key, classID, subClassID)
+    if key == "marked" then return true end
     if key == "gear" then return GEAR[classID] end
     if key == "consumables" then return classID == CONSUMABLE end
     return classID == TRADE_GOODS and (key == "all" or key == subClassID)
@@ -222,7 +270,7 @@ local function Attach(key)
     local n = 0
     for bag = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local itemID, classID, subClassID = Mailable(bag, slot)
+            local itemID, classID, subClassID = Mailable(bag, slot, key == "marked")
             if itemID and Matches(key, classID, subClassID) then
                 n = n + 1
                 qBag[n], qSlot[n], qItem[n] = bag, slot, itemID
@@ -271,6 +319,7 @@ local function Count()
                     Tally("gear", TEXT_GEAR)
                 end
             end
+            if Marker.On() and Mailable(bag, slot, true) then Tally("marked", TEXT_MARKED_ROW) end
         end
     end
 end
@@ -320,6 +369,11 @@ local function OnAttachClick()
     OpenAttachMenu(attachButton)
 end
 
+-- A real tab click passes the tab; Reply and reopening the mailbox on the Send tab show it without one.
+local function OnTabClick(tab, tabID)
+    if tab and tabID == SEND_TAB and Marker.On() then Attach("marked") end
+end
+
 local function Build()
     if altsButton or ns.GamepadStandDown() or not (SendMailFrame and MailFrame) then return end
     altsButton = ns.Button(SendMailFrame, TEXT_ALTS, BUTTON_W, BUTTON_H, OnAltsClick)
@@ -327,6 +381,7 @@ local function Build()
     ns.Tooltip(altsButton, TEXT_ALTS_TIP, TEXT_ALTS_HELP)
     attachButton = ns.Button(SendMailFrame, TEXT_ATTACH, BUTTON_W, BUTTON_H, OnAttachClick)
     ns.Tooltip(attachButton, TEXT_ATTACH_TIP, TEXT_ATTACH_HELP)
+    hooksecurefunc("MailFrameTab_OnClick", OnTabClick)
 end
 
 local function Place()
@@ -356,7 +411,7 @@ local function OnEvent(_, event, isLogin)
 end
 
 local function Apply()
-    if On("mailAlts") or On("mailQuickAttach") then
+    if On("mailAlts") or On("mailQuickAttach") or On("mailMarker") then
         Build()
         events:RegisterEvent("MAIL_SHOW")
         events:RegisterEvent("MAIL_CLOSED")
@@ -384,7 +439,7 @@ end
 events:SetScript("OnEvent", OnEvent)
 
 hooksecurefunc(S, "Set", function(key)
-    if key == "enabled" or key == "mailAlts" or key == "mailQuickAttach" then Apply() end
+    if key == "enabled" or key == "mailAlts" or key == "mailQuickAttach" or key == "mailMarker" then Apply() end
 end)
 ns.OnApply(Apply)
 
@@ -407,6 +462,11 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "An Attach button beside the mailbox's Send tab: attach every trade good, one type "
               .. "of trade good, your consumables or your unbound gear in one click." },
+        { key = "mailMarker", label = "Mark Items for the Mail", toggle = true,
+          needs = ns.GamepadFree, why = ns.GamepadWhy,
+          help = "The Junk Marker's modifier-click on a bag item also cycles through Mail, after Junk and Bank. "
+              .. "Items marked for the mail are attached when you open the mailbox's Send tab. Marks are kept "
+              .. "for this character until you clear them." },
         { key = "mailGroups", label = "Mail by Group", toggle = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "A Send Groups button beside the mailbox's Send tab mails your Market item groups to your alts." },

@@ -78,6 +78,7 @@ ns.FEATURES = {
         altCounts = false,
         mailAlts = false,
         mailQuickAttach = false,
+        mailMarker = false,
         mailExpiry = false,
         mailGroups = false,
         characters = false,

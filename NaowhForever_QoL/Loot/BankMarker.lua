@@ -111,6 +111,7 @@ end
 function Bank.Mark(id, link)
     if not Bank.On() then return false end
     ns.ScrapMarker.Unscrap(id)
+    if ns.MailMarker and ns.MailMarker.HasMark(id) then ns.MailMarker.Clear(id) end
     local account = ns.AccountSettings()
     local list
     if S.Get("bankMarkerScope") == "char" and Me() then
