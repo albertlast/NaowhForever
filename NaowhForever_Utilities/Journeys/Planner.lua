@@ -184,13 +184,14 @@ local function RelaxShip(ctx, state, nodes, u, net)
     local a = nodes[u]
     local ship = net.ships[a.ship]
     local arrive = ctx.now + state.time[u]
-    local wait = ctx.shipWait and ctx.shipWait(a.ship, a.dock, arrive) or ExpectedWait(net, ship)
+    local timed = ctx.shipWait and ctx.shipWait(a.ship, a.dock, arrive)
+    local wait = timed or ExpectedWait(net, ship)
     for j, b in ipairs(state.docks[a.ship]) do
         if j ~= a.dock and not state.done[b.index] then
             local ride = Sail(net, ship, a.dock, j) + C.BOARD + C.TRANSFER
             if b.c ~= a.c then ride = ride + C.LOADING end
             if Relax(state, u, b.index, wait + ride) then
-                state.leg[b.index] = { mode = "ship", seconds = wait + ride, wait = wait }
+                state.leg[b.index] = { mode = "ship", seconds = wait + ride, wait = wait, departs = timed and arrive + timed }
             end
         end
     end

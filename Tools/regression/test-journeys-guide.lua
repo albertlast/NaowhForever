@@ -806,4 +806,34 @@ env.C_Spell.GetSpellCooldown = function() return { startTime = 0, duration = 0 }
 local jumps = Jy.World.Jumps("A")
 Check(#jumps > 1 and jumps[1].mode == "hearth" and jumps[2].mode == "teleport", "readable cooldowns: hearth and teleports again")
 
+-- A ship's wait comes from its timer when it is timed: each Journeys dock is the timer's stop named for
+-- the next dock, and a ship still at sea waits out its stay at the dock too.
+ns.QoLConstants = { SECONDS_PER_DAY = 86400 }
+for _, path in ipairs({ "NaowhForever_QoL/Travel/TransportRoutes.lua", "NaowhForever_QoL/Travel/TransportTimes.lua" }) do
+    local chunk = assert(loadstring(Read(path), path))
+    setfenv(chunk, env)
+    chunk()
+end
+Check(Jy.Guide.ShipWait(1, 1, 0) == nil, "with the transport timers not loaded, no ship is timed")
+local asked, answer = {}, { 40, nil, "departure" }
+ns.TransportTimer = function(key, when)
+    asked[#asked + 1] = { key = key, at = when }
+    return answer[1], answer[2], answer[3]
+end
+for s, ship in ipairs(ns.JourneyNetwork.ships) do
+    for d = 1, #ship - 2 do
+        Jy.Guide.ShipWait(s, d, 0)
+        local key = asked[#asked].key
+        Check(ns.TransportTimes.RouteAt(key), "ship " .. s .. " dock " .. d .. " is a timed stop: " .. key)
+    end
+end
+Check(Jy.Guide.ShipWait(1, 1, 500) == 40 and asked[#asked].at == 500 and asked[#asked].key == "1413:Boat to Booty Bay",
+    "docked, it waits until the ship leaves, timed from when you reach the dock")
+answer = { 100, nil, "arrival" }
+Check(Jy.Guide.ShipWait(1, 1, 0) == 100 + ns.JourneyNetwork.ships[1][3][6],
+    "at sea, it waits for the ship and its stay at the dock")
+answer = { false, nil, "new" }
+Check(Jy.Guide.ShipWait(1, 1, 0) == nil, "an untimed ship has no wait of its own")
+ns.TransportTimer = nil
+
 print(("journeys guide: %d checks passed"):format(checks))

@@ -11052,3 +11052,4 @@ L["The time until the gates open."] = "Время до открытия воро
 L["Forget a character you deleted or no longer play, and everything saved for it."] = "Забыть удалённого или заброшенного персонажа и всё, что для него сохранено."
 L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = "Забыть %s (%s)? Выбор профиля и всё, что для него сохранено, будут удалены."
 L["/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"] = "/nfdj <название>: открывает это подземелье (подходят и сокращения вроде brd) или ищет его в Путеводителе по подземельям"
+L["departs %s"] = "отправление в %s"

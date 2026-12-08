@@ -36,6 +36,8 @@ local MINUTE = 60
 local PREVIEW_STEP = 0.15
 local TEXT_TIME = "%d:%02d"
 local TEXT_WAIT = ns.L("wait %s")
+local TEXT_DEPARTS = ns.L("departs %s")
+local DEPART_CLOCK = "%H:%M"
 local TEXT_COG = ns.L("Journey settings")
 local TEXT_CLOSE = ns.L("Stop the journey")
 local TEXT_NAME = "Journey Card"
@@ -249,8 +251,9 @@ local function Fill(i, leg, current)
     row.text:ClearAllPoints()
     row.text:SetPoint("LEFT", row.icon, "RIGHT", ROW_GAP, 0)
     row.wait:ClearAllPoints()
-    if leg.wait and leg.wait > 0 then
-        row.wait:SetText(TEXT_WAIT:format(Clock(leg.wait)))
+    if leg.departs or leg.wait and leg.wait > 0 then
+        row.wait:SetText(leg.departs and TEXT_DEPARTS:format(date(DEPART_CLOCK, leg.departs))
+            or TEXT_WAIT:format(Clock(leg.wait)))
         row.wait:SetPoint("RIGHT", row.time, "LEFT", -ROW_GAP, 0)
         row.wait:Show()
         row.text:SetPoint("RIGHT", row.wait, "LEFT", -ROW_GAP, 0)

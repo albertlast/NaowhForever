@@ -152,6 +152,12 @@ NaowhForever_Utilities/Journeys/
   one of Hyjal's; the planner times each hop on its own, so a hop past Hyjal is at the usual speed here.
 - `SHIP_SPEED` and the tram's 150 seconds are estimates until they are timed in game. A ship's
   expected wait is half its period until its departures are known.
+- A ship's departures are the Boat and Zeppelin Timers' (`ns.TransportTimer`, in QoL), read at the time
+  you reach its dock: a ship timed there (a ride, a shared timing or the shipped schedule) waits until it
+  leaves, plus its stay at the dock when it is still at sea. Each Journeys dock is the timer's stop named
+  for the next dock (`1413:Boat to Booty Bay`). With the timers off or QoL not loaded, or a ship not
+  timed, the wait is half its period. The card shows a timed ship's departure as a clock time, which
+  stays right while the card is not redrawn.
 - Flight points come from the flight master's map (`TAXIMAP_OPENED`): `C_TaxiMap.GetAllTaxiNodes` only
   answers there. They are kept per character in the account store, like the Action Bars' last set, and
   a new one plans the journey you follow again, so it can take that flight.

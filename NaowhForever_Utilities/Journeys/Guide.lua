@@ -13,6 +13,8 @@ local SAME_SPOT = 0.05
 local REPLAN_DELAY = 0.5
 local FIRST_CORNER = 2
 local LEAVE_MARGIN = 2
+local SHIP_STOP = "%d:%s to %s"
+local ARRIVAL = "arrival"
 local EVENTS = { "NAVIGATION_DESTINATION_REACHED", "USER_WAYPOINT_UPDATED", "PLAYER_CONTROL_GAINED",
     "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 local TEXT_WALK = { flight = ns.L("Flight Master: %s"), dock = ns.L("%s dock"), link = "%s", goal = "%s", jump = "%s" }
@@ -153,11 +155,22 @@ local function WalkCost(a, b)
     return Walk.Cost(a.c, ea, eb)
 end
 
+function Guide.ShipWait(s, d, arrive)
+    if not ns.TransportTimer then return nil end
+    local ship = ns.JourneyNetwork.ships[s]
+    local dock, onward = ship[d + 2], ship[d % (#ship - 2) + 3]
+    local key = SHIP_STOP:format(dock[4], ship[1], onward[5])
+    local seconds, _, kind = ns.TransportTimer(key, arrive)
+    if not seconds then return nil end
+    if kind == ARRIVAL then seconds = seconds + dock[6] end
+    return seconds
+end
+
 local function Context(from, to)
     local faction = World.Faction()
     local known, version = World.Known()
     return { faction = faction, known = known, knownVersion = version, from = from, to = to,
-        speed = Speed(), now = GetServerTime(), jumps = World.Jumps(faction), walk = WalkCost }
+        speed = Speed(), now = GetServerTime(), jumps = World.Jumps(faction), walk = WalkCost, shipWait = Guide.ShipWait }
 end
 
 local function Reach(spot)

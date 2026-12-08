@@ -11052,3 +11052,4 @@ L["The time until the gates open."] = "문이 열리기까지 남은 시간입�
 L["Forget a character you deleted or no longer play, and everything saved for it."] = "삭제했거나 더 이상 플레이하지 않는 캐릭터와 그 캐릭터에 저장된 모든 것을 잊습니다."
 L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = "%s (%s) 캐릭터를 잊을까요? 프로필 선택과 저장된 모든 것이 제거됩니다."
 L["/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"] = "/nfdj <이름>: 그 던전을 엽니다(brd 같은 약칭도 됩니다). 없으면 던전 도감에서 검색합니다"
+L["departs %s"] = "%s 출발"

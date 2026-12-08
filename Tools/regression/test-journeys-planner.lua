@@ -115,6 +115,16 @@ local waits = Plan({ shipWait = function() return 0 end })
 local slow = Plan({ shipWait = function() return 600 end })
 Check(waits.seconds < long.seconds and (slow.seconds > long.seconds or not Modes(slow):find("ship", 1, true)),
     "the next departure changes the plan")
+local timed = Plan({ shipWait = function() return 120 end, now = 1000 })
+local sailed = 0
+for _, leg in ipairs(timed.legs) do
+    if leg.mode == "ship" then
+        sailed = sailed + 1
+        Check(leg.wait == 120 and leg.departs and leg.departs >= 1000 + 120, "a timed ship knows when it departs")
+    end
+end
+Check(sailed > 0, "the timed plan still sails")
+for _, leg in ipairs(long.legs) do Check(leg.departs == nil, "an untimed ship has no departure") end
 
 local blocked = Plan({ to = { c = 0, x = -4900, y = -1100, name = "Bank" }, walk = function(_, b)
     if b.kind == "goal" then return false end
