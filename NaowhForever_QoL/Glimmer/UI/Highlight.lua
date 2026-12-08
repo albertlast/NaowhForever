@@ -2,7 +2,7 @@
 local ns = _G.NaowhForever
 
 local GetNamePlateForUnit = C_NamePlate.GetNamePlateForUnit
-local UnitIsUnit, UnitGUID = UnitIsUnit, UnitGUID
+local UnitIsUnit, UnitGUID, UnitIsGameObject = UnitIsUnit, UnitGUID, UnitIsGameObject
 
 local G = ns.Glimmer
 local S = G.Settings
@@ -77,7 +77,8 @@ local function SizeCog()
     cog, cogPlate = to.UnitFrame.SoftTargetFrame, to
     cog:SetIgnoreParentScale(true)
     cog:SetScale(UIParent:GetEffectiveScale() * St.COG_SIZE / cog:GetWidth())
-    if S.Get("hideIcon") then cog:SetAlpha(0) end
+    local object = UnitIsGameObject(UNIT)
+    if S.Get("hideIcon") or (Plain(object) and not object) then cog:SetAlpha(0) end
 end
 
 local function Build()

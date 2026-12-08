@@ -712,7 +712,11 @@ do
     c.game.combat = true
     c.Fire("PLAYER_SOFT_INTERACT_CHANGED", "", "y")
     check("an NPC's too, in a fight as well", cog.ignoreScale == true and cog.scale == size)
+    check("an NPC's speech bubble is faded", cog.alpha == 0)
     c.game.combat = false
+    c.game.guid, c.game.object = GUID(999999), true
+    c.Fire("PLAYER_SOFT_INTERACT_CHANGED", "y", "x")
+    check("an object's cog shows again after an NPC", cog.alpha == 1)
     c.Set("enabled", false)
     check("given back when Glimmer is turned off", cog.ignoreScale == false and cog.scale == 1)
 end

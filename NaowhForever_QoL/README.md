@@ -2357,6 +2357,10 @@ NaowhForever_QoL/
   it on or off. While Glimmer is on, the cog ignores its nameplate's scale and is drawn `COG_SIZE`
   wide at the UI's scale, and is given back when the soft target or its nameplate changes or Glimmer
   is turned off. A scale on an unprotected frame is allowed in combat, so it holds there too.
+- While Glimmer is on, the icon is always faded on an NPC. Enable Interact Key at 3 soft-targets NPCs
+  too, and the game puts its speech bubble over each one the player walks past (reported after 1.8.3,
+  when the key started being set at every login). `SoftTargetIconInteract` 0 is not the fix: on
+  Forever the nameplate code checks it for every `softinteract` icon, objects included.
 - Hide Icon Above Objects fades the cog's `SoftTargetFrame` to alpha 0 instead of turning
   `SoftTargetIconGameObject` off, which would take the nameplate and the effect with it. The game
   only shows and hides the frame's `Icon`, never the frame's alpha, so the fade holds; the alpha is
