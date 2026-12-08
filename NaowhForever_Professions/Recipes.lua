@@ -158,7 +158,11 @@ end
 local function Craftable(info)
     if (info.numAvailable or 0) > 0 then return info.numAvailable end
     local reagents = Reagents(info.recipeID)
-    if #reagents == 0 then return 0 end
+    if #reagents == 0 then
+        local output, made = OutputItem(info.recipeID)
+        local stack = output and C_Item.GetItemMaxStackSizeByID(output)
+        return stack and math.max(1, math.floor(stack / made)) or 1
+    end
     local n = math.huge
     for _, r in ipairs(reagents) do
         n = math.min(n, math.floor(ItemCount(r.itemID) / math.max(r.need, 1)))
