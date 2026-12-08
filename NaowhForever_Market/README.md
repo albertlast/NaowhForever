@@ -36,7 +36,8 @@ and vein priced, and a loop through it you can follow by waypoint (click a node 
 bags goes into, in every profession, and whether crafting it beats selling it; Price Graph, any item in
 your scans, found by name or picked from your bags, with its median price each day over two weeks; and
 Ledger, once Record Gold is on, every character's gold over time, what it sold, bought, earned and spent,
-and its auctions that came back. With Crates & Writs on, a Writs tab joins them: every zone with Craftsman's Writs, what
+its auctions that came back, and each item it dealt in at the auction house with what it paid and got on average,
+the profit on what it resold and how much of what it put up sold. With Crates & Writs on, a Writs tab joins them: every zone with Craftsman's Writs, what
 is open there today and its price from your scans, and its continent's map with a marker for each; pick zones on
 either, and Plan Zones plans every open writ in them, its way round drawn on the map. A picked zone lists its writs,
 and a click leaves one out of every plan; writs whose customer is not known have a zone of their own. What
@@ -67,7 +68,8 @@ NaowhForever_Market/
   Purchase.lua       buying a listing from a click: an item at its buyout, a commodity at the game's quote (Market.Purchase)
   Sell.lua           the sell queue, each item's price from its listings, what you posted (Market.Sell)
   Sales.lua          what you sold, from your sold auctions, per realm and faction (Market.Sales)
-  Ledger.lua         what each character earns and spends, and its gold over time, from every change in its gold (Market.Ledger)
+  Ledger.lua         what each character earns and spends, and its gold over time, from every change in its gold, and how much of each item it posts (Market.Ledger)
+  Resale.lua         each item's auction house record from the Ledger: average buy and sell price, profit on what was resold, sell rate (Market.Resale)
   Auctions.lua       your auctions, each checked against the listings, and cancelling (Market.Auctions)
   History.lua        each item's median price per day and how many were listed, from your fast scans and the release's prices, two weeks of them, and the items whose price moved most (Market.History)
   Watch.lua          the items you watch for a price, and the chat line when one is at or under it (Market.Watch)
@@ -107,7 +109,7 @@ NaowhForever_Market/
     Auctions.lua     the panel's My Auctions page: your auctions, undercut first, a name filter, Cancel, Cancel Undercut and its key
     Reagents.lua     the Reagents page: Professions' Reagents list under a search
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
-    Ledger.lua       the Ledger page: gold over time and what was earned and spent, and the sales, purchases, other gold and failed auctions as lists
+    Ledger.lua       the Ledger page: gold over time and what was earned and spent, the sales, purchases, other gold and failed auctions as lists, and Items: each auction house item's prices, profit and sell rate
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
@@ -628,6 +630,28 @@ NaowhForever_Market/
 - Each list tab keeps its own Type (`ledgerKindSales` and the like, "" for All Types). The pass that
   collects the rows notes every type that passes the name filter, so the Type list offers only those,
   plus the picked one, and needs no second pass.
+- What a character posts is counted per item (`posted`, with `postedAt` for when it last posted it) in its
+  `marketLedger` entry, from the hooks on `C_AuctionHouse.PostItem`, `PostCommodity` and their `ConfirmPost` calls, so
+  Blizzard's window and The Market's both count. A post counts only once the game makes it: a commodity's whole
+  quantity on `AUCTION_HOUSE_AUCTION_CREATED`, an item put up several at once (one auction each) by each
+  `AUCTION_MULTISELL_UPDATE`, nothing after `AUCTION_HOUSE_POST_ERROR` or `AUCTION_MULTISELL_FAILURE`. Only the
+  latest call waits: a post waiting on Blizzard's warning is replaced by the next one. A count, not a row a post, so
+  posting all day never crowds the Ledger's rows; at most `LEDGER_POSTED_ITEMS` (1000) items are kept per character,
+  the one posted longest ago going first, checked only when an item gets its first count. Posts are counted from
+  this version on and are not dated, so Items' Posted is every post kept, whatever the range.
+- Items, and the tooltip lines, read the Ledger's own rows (`Market.Resale`): bought is what auction house
+  purchases cost (vendor purchases and what you crafted or looted never count), sold is what auction sales paid
+  after the cut, and expired and cancelled are the Failed rows. All are counts of items, not auctions, since a
+  commodity auction sells a part at a time. Profit is sold times the gap between the average sell and buy price,
+  shown only for an item both bought and sold. The sell rate is sold over sold, expired and cancelled.
+  A row kept by name (an item not cached when it sold) counts for its item once the client knows the name.
+- Items follows the page's characters and range like the lists, and its name filter is theirs. Below
+  `COMPACT_W` it drops Posted, Expired and Cancelled; Sell Rate stays. Its rows are the items, not the Ledger's
+  rows, so it keeps its own sort (`sortLedgerItems`), most profit first.
+- The tooltip's Your Buy Price, Your Sell Rate and Your Sold and Expired are off by default, like the other
+  tooltip lines past the prices, and show on both styles. They add up every character's rows once, into an index
+  built again only after an auction row or a post is added (`Ledger.version`), since a tooltip is built five times
+  a second. They show what the Ledger kept even after Record Gold is turned off.
 - The first Buy page, with its Favourites and saved searches, is gone: Blizzard's own Buy tab is
   what players buy in. Its saved data (`marketFavourites`, `marketSearches`, `sortBuy`) and the old Open at
   the Auctioneer setting (`openAtAuctioneer`) are left as they were, unread; the Searches view below keeps
@@ -1121,7 +1145,8 @@ NaowhForever_Market/
 key, `test-market-worth.lua` the price history, Bag Worth and Best
 Way to Sell's verdict, `test-market-tooltip.lua` the tooltip lines and Shift swapping their stack prices, `test-market-chart.lua` the price
 chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-runs.lua` gathering
-runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's recording and
+runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's recording,
+`test-market-resale.lua` the posts it counts, each item's resale and sell rate and their tooltip lines, and
 `test-market-ledger-page.lua` its page; all load the rules through `Tools/regression/market_world.lua`.
 `test-market-dock.lua` checks the panel and the tabs beside Blizzard's window, `test-market-house-tabs.lua`
 those tabs' look, `test-market-window.lua` the window free and docked, `test-market-move.lua` Shift + drag
@@ -1626,3 +1651,17 @@ Craft Costs on tooltips:
      tab's orange count include it, and a press of Cancel Undercut or the key cancels it.
 176. With chat open, shift-click a row on Items, Buy's Watch List, the full window's Buy results and the Ledger:
      each puts the item's link in chat and the row is not picked; Ctrl-click opens the Dressing Room.
+
+Resale and sell rate, with Record Gold on:
+
+177. Post a commodity from Blizzard's window and another from Sell, an item several at once, and one through
+     Blizzard's warning: Ledger, Items lists each with Posted counting every item made. Decline the warning:
+     Posted does not change.
+178. Buy a stack of an item at the auction house, post it higher and let part sell, part expire, and cancel the
+     rest. After taking the mail: Items reads Bought and Avg Buy, Sold and Avg Sell after the cut, the profit in
+     green, Expired, Cancelled and the Sell Rate. Buy the same item from a vendor: Bought does not change.
+179. Sort each Items column both ways; filter by name; pick another character and range: the list and the foot's
+     profit follow. Narrow the window: Posted, Expired and Cancelled go, Sell Rate stays.
+180. Turn on Your Buy Price, Your Sell Rate and Your Sold and Expired: that item's tooltip shows what you paid each,
+     its sell rate and how many sold and expired, in Detailed and Compact; an item you never dealt in shows none.
+     No Lua error, in or out of combat.

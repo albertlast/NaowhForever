@@ -100,7 +100,7 @@ M.Style = setmetatable({ RED_RGB = WHITE, HAVE_RGB = WHITE, WARN_RGB = WHITE, GO
     TEXT_SIZE = 12, SMALL_SIZE = 11, GAP = 6, PANEL_FILL = 0.025, SCROLLBAR = 16, SEARCH_H = 24, TAB_H = 26,
     ROUND = "" }, { __index = function() return 1 end })
 M.Pages = {}
-Load({ "NaowhForever_Market/Ledger.lua", "NaowhForever_Market/View/Chart.lua", "NaowhForever_Market/View/Columns.lua",
+Load({ "NaowhForever_Market/Ledger.lua", "NaowhForever_Market/Resale.lua", "NaowhForever_Market/View/Chart.lua", "NaowhForever_Market/View/Columns.lua",
     "NaowhForever_Market/UI/Ledger.lua" }, env)
 
 local function Character(guid, name, rows, gold)
@@ -217,6 +217,40 @@ views.onPick("other")
 Check("Other, with repairs and quests", Shown("Earned 900c, spent 250c") and Shown("Repair") and Shown("Wanted"))
 views.onPick("failed")
 Check("Failed", Shown("1 items came back"))
+
+local function ItemRow(id)
+    for _, f in ipairs(fonts) do
+        local row = f.parent
+        if row.cells and row.item == id and row.shown then return row end
+    end
+end
+views.onPick("items")
+Check("Items lists each auction house item, without the Type list", views.painted == "items" and not kind.shown
+    and ItemRow(4306) and ItemRow(2589) and Shown("Profit on items bought and sold: 0c"))
+local silk = ItemRow(4306)
+Check("with what sold, at what each after the cut, and its sell rate", silk.cells.sold.text == "3"
+    and silk.cells.sell.text == "1666c" and silk.cells.expired.text == "1" and silk.cells.rate.text == "75%"
+    and silk.cells.profit.text == "" and silk.cells.bought.text == "")
+local alt = t.account.marketLedger["Player-2"]
+alt.at[2], alt.kind[2], alt.item[2], alt.qty[2], alt.amount[2], alt.who[2] = NOW - 60, "auction", 2589, 5, 500, ""
+Page.Draw()
+local linenRow = ItemRow(2589)
+Check("an item bought and sold shows both prices and its profit", linenRow.cells.buy.text == "80c"
+    and linenRow.cells.sell.text == "100c" and linenRow.cells.profit.text == "100c")
+Check("and the foot adds the profit up", Shown("Profit on items bought and sold: 100c"))
+search.onSearch("silk")
+Check("the name filter works on Items too", Shown("Profit on items bought and sold: 0c") and not ItemRow(2589))
+search.onSearch("")
+for _, key in ipairs({ "profit", "sell", "sold", "buy", "bought", "rate", "cancelled", "expired", "posted", "item" }) do
+    S.Set("sortLedgerItems", key .. ":up")
+    Page.Draw()
+    S.Set("sortLedgerItems", key .. ":down")
+    Page.Draw()
+end
+Check("every Items column sorts both ways", views.painted == "items")
+for _, column in ipairs({ "at", "kind", "item", "qty", "amount", "who" }) do alt[column][2] = nil end
+views.onPick("failed")
+Check("leaving Items brings the Type list back", kind.shown)
 
 views.onPick("sales")
 for _, key in ipairs({ "when", "total", "each", "qty", "type", "who", "character", "item" }) do

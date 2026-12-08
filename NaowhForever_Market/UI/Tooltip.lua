@@ -1,4 +1,4 @@
--- Tooltip.lua: The Market's lines on item tooltips: what your stack fetches, how its price moved, what disenchanting it gives, the best way to sell it and what crafting it costs.
+-- Tooltip.lua: The Market's lines on item tooltips: what your stack fetches, how its price moved, what disenchanting it gives, the best way to sell it, what crafting it costs, and what you paid for it and how well it sells for you.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -47,6 +47,12 @@ local TEXT_VIA = "%s (%s)"
 local OUTLETS = { disenchant = TEXT_DISENCHANT, vendor = ns.L("Vendor") }
 local TEXT_SOLD = ns.L("You sold %d")
 local TEXT_SOLD_AT = ns.L("%s each, %s")
+local TEXT_PAID = ns.L("You paid")
+local TEXT_SELL_RATE = ns.L("Your sell rate")
+local TEXT_AUCTIONS = ns.L("Your auctions")
+local TEXT_SOLD_EXPIRED = ns.L("%d sold, %d expired")
+local TEXT_PERCENT = "%d%%"
+local PERCENT, HALF = 100, 0.5
 
 local hooked
 local lines = {}
@@ -195,6 +201,21 @@ local function AverageLine(itemID)
     if average then Add(TEXT_AVERAGE:format(C.CHANGE_DAYS), Coins(average)) end
 end
 
+local function LedgerLines(itemID)
+    local paid, rate, auctions = S.Get("tooltipBought"), S.Get("tooltipSellRate"), S.Get("tooltipAuctions")
+    if not (paid or rate or auctions) then return end
+    local Resale = Market.Resale
+    local entry = Resale.Of(itemID)
+    if not entry then return end
+    local price = paid and Resale.BuyPrice(entry)
+    if price then Add(TEXT_PAID, TEXT_EACH:format(Coins(price))) end
+    local sold = rate and Resale.Rate(entry)
+    if sold then Add(TEXT_SELL_RATE, TEXT_PERCENT:format(math.floor(sold * PERCENT + HALF))) end
+    if auctions and entry.sold + entry.expired > 0 then
+        Add(TEXT_AUCTIONS, TEXT_SOLD_EXPIRED:format(entry.sold, entry.expired))
+    end
+end
+
 local function CompactLines(itemID, each, vendor, disenchant, stack)
     local how = StackPrices()
     if each then Add(Counted(TEXT_AUCTION, stack, how), Price(each, stack, how)) end
@@ -203,6 +224,7 @@ local function CompactLines(itemID, each, vendor, disenchant, stack)
     if vendor and vendor > 0 then Add(Counted(TEXT_VENDOR, stack, how), Price(vendor, stack, how)) end
     if disenchant then Add(TEXT_DISENCHANT, TEXT_ABOUT:format(Coins(disenchant))) end
     CostLines(itemID, false)
+    LedgerLines(itemID)
 end
 
 local function DetailedLines(itemID, each, disenchant, stack)
@@ -220,6 +242,7 @@ local function DetailedLines(itemID, each, disenchant, stack)
     if sale then
         Add(TEXT_SOLD:format(sale.qty), TEXT_SOLD_AT:format(Coins(math.floor(sale.price / sale.qty)), ns.Shared.Ago(sale.at)))
     end
+    LedgerLines(itemID)
 end
 
 local function Collect(tooltip, itemID, link)

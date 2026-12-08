@@ -92,7 +92,7 @@ Check("before logging in it waits", t.account.marketLedger == nil)
 loggedIn = true
 ns.Apply()
 local hooks = #t.hooks
-Check("turning it on hooks the game's calls once", hooks == 10)
+Check("turning it on hooks the game's calls once", hooks == 14)
 ns.Apply()
 Check("and applying again hooks nothing more", #t.hooks == hooks)
 Check("its gold is noted when it starts", Data().gold[1] == 1010 and Data().name == "Me" and Data().class == "MAGE")

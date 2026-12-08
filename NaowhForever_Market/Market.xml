@@ -10,6 +10,7 @@
     <Script file="Sell.lua"/>
     <Script file="Sales.lua"/>
     <Script file="Ledger.lua"/>
+    <Script file="Resale.lua"/>
     <Script file="Auctions.lua"/>
     <Script file="History.lua"/>
     <Script file="Watch.lua"/>

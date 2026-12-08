@@ -1,10 +1,11 @@
--- Ledger.lua: what each character earns and spends, and its gold over time, from vendors, the auction house, mail and every other change in its gold (Market.Ledger).
+-- Ledger.lua: what each character earns and spends, and its gold over time, from vendors, the auction house, mail and every other change in its gold, and how much of each item it posts (Market.Ledger).
 local ns = _G.NaowhForever
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
 local GetItemInfo = C_Item.GetItemInfo
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
+local GetItemID, DoesItemExist = C_Item.GetItemID, C_Item.DoesItemExist
 
 local Market = ns.Market
 local S = Market.Settings
@@ -30,14 +31,18 @@ local OTHER = "other"
 local SALES = { auction = true, vendor = true }
 local FAILED = { expired = true, cancelled = true }
 local VIEWS = { sales = true, purchases = true, other = true, failed = true }
+local AUCTIONS = { auction = true, expired = true, cancelled = true }
+local POST_EVENTS = { AUCTION_HOUSE_AUCTION_CREATED = true, AUCTION_MULTISELL_UPDATE = true,
+    AUCTION_MULTISELL_FAILURE = true, AUCTION_HOUSE_POST_ERROR = true }
 
 local events, hooked, recording, last
 local place, placeWho, placeEnds
 local pending, taken, takes = {}, {}, {}
 local items, spentOn, scratch, cursor = {}, {}, {}, {}
+local posting = {}
 local mailPatterns
 
-local Ledger = { VIEWS = VIEWS }
+local Ledger = { VIEWS = VIEWS, version = 0 }
 Market.Ledger = Ledger
 
 local function Data(create)
@@ -74,6 +79,27 @@ local function Add(kind, item, qty, amount, who)
     data.at[n], data.kind[n], data.item[n] = time(), kind, item or 0
     data.qty[n], data.amount[n], data.who[n] = qty or 0, amount,
         who and not (issecretvalue and issecretvalue(who)) and who or ""
+    if AUCTIONS[kind] then Ledger.version = Ledger.version + 1 end
+    if Ledger.onChange then Ledger.onChange() end
+end
+
+local function TrimPosted(data)
+    local count, oldest, oldestAt = 0
+    for item, at in pairs(data.postedAt) do
+        count = count + 1
+        if not oldestAt or at < oldestAt then oldest, oldestAt = item, at end
+    end
+    if count > C.LEDGER_POSTED_ITEMS then data.posted[oldest], data.postedAt[oldest] = nil, nil end
+end
+
+local function Posted(item, qty)
+    if qty <= 0 then return end
+    local data = Data(true)
+    if not data.posted then data.posted, data.postedAt = {}, {} end
+    local known = data.posted[item] ~= nil
+    data.posted[item], data.postedAt[item] = (data.posted[item] or 0) + qty, time()
+    if not known then TrimPosted(data) end
+    Ledger.version = Ledger.version + 1
     if Ledger.onChange then Ledger.onChange() end
 end
 
@@ -304,6 +330,35 @@ local function OnCommodity(itemID, quantity)
     if recording then Expect("auction", itemID, quantity, nil, -1) end
 end
 
+local function OnPost(location, _, quantity, commodity)
+    posting.item = nil
+    if not (recording and location and DoesItemExist(location)) then return end
+    posting.item, posting.qty, posting.done = GetItemID(location), quantity or 1, 0
+    posting.multisell = not commodity and posting.qty > 1
+end
+
+local function OnPostItem(location, duration, quantity)
+    OnPost(location, duration, quantity, false)
+end
+
+local function OnPostCommodity(location, duration, quantity)
+    OnPost(location, duration, quantity, true)
+end
+
+local function OnPostEvent(event, created, total)
+    if not posting.item then return end
+    if event == "AUCTION_HOUSE_AUCTION_CREATED" then
+        if posting.multisell then return end
+        Posted(posting.item, posting.qty)
+    elseif event == "AUCTION_MULTISELL_UPDATE" then
+        if not posting.multisell then return end
+        Posted(posting.item, created - posting.done)
+        posting.done = created
+        if created < total then return end
+    end
+    posting.item = nil
+end
+
 local function Hook()
     if hooked then return end
     hooked = true
@@ -313,15 +368,20 @@ local function Hook()
     hooksecurefunc(_G, "BuybackItem", OnBuyback)
     hooksecurefunc(C_AuctionHouse, "PlaceBid", OnBid)
     hooksecurefunc(C_AuctionHouse, "ConfirmCommoditiesPurchase", OnCommodity)
+    hooksecurefunc(C_AuctionHouse, "PostItem", OnPostItem)
+    hooksecurefunc(C_AuctionHouse, "ConfirmPostItem", OnPostItem)
+    hooksecurefunc(C_AuctionHouse, "PostCommodity", OnPostCommodity)
+    hooksecurefunc(C_AuctionHouse, "ConfirmPostCommodity", OnPostCommodity)
     hooksecurefunc(_G, "TakeInboxMoney", OnTakeMoney)
     hooksecurefunc(_G, "TakeInboxItem", OnTakeItem)
     hooksecurefunc(_G, "AutoLootMailItem", OnAutoLoot)
     hooksecurefunc(_G, "SendMail", OnSend)
 end
 
-local function OnEvent(_, event)
+local function OnEvent(_, event, ...)
     if event == "PLAYER_MONEY" then return OnMoney() end
     if event == "MAIL_INBOX_UPDATE" then return OnInbox() end
+    if POST_EVENTS[event] then return OnPostEvent(event, ...) end
     local opened = OPENS[event]
     if opened then
         place, placeEnds = opened, nil
@@ -347,6 +407,7 @@ local function Start()
     Trim(data)
     last = GetMoney()
     NoteGold(last)
+    Ledger.version = Ledger.version + 1
     recording = true
 end
 
@@ -359,6 +420,7 @@ local function Apply()
         wipe(pending)
         wipe(taken)
         wipe(takes)
+        posting.item = nil
         return
     end
     if recording then return end
@@ -371,6 +433,7 @@ local function Apply()
     events:RegisterEvent("MAIL_INBOX_UPDATE")
     for event in pairs(OPENS) do events:RegisterEvent(event) end
     for event in pairs(CLOSES) do events:RegisterEvent(event) end
+    for event in pairs(POST_EVENTS) do events:RegisterEvent(event) end
     Start()
 end
 

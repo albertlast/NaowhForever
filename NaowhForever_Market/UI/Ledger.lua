@@ -1,4 +1,4 @@
--- Ledger.lua: the Ledger page: each character's gold over time with what it earned and spent, and its sales, purchases, other gold and failed auctions as sortable lists.
+-- Ledger.lua: the Ledger page: each character's gold over time with what it earned and spent, its sales, purchases, other gold and failed auctions as sortable lists, and each auction house item's prices, profit and sell rate.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -8,14 +8,16 @@ local St = Market.Style
 local C = Market.C
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
-local Ledger, Columns, Chart = Market.Ledger, Market.Columns, Market.Chart
+local Ledger, Columns, Chart, Resale = Market.Ledger, Market.Columns, Market.Chart, Market.Resale
 
 local DAY = C.SECONDS_PER_DAY
 local GAP, PANE_GAP, SUB_GAP, IN = St.GAP, 12, 4, 10
-local TABS_W, SEARCH_W, CHARACTER_W, RANGE_W, KIND_W = 400, 260, 150, 130, 150
+local TABS_W, SEARCH_W, CHARACTER_W, RANGE_W, KIND_W = 480, 260, 150, 130, 150
 local COMPACT_W = 1000
 local COLUMNS_H, ROW_H, ROW_ICON, ROW_IN, ICON_GAP, SCROLL_IN = 20, 24, 18, 8, 6, 4
 local CHAR_W, WHO_W, TYPE_W, QTY_W, EACH_W, TOTAL_W, WHEN_W = 110, 140, 96, 50, 100, 110, 90
+local COUNT_W, RATE_W = 64, 70
+local PERCENT, HALF = 100, 0.5
 local CARD_H, CARD_TITLE_H, LINE_H, CARDS, CARD_LINES = 112, 24, 20, 5, 3
 local FOOT_H = 20
 local SHORT_RANGE = DAY
@@ -37,6 +39,7 @@ local VIEWS = {
     { key = "purchases", label = "Purchases", tip = "What you bought, at the auction house and from vendors." },
     { key = "other", label = "Other", tip = "Gold from quests, loot and mail, and gold spent on repairs, fees and travel." },
     { key = "failed", label = "Failed", tip = "Your auctions that came back by mail, expired or cancelled." },
+    { key = "items", label = "Items", tip = "Your auction house items: average prices, profit and how often they sell." },
 }
 local KINDS = {
     auction = ns.L("Auction"), vendor = ns.L("Vendor"), quest = ns.L("Quest"), loot = ns.L("Loot"),
@@ -69,10 +72,23 @@ local TEXT_OTHER_FOOT = ns.L("Earned %s, spent %s")
 local TEXT_FAILED_FOOT = ns.L("%s items came back")
 local TEXT_EMPTY = ns.L("Nothing here for these characters in this time.")
 local TEXT_EMPTY_KIND = ns.L("None of this type here: pick All Types to see the rest.")
+local TEXT_RATE = "%d%%"
+local TEXT_ITEMS_FOOT = ns.L("Profit on items bought and sold: %s")
+local TEXT_EMPTY_ITEMS = ns.L("Nothing bought, sold or put up at the auction house here.")
+local ITEM_CELLS = {
+    { key = "profit", width = TOTAL_W, text = TEXT_PROFIT }, { key = "sell", width = EACH_W, text = ns.L("Avg Sell") },
+    { key = "sold", width = COUNT_W, text = ns.L("Sold") }, { key = "buy", width = EACH_W, text = ns.L("Avg Buy") },
+    { key = "bought", width = COUNT_W, text = ns.L("Bought") }, { key = "rate", width = RATE_W, text = ns.L("Sell Rate") },
+    { key = "cancelled", width = COUNT_W, text = KINDS.cancelled, wide = true },
+    { key = "expired", width = COUNT_W, text = KINDS.expired, wide = true },
+    { key = "posted", width = COUNT_W, text = ns.L("Posted"), wide = true },
+}
 local TEXT_OFF = ns.L("The Ledger is off: turn it on in The Market's settings to record what you earn and spend.")
 
 local page, views, search, kindPick, characterPick, rangePick, summary, listPane, chart, scroll, list, note, sorter
 local footLeft, footRight, whoColumn, characterColumn
+local listHead, listFrame
+local ItemView = { rows = {}, shown = {}, stats = {}, wide = {} }
 local cards = {}
 local rows, shownRows, chars, all, series = {}, {}, {}, {}, {}
 local characterLabels, characterOrder = { [ALL] = TEXT_ALL_CHARACTERS }, { ALL }
@@ -377,29 +393,142 @@ local function DrawList(view)
     footLeft:SetText(Foot(view))
 end
 
+function ItemView.Count(n)
+    return n > 0 and BreakUpLargeNumbers(n) or ""
+end
+
+function ItemView.Rate(entry)
+    local rate = Resale.Rate(entry)
+    return rate and math.floor(rate * PERCENT + HALF)
+end
+
+function ItemView.Lay(row)
+    for _, cell in ipairs(ITEM_CELLS) do
+        if cell.wide then row.cells[cell.key]:SetShown(not compact) end
+    end
+    row.name:SetPoint("RIGHT", row.cells[compact and "rate" or "posted"], "LEFT", -GAP, 0)
+end
+
+function ItemView.NewRow()
+    local row = CreateFrame("Frame", nil, ItemView.list)
+    row:SetHeight(ROW_H)
+    row:EnableMouse(true)
+    Parts.RowBands(row, 0)
+    row.icon = Parts.ItemIcon(row, ROW_ICON)
+    row.icon:SetPoint("LEFT", ROW_IN, 0)
+    row.cells = {}
+    local right
+    for _, spec in ipairs(ITEM_CELLS) do
+        local cell = Cell(row, spec.width, T.fg)
+        if right then cell:SetPoint("RIGHT", right, "LEFT", -GAP, 0) else cell:SetPoint("RIGHT", -ROW_IN, 0) end
+        row.cells[spec.key] = cell
+        right = cell
+    end
+    row.name = ns.Font(row, St.TEXT_SIZE, nil, T.fg)
+    row.name:SetPoint("LEFT", row.icon, "RIGHT", ICON_GAP, 0)
+    row.name:SetJustifyH("LEFT")
+    row.name:SetWordWrap(false)
+    row:SetScript("OnEnter", RowEnter)
+    row:SetScript("OnLeave", RowLeave)
+    row:SetScript("OnMouseUp", RowClicked)
+    ItemView.Lay(row)
+    return row
+end
+
+function ItemView.PaintRow(row, n)
+    local item = ItemView.shown[n]
+    local entry, cells = ItemView.stats[item], row.cells
+    row.item = item
+    row.stripe:SetShown(n % 2 == 0)
+    row.icon:SetShown(type(item) == "number")
+    if row.icon:IsShown() then row.icon.texture:SetTexture(C_Item.GetItemIconByID(item)) end
+    row.name:SetText(ItemText(item))
+    cells.posted:SetText(ItemView.Count(entry.posted))
+    cells.expired:SetText(ItemView.Count(entry.expired))
+    cells.cancelled:SetText(ItemView.Count(entry.cancelled))
+    local rate = ItemView.Rate(entry)
+    cells.rate:SetText(rate and TEXT_RATE:format(rate) or "")
+    cells.bought:SetText(ItemView.Count(entry.bought))
+    local buy, sell, profit = Resale.BuyPrice(entry), Resale.SellPrice(entry), Resale.Profit(entry)
+    cells.buy:SetText(buy and Parts.Coins(buy) or "")
+    cells.sold:SetText(ItemView.Count(entry.sold))
+    cells.sell:SetText(sell and Parts.Coins(sell) or "")
+    cells.profit:SetText(profit and Signed(profit) or "")
+end
+
+function ItemView.DrawRows()
+    if not ItemView.scroll:IsVisible() then return end
+    local first = math.floor(ItemView.scroll:GetVerticalScroll() / ROW_H) + 1
+    local last = math.min(#ItemView.shown, first + math.ceil(ItemView.scroll:GetHeight() / ROW_H))
+    local used = 0
+    for n = first, last do
+        used = used + 1
+        local row = ItemView.rows[used] or ItemView.NewRow()
+        ItemView.rows[used] = row
+        ItemView.PaintRow(row, n)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -(n - 1) * ROW_H)
+        row:SetPoint("RIGHT", ItemView.list, "RIGHT")
+        row:Show()
+    end
+    for n = used + 1, #ItemView.rows do ItemView.rows[n]:Hide() end
+    Flush()
+end
+
+function ItemView.Matches(item)
+    return wanted == "" or ns.Lower(ItemName(item) or ""):find(wanted, 1, true) ~= nil
+end
+
+function ItemView.Draw()
+    local from = Span()
+    Resale.Items(chars, from, ItemView.stats, ItemView.shown)
+    local n, total = 0, 0
+    for i = 1, #ItemView.shown do
+        local item = ItemView.shown[i]
+        ItemView.shown[i] = nil
+        if ItemView.Matches(item) then
+            n = n + 1
+            ItemView.shown[n] = item
+            total = total + (Resale.Profit(ItemView.stats[item]) or 0)
+        end
+    end
+    Columns.Sort(ItemView.sorter, ItemView.shown)
+    ItemView.list:SetHeight(math.max(1, #ItemView.shown * ROW_H))
+    ItemView.DrawRows()
+    ItemView.note:SetShown(#ItemView.shown == 0)
+    footLeft:SetText(TEXT_ITEMS_FOOT:format(Signed(total)))
+end
+
 function Page.Draw()
     if not active then return end
     local view = S.Get("ledgerView")
     Parts.PaintTabs(views, view)
     rangePick._refreshLabel()
-    local listed = view ~= "summary"
+    local listed, items = view ~= "summary", view == "items"
     summary:SetShown(not listed)
     listPane:SetShown(listed)
+    kindPick:SetShown(not items)
+    listHead:SetShown(not items)
+    listFrame:SetShown(not items)
+    ItemView.head:SetShown(items)
+    ItemView.frame:SetShown(items)
     footLeft:SetShown(listed)
     footRight:SetShown(not Ledger.On())
-    if listed then DrawList(view) else DrawSummary() end
+    if items then ItemView.Draw() elseif listed then DrawList(view) else DrawSummary() end
     Flush()
 end
 
 local function ShowView(key)
     S.Set("ledgerView", key)
     scroll:SetVerticalScroll(0)
+    ItemView.scroll:SetVerticalScroll(0)
     Page.Draw()
 end
 
 local function OnFilter(text)
     wanted = ns.Lower(strtrim(text))
     scroll:SetVerticalScroll(0)
+    ItemView.scroll:SetVerticalScroll(0)
     Page.Draw()
 end
 
@@ -504,6 +633,56 @@ local function BuildColumns(head)
         value = SortValue(function(data, i) return ns.Lower(ItemName(data.item[i]) or KINDS[data.kind[i]] or "") end) })
 end
 
+function ItemView.Value(read)
+    return function(item) return read(ItemView.stats[item]) end
+end
+
+function ItemView.BuildColumns(head)
+    ItemView.sorter = Columns.New(head, S, "sortLedgerItems", "profit", Page.Draw)
+    local values = { profit = Resale.Profit, sell = Resale.SellPrice, buy = Resale.BuyPrice, rate = Resale.Rate }
+    local right = ROW_IN
+    for _, spec in ipairs(ITEM_CELLS) do
+        local key = spec.key
+        local read = values[key] or function(entry) return entry[key] end
+        local column = Columns.Add(ItemView.sorter, { key = key, text = spec.text, right = right, width = spec.width,
+            value = ItemView.Value(read) })
+        if spec.wide then ItemView.wide[#ItemView.wide + 1] = column end
+        right = right + spec.width + GAP
+    end
+    Columns.Add(ItemView.sorter, { key = "item", text = TEXT_ITEM, left = ROW_IN + ROW_ICON + ICON_GAP, up = true,
+        value = function(item) return ns.Lower(ItemName(item) or "") end })
+end
+
+local function NewHead(below)
+    local head = CreateFrame("Frame", nil, listPane)
+    head:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -PANE_GAP)
+    head:SetPoint("RIGHT", -(St.SCROLLBAR + SCROLL_IN), 0)
+    head:SetHeight(COLUMNS_H)
+    return head
+end
+
+local function NewPane(head, draw)
+    local frame = CreateFrame("Frame", nil, listPane)
+    frame:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -SUB_GAP)
+    frame:SetPoint("BOTTOMRIGHT")
+    ns.Solid(frame, "BACKGROUND", T.fg, St.PANEL_FILL):SetAllPoints()
+    ns.Border(frame, St.BORDER_RGB)
+    local pane = ns.UI.SlimScroll(frame)
+    pane:SetPoint("TOPLEFT")
+    pane:SetPoint("BOTTOMRIGHT", -(St.SCROLLBAR + SCROLL_IN), 0)
+    local child = CreateFrame("Frame", nil, pane)
+    child:SetHeight(1)
+    pane:SetScrollChild(child)
+    pane:HookScript("OnSizeChanged", function(_, width)
+        child:SetWidth(width)
+        draw()
+    end)
+    pane:HookScript("OnVerticalScroll", draw)
+    local text = ns.Font(frame, St.TEXT_SIZE, nil, T.muted)
+    text:SetPoint("TOP", 0, -PANE_GAP)
+    return frame, pane, child, text
+end
+
 local function BuildList(top)
     listPane = CreateFrame("Frame", nil, page)
     listPane:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -PANE_GAP)
@@ -513,29 +692,13 @@ local function BuildList(top)
     search:SetPoint("TOPLEFT")
     kindPick = ns.UI.BuildDropdownControl(listPane, KIND_W, nil, kindLabels, kindOrder, GetKind, PickKind)
     kindPick:SetPoint("LEFT", search, "RIGHT", GAP, 0)
-    local head = CreateFrame("Frame", nil, listPane)
-    head:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -PANE_GAP)
-    head:SetPoint("RIGHT", -(St.SCROLLBAR + SCROLL_IN), 0)
-    head:SetHeight(COLUMNS_H)
-    BuildColumns(head)
-    local frame = CreateFrame("Frame", nil, listPane)
-    frame:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -SUB_GAP)
-    frame:SetPoint("BOTTOMRIGHT")
-    ns.Solid(frame, "BACKGROUND", T.fg, St.PANEL_FILL):SetAllPoints()
-    ns.Border(frame, St.BORDER_RGB)
-    scroll = ns.UI.SlimScroll(frame)
-    scroll:SetPoint("TOPLEFT")
-    scroll:SetPoint("BOTTOMRIGHT", -(St.SCROLLBAR + SCROLL_IN), 0)
-    list = CreateFrame("Frame", nil, scroll)
-    list:SetHeight(1)
-    scroll:SetScrollChild(list)
-    scroll:HookScript("OnSizeChanged", function(_, width)
-        list:SetWidth(width)
-        DrawRows()
-    end)
-    scroll:HookScript("OnVerticalScroll", DrawRows)
-    note = ns.Font(frame, St.TEXT_SIZE, nil, T.muted)
-    note:SetPoint("TOP", 0, -PANE_GAP)
+    listHead = NewHead(search)
+    BuildColumns(listHead)
+    listFrame, scroll, list, note = NewPane(listHead, DrawRows)
+    ItemView.head = NewHead(search)
+    ItemView.BuildColumns(ItemView.head)
+    ItemView.frame, ItemView.scroll, ItemView.list, ItemView.note = NewPane(ItemView.head, ItemView.DrawRows)
+    ItemView.note:SetText(TEXT_EMPTY_ITEMS)
 end
 
 local function BuildBar()
@@ -555,7 +718,9 @@ local function Fit(_, width)
     compact = narrow
     whoColumn.button:SetShown(not compact)
     characterColumn.button:SetShown(not compact)
+    for _, column in ipairs(ItemView.wide) do column.button:SetShown(not compact) end
     for _, row in ipairs(rows) do Lay(row) end
+    for _, row in ipairs(ItemView.rows) do ItemView.Lay(row) end
 end
 
 function Page.Build(parent)
