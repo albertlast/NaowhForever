@@ -395,6 +395,11 @@ local function Picked(itemID)
     if name then Market.Searches.Run({ text = name }) end
 end
 
+function ns.MarketSearchItem(itemID)
+    if Market.Window.Covering() then Market.Window.Open("buy") end
+    Picked(itemID)
+end
+
 local function MaxChanged(_, amount)
     if not (amount and amount > 0) then return end
     Market.Settings.Set("upgradesMax", amount)

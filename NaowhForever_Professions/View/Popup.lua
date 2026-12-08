@@ -44,6 +44,8 @@ local function OnRowClick(self, button)
     if IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP") then
         local _, link = C_Item.GetItemInfo(self.item)
         P.AH.ModifiedClick(self.item, link)
+    elseif self.onPick then
+        self.onPick(self)
     end
 end
 

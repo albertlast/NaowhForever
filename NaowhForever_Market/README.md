@@ -29,7 +29,7 @@ compares, and posts it with the Post button, or with Space (post), S (skip) and 
 price step) once Post With Keys is on. Under the form it lists the item's listings, cheapest first, with where
 your price lands among them: a click takes a listing's price, and a row's Buy or Cancel buys it or takes
 yours down. My Auctions checks each of your auctions against the listings,
-undercut ones first, filtered by name, and cancels them one press at a time, of its button or of a key you bind. Groups,
+undercut ones first, filtered by name, searches for one you click, and cancels them one press at a time, of its button or of a key you bind. Groups,
 a tab with Farm's, keeps named groups of items, each with a floor, normal and ceiling price (in gold or a share of
 the market value (the median of the last full scan or the release's prices) or the two-week average), how many to keep in your bags, how many to post at most and what to do
 when the cheapest listing is under the floor; Post Group puts a group's items first in Sell's Up Next at those

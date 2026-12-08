@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: Shift- or Ctrl-click on an item row of the small windows
 -- beside the auction house (Disenchant Deals, Search Favorites AH) goes to the Professions window's
 -- modified click, so Shift searches the auction house for it or links it, and Ctrl dresses it up. A
--- plain click, a click let go off the row and a row with no item do nothing.
+-- plain click goes to the row's onPick (Disenchant Deals searches for the item); without one, it, a click
+-- let go off the row and a row with no item do nothing.
 local Load = dofile("Tools/regression/load_files.lua")
 
 local checks = 0
@@ -77,6 +78,17 @@ row.over = false
 Click()
 check("a click let go off the row does nothing", clicked == nil)
 row.over = true
+
+local picked
+row.onPick = function(r) picked = r end
+modifier = nil
+Click()
+check("a plain click hands the row to its onPick", picked == row and clicked == nil)
+picked = nil
+modifier = "CHATLINK"
+Click()
+check("a modified click does not", picked == nil and clicked ~= nil)
+row.onPick = nil
 
 row.item = nil
 Click()

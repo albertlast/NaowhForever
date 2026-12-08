@@ -136,6 +136,16 @@ local function RowLeave(row)
     GameTooltip:Hide()
 end
 
+local function RowClicked(row, button)
+    if button ~= "LeftButton" or not row:IsMouseOver() then return end
+    if IsModifiedClick() then
+        local link = row.auction.link or select(2, GetItemInfo(row.auction.itemID))
+        if link then HandleModifiedItemClick(link) end
+        return
+    end
+    ns.MarketSearchItem(row.auction.itemID)
+end
+
 local function NewRow()
     local row = CreateFrame("Frame", nil, list)
     row:SetHeight(ROW_H)
@@ -164,6 +174,7 @@ local function NewRow()
     row.more:SetWordWrap(false)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)
+    row:SetScript("OnMouseUp", RowClicked)
     return row
 end
 

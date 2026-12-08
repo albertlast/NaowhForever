@@ -233,9 +233,15 @@ local function BuyRow(row)
     Search(row.entry)
 end
 
+local function PickRow(row)
+    if ns.MarketSearchItem then return ns.MarketSearchItem(row.item) end
+    P.AH.Search(row.entry.name)
+end
+
 local function FillRow(index, entry)
     local row = Popup.Row(market, index, TEXT_BUY, BuyRow, ROW_TOP)
     row.entry, row.item, row.spell, row.onTooltip = entry, entry.item, nil, nil
+    row.onPick = PickRow
     row.icon:SetTexture(entry.icon)
     row.name:SetText(entry.name)
     local color = ITEM_QUALITY_COLORS[entry.quality] or T.fg
