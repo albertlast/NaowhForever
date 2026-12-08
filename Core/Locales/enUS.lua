@@ -2394,6 +2394,7 @@ L["Cooldown"] = true
 L["Cooldown at Cursor"] = true
 L["Cooldown Viewer"] = true
 L["Cooldown: "] = true
+L["One per click: the game makes one at a time when a recipe has no reagents."] = true
 L["Copy "] = true
 L["Copy cards are available outside combat."] = true
 L["Copy Command"] = true

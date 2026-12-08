@@ -38,6 +38,7 @@ local STOP_GRACE = 1
 local CASTING_SPELL = 9
 local TEXT_REQUIRES = ns.L("Requires: ")
 local TEXT_COOLDOWN = ns.L("Cooldown: ")
+local TEXT_ONE_CLICK = ns.L("One per click: the game makes one at a time when a recipe has no reagents.")
 local TEXT_BAG_ROOM = ns.L("Bags: room for %d of %d.|r")
 local TEXT_CREATE, TEXT_CREATE_ALL = ns.L("Create"), ns.L("Create All")
 local TEXT_CREATE_ALL_COUNT = ns.L("Create All (%d)")
@@ -190,6 +191,7 @@ local function Describe(info, output, made)
     if not W.linked and cooldown then
         lines[#lines + 1] = Style.ALERT_CODE .. TEXT_COOLDOWN .. SecondsToTime(cooldown) .. "|r"
     end
+    if not W.linked and #R.Reagents(info.recipeID) == 0 then lines[#lines + 1] = ns.Color("muted", TEXT_ONE_CLICK) end
     drawnRecipe, drawnUnmet = info.recipeID, unmet
     drawnCooldown = cooldown and math.floor(cooldown) or 0
     local can = R.Craftable(info)
