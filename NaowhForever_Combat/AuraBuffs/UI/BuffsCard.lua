@@ -318,6 +318,9 @@ rows[#rows + 1] = { key = "battleShoutSeconds", label = "Battle Shout Seconds Le
     help = "How early Battle Shout reminds you; follows Warn With Seconds Left until you set it.",
     get = function() return S.Get("battleShoutSeconds") or R.PersonalWarn() end,
     set = function(v) S.Set("battleShoutSeconds", v) end }
+rows[#rows + 1] = { key = "personalBuffTimers", label = "Personal Buff Timers", toggle = true,
+    needs = PersonalBuffsOn, why = NEEDS_PERSONAL,
+    help = "Keeps your class buff icons on screen with their time left, so one that drops in combat shows again." }
 rows[#rows + 1] = Group(TEXT_PERSONAL_PICKS, true)
 for _, family in ipairs(ALL_PERSONAL) do
     rows[#rows + 1] = PersonalRow(family)

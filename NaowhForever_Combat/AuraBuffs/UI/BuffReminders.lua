@@ -34,7 +34,7 @@ local KEYS = {
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
     elementalAttractor = true,
-    otherBuffs = true, consumableTimers = true,
+    otherBuffs = true, consumableTimers = true, personalBuffTimers = true,
     professionCooldowns = true, professionCooldownHours = true, professionCooldownAlts = true,
     buffsFont = true, buffsFontSize = true, buffsOutline = true, buffsBorderColor = true,
     buffGlow = true, buffGlowType = true, buffGlowColor = true, buffGlowLines = true, buffGlowThickness = true,
@@ -310,11 +310,13 @@ end
 local function FadeCast(castGUID, spellID)
     local onSelf = castGUID ~= nil and castGUID == sentGUID and sentSelf
     if castGUID ~= nil and castGUID == claimGUID then
-        if claimCell:IsShown() and claimCell.single ~= false then claimCell:SetAlpha(0) end
+        if claimCell:IsShown() and claimCell.single ~= false and not claimCell.watchIDs then claimCell:SetAlpha(0) end
         claimGUID, claimCell = nil, nil
     end
     for _, cell in ipairs(cells) do
-        if cell:IsShown() and R.CastCovers(cell.key, spellID, onSelf and cell.solo ~= false) then cell:SetAlpha(0) end
+        if cell:IsShown() and not cell.watchIDs and R.CastCovers(cell.key, spellID, onSelf and cell.solo ~= false) then
+            cell:SetAlpha(0)
+        end
     end
 end
 

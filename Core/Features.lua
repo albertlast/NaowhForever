@@ -339,6 +339,7 @@ ns.FEATURES = {
         elementalAttractor = true,
         otherBuffs = false,
         consumableTimers = false,
+        personalBuffTimers = false,
         professionCooldowns = false,
         campfire = true,
         campNearbyAlert = true,

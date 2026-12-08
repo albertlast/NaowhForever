@@ -235,8 +235,7 @@ local function ConsumablePicked(category)
     return S.Get("consumablePicks")[category] ~= false
 end
 
-local function WatchSet(group)
-    local auras = group.wellFed and D.WELL_FED or group.auras
+local function WatchSet(auras)
     local set = watchSets[auras]
     if set then return set end
     set = {}
@@ -256,7 +255,7 @@ local function Consumable(list, buffs, group, item, icon, last, onlyCarried, tim
     if not up and not item and onlyCarried then return end
     local shown, used = Shown(group.items, last, item)
     list[#list + 1] = { icon = shown or icon, aura = aura, item = not up and used or nil, up = up or nil,
-        watch = timed and WatchSet(group) or nil }
+        watch = timed and WatchSet(group.wellFed and D.WELL_FED or group.auras) or nil }
 end
 
 local function ScanBags()
@@ -790,7 +789,8 @@ local function PersonalBuffs(list, buffs)
             end
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
             if family.lines and aura then lastArmor = aura.spellId end
-            if not has then
+            local timed = S.Get("personalBuffTimers") and not (family.weapons or family.target or family.toggle)
+            if not has or timed then
                 local choices
                 if family.lines then
                     choices = {}
@@ -803,6 +803,9 @@ local function PersonalBuffs(list, buffs)
                     end
                 end
                 local entry = { icon = C_Spell.GetSpellTexture(spell), aura = aura, key = family }
+                if timed then
+                    entry.up, entry.watch = has or nil, WatchSet(family.auras or family.spells)
+                end
                 if choices and #choices > 1 then entry.spells = choices end
                 if family.items then
                     entry.items, entry.item = family.items, FirstCarried(family.items)

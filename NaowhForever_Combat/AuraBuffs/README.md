@@ -374,6 +374,20 @@ NaowhForever_Combat/AuraBuffs/
   One still decides whether a kind is in the row. The display's button can be set up only in `initializeFrame`, so
   its font changes only while `CanBeAccessedInContext` is true. Forever may not ship the display, so a failed setup
   turns it off for the session. The icon's edge is raised over it (`EDGE_LIFT`).
+- Personal Buff Timers (`personalBuffTimers`, off by default) does the same for your class buffs, so Lightning
+  or Water Shield, Inner Fire or Battle Shout dropping mid-fight shows. Nothing an addon
+  could read says a buff fell off in combat on Forever (client build 1.60.1.71309): `UNIT_AURA` is
+  `SecretWhenAurasRestricted` (unit and update info), `GetAuraDataByAuraInstanceID`, `GetAuraDataByIndex` and the
+  duration and caster calls are `RequiresUnitAuraAccess` and `SecretWhenUnitAuraRestricted`, and
+  `GetPlayerAuraBySpellID` is `RequiresNonSecretAura`. So each icon stays in the row while its buff is up, under the
+  same aura display filtered to the family's IDs (`auras` or `spells`). The client draws the buff and its time over the icon in combat; when the buff drops,
+  the icon under it shows, and a buff put on mid-fight covers it again. No secure cell is shown, hidden, moved or
+  given new attributes in combat: the cell keeps its cast (`spell1`) while the buff is up, so a click after it drops
+  recasts it, and a click while it is up casts it again. A
+  toggle (`toggle`: Shadowform, Aspect, Trueshot Aura) is left out, since a stray click mid-fight would turn it off. The addon never learns of the drop, so no glow comes on
+  until the next refresh out of combat, and a watched cell is not faded on a cast (the display covers it). Weapon
+  reminders (`weapons`) and Hunter's Mark (`target`) are not auras on you and keep their old behaviour, as do
+  Thorns on tanks and typed Spell IDs (matched by name too, which a display cannot do).
 - Profession Cooldown Reminders (`professionCooldowns`, off by default) is Robin's ask: Transmute: Arcanite
   (17187), the Salt Shaker (item 15846, its use 19566), Mooncloth (18560) and the Dedicated Study legacy talent
   (1225469, the ability; the other spells of that name are its passive ranks), in `D.PROFESSION_COOLDOWNS`. The

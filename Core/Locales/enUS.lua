@@ -9511,6 +9511,8 @@ L["/nf way <x> <y> [name]: a waypoint at those coordinates on your current map"]
 L["You are not on a map that takes waypoints."] = true
 L["Consumable Timers"] = true
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = true
+L["Personal Buff Timers"] = true
+L["Keeps your class buff icons on screen with their time left, so one that drops in combat shows again."] = true
 L["Quest starts in %s."] = true
 L["Shift-click to link it. Click for a waypoint to its quest. Right-click to skip it."] = true
 L["Where this quest starts is not known."] = true
