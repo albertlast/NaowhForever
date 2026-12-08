@@ -9,6 +9,7 @@ local Parts = ns.Shared.Parts
 
 local OPEN_W, OPEN_H, OPEN_ORDER = 50, 22, 7
 local TEXT_OPEN = ns.L("Link")
+local TEXT_TIP = ns.L("Open a chat box first, such as a whisper or /g, and click to put your profession's link in it. With none open, pick where to post it.")
 
 local opener
 
@@ -24,7 +25,7 @@ local function PlaceOpener()
     if not opener then
         if not on then return end
         opener = ns.Button(win, TEXT_OPEN, OPEN_W, OPEN_H, OpenMenu)
-        ns.Tooltip(opener, TEXT_OPEN, LINK_TRADESKILL_TOOLTIP)
+        ns.Tooltip(opener, TEXT_OPEN, TEXT_TIP)
         opener:Hide()
         TitleButtons.Add(opener, OPEN_ORDER)
     end

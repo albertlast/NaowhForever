@@ -8917,6 +8917,7 @@ L["Nearby Enemies settings"] = true
 L["Opens the Nearby Enemies settings."] = true
 L["%m/%d %H:%M"] = true
 L["Link"] = true
+L["Open a chat box first, such as a whisper or /g, and click to put your profession's link in it. With none open, pick where to post it."] = true
 L["Switch to TradeSkillMaster's crafting window."] = true
 L["Deposit"] = true
 L["Nothing safe to destroy"] = true

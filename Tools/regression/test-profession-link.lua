@@ -65,7 +65,6 @@ local P = ns.Professions
 local env = setmetatable({
     NaowhForever = ns,
     TRADESKILL_POST = "Post in chat",
-    LINK_TRADESKILL_TOOLTIP = "Click here to create a link to your profession.",
     LE_PARTY_CATEGORY_INSTANCE = 2,
     hooksecurefunc = function(owner, name, fn) hooks[owner] = hooks[owner] or {}; hooks[owner][name] = fn end,
     IsInGroup = function() return false end,
@@ -123,7 +122,7 @@ view.profession = { id = 333 }
 Render()
 local button = built[1]
 check("your own profession shows the button", #built == 1 and button.shown and button.order ~= nil)
-check("with the game's own tooltip", button.tip[2] == env.LINK_TRADESKILL_TOOLTIP)
+check("its tooltip says to open a chat box first", button.tip[2]:find("Open a chat box first", 1, true) == 1)
 Render()
 check("drawing again builds no second button", #built == 1)
 
