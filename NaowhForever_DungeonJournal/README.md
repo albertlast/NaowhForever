@@ -1130,7 +1130,10 @@ in the pull request it opens.
   open and not finished; everything else redraws on an event, at most once every `REDRAW_DELAY`
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
 - The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
-  character's whole life. Gold is the coin looted only: a run keeps no vendor price for its loot.
+  character's whole life. Its loot value is the Run Panel's (`Runs.Worth`): each item is priced once,
+  when you loot it, so a later price change leaves old runs as they were. GOLD stays the coin only.
+  Each item in the run's LOOT list shows its price for one, read when the list is drawn; an item not
+  cached yet redraws the tab once it loads. The line under each run in the list shows its loot value.
 - Closing the panel keeps it closed for that run; the run's summary, `/nf run` or its key binding opens it again.
 - End This Run (the full panel only, after a confirm) closes the run as leaving it for good would: its time
   stops at its last kill, and one with nothing in it is dropped. A new run starts at once from that moment
@@ -1139,7 +1142,7 @@ in the pull request it opens.
   inside one.
 - Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
 - Run Sharing (`runSharing`, off by default) writes a run as `!NRUN1!` and the deflated, printable
-  serialized run: its dungeon, start, time, wing, each boss's split, and the coin, XP, trash and deaths;
+  serialized run: its dungeon, start, time, wing, each boss's split, and the coin, loot value, XP, trash and deaths;
   not its loot, rolls or group. Reading one back keeps only a dungeon the Journal has, splits of its own
   bosses, and times from 0 to 4 hours, within `LIMITS`. An imported run is kept apart from your runs
   (`journalImported`, the last `IMPORT_KEEP` (10)), so it is never a best and never in the totals.

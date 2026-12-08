@@ -332,6 +332,20 @@ Case("each looted item is priced at the higher of vendor and auction, and the ru
     assert(w.Runs.Worth(w.Runs.Open()) == 500 + 900, "gold and items together")
 end)
 
+Case("the Runs tab's average and totals count loot value, gold and items together", function()
+    local w = Fixture()
+    w.Enter()
+    local function Link(id) return "|cff1eff00|Hitem:" .. id .. "::::::::|h[Item]|h|r" end
+    w.auction[30] = 900
+    w.Fire("CHAT_MSG_MONEY", "You loot 5 Silver")
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(30) .. ".")
+    w.Kill(1, 100)
+    local out = w.Runs.Summary("Deadmines", {})
+    assert(out.worth == 500 + 900 and out.copper == 500, "the average")
+    local sums = w.Runs.Totals({})
+    assert(sums.worth == 500 + 900 and sums.copper == 500, "the totals")
+end)
+
 Case("a finished run teaches the dungeon's trash count", function()
     local w = Fixture()
     w.Enter()

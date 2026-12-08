@@ -449,13 +449,13 @@ function Runs.IsBest(run)
 end
 
 function Runs.Summary(dungeonKey, out)
-    out.runs, out.finished, out.best, out.time, out.copper, out.xp = 0, 0, nil, nil, nil, nil
-    local mine, took, copper, xp = Mine(false), 0, 0, 0
+    out.runs, out.finished, out.best, out.time, out.copper, out.worth, out.xp = 0, 0, nil, nil, nil, nil, nil
+    local mine, took, copper, worth, xp = Mine(false), 0, 0, 0, 0
     for i = 1, mine and #mine or 0 do
         local run = mine[i]
         if Compared(run, dungeonKey) then
             out.runs = out.runs + 1
-            copper, xp = copper + run.copper, xp + run.xp
+            copper, worth, xp = copper + run.copper, worth + Runs.Worth(run), xp + run.xp
             if run.done then
                 out.finished = out.finished + 1
                 took = took + run.done
@@ -463,20 +463,22 @@ function Runs.Summary(dungeonKey, out)
             end
         end
     end
-    if out.runs > 0 then out.copper, out.xp = math.floor(copper / out.runs), math.floor(xp / out.runs) end
+    if out.runs > 0 then
+        out.copper, out.worth, out.xp = math.floor(copper / out.runs), math.floor(worth / out.runs), math.floor(xp / out.runs)
+    end
     if out.finished > 0 then out.time = math.floor(took / out.finished) end
     return out
 end
 
 function Runs.Totals(out)
-    out.runs, out.time, out.xp, out.copper, out.needWon, out.needLost = 0, 0, 0, 0, 0, 0
+    out.runs, out.time, out.xp, out.copper, out.worth, out.needWon, out.needLost = 0, 0, 0, 0, 0, 0, 0
     local mine = Mine(false)
     for i = 1, mine and #mine or 0 do
         local run = mine[i]
         if J.Get(run.dungeon) then
             out.runs = out.runs + 1
             out.time = out.time + Runs.Elapsed(run)
-            out.xp, out.copper = out.xp + run.xp, out.copper + run.copper
+            out.xp, out.copper, out.worth = out.xp + run.xp, out.copper + run.copper, out.worth + Runs.Worth(run)
             out.needWon, out.needLost = out.needWon + run.needWon, out.needLost + run.needLost
         end
     end

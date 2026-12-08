@@ -223,6 +223,11 @@ Case("a run read back from its string keeps its splits and time, and becomes the
     local back = w.Share.Decode(text)
     assert(back.dungeon == "Deadmines" and back.done == 180 and back.from == "Glyadin")
     assert(back.kills[1] == 60 and back.kills[2] == 120 and back.kills[3] == 180)
+    run.worth = 1400
+    assert(w.Share.Decode(w.Share.Export(run)).worth == 1400, "its loot value")
+    run.worth = 2000000000
+    assert(w.Share.Decode(w.Share.Export(run)), "a loot value past the limit still reads back")
+    run.worth = 1400
     local mine = #w.Runs.List()
     local imported = w.Share.Import("  " .. text .. "  ")
     assert(imported and #w.Runs.List() == mine, "not one of your runs: bests and totals stay yours")

@@ -61,13 +61,13 @@ local function Read(data)
     if not kills or not Count(data.s, MAX_COUNT * 10) then return end
     if data.t ~= nil and not Count(data.t, LONGEST) then return end
     if data.w ~= nil and not (Count(data.w, #dungeon.wings) and data.w > 0) then return end
-    for _, field in ipairs({ "g", "x", "r", "e" }) do
+    for _, field in ipairs({ "g", "l", "x", "r", "e" }) do
         if not Count(data[field] or 0, MAX_COUNT) then return end
     end
     local name = Decode.Text(data.n, NAME_MAX)
     if not name or name == "" then return end
     return { dungeon = data.d, start = data.s, ended = data.s, done = data.t, wing = data.w, kills = kills,
-        partial = data.p == true or nil, copper = data.g or 0, worth = 0, xp = data.x or 0, trash = data.r or 0,
+        partial = data.p == true or nil, copper = data.g or 0, worth = data.l or 0, xp = data.x or 0, trash = data.r or 0,
         deaths = data.e or 0, out = 0, needWon = 0, needLost = 0, rolled = {}, loot = {}, from = name }
 end
 
@@ -103,7 +103,7 @@ end
 function RunShare.Export(run)
     local name = run.from or UnitName("player")
     return Encode.String(PREFIX, { v = VERSION, d = run.dungeon, s = run.start, t = run.done, w = run.wing,
-        k = run.kills, p = run.partial and true or nil, g = run.copper, x = run.xp, r = run.trash, e = run.deaths,
+        k = run.kills, p = run.partial and true or nil, g = run.copper, l = run.worth and math.min(run.worth, MAX_COUNT), x = run.xp, r = run.trash, e = run.deaths,
         n = name })
 end
 
