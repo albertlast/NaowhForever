@@ -41,6 +41,7 @@ local TARGETS = {
 }
 
 local AMMO_SLOT, RANGED_SLOT = 0, 18
+local SOUL_SHARD = 6265
 local WEAPON_CLASS, THROWN_SUBCLASS = 2, 16
 local THROWN_CLASSES = { ROGUE = true, WARRIOR = true }
 local PLAYER_CLASS = select(2, UnitClass("player"))
@@ -63,6 +64,7 @@ local SETTLE_DELAY = 0.5
 local CARRY_MAX = 200
 local AMMO_RANGE, FOOD_BELOW_RANGE, FOOD_LEVEL_RANGE = { 50, 4000, 50 }, { 1, 40, 1 }, { 0, MAX_LEVEL, 1 }
 local BAGS_BELOW_RANGE, CARRY_RANGE = { 1, 20, 1 }, { 0, CARRY_MAX, 1 }
+local SHARDS_RANGE = { 1, 32, 1 }
 local TEXT_RANGE = { 10, 32, 1 }
 local ITEM_PATTERN = "item:(%d+)"
 local ITEMS_STORE = "restockItems"
@@ -253,6 +255,14 @@ local function HunterAmmoLines(lines)
     end
 end
 
+local function SoulShardLines(lines)
+    if PLAYER_CLASS ~= "WARLOCK" or not S.Get("restockSoulShards") then return end
+    local have, below = C_Item.GetItemCount(SOUL_SHARD), S.Get("restockSoulShardsBelow")
+    if have <= below then
+        lines[#lines + 1] = TEXT_SHORT:format(ItemName(SOUL_SHARD), have, below)
+    end
+end
+
 local function BagLines(lines)
     local food, junk, free, drink = ScanBags()
     local below = S.Get("restockFoodBelow")
@@ -274,7 +284,15 @@ local function Lines()
     local lines = {}
     ReagentLines(lines)
     HunterAmmoLines(lines)
+    SoulShardLines(lines)
     BagLines(lines)
+    return lines
+end
+
+local function FieldLines()
+    local lines = {}
+    if S.Get("restockHunterAmmoAnywhere") then HunterAmmoLines(lines) end
+    SoulShardLines(lines)
     return lines
 end
 
@@ -343,12 +361,11 @@ local function ShowAlert(lines)
 end
 
 local function Check()
-    if not On() or not IsResting() or InCombatLockdown() or IsInInstance()
-        or (MerchantFrame and MerchantFrame:IsShown()) or atAuctionHouse then
+    if not On() or InCombatLockdown() or (MerchantFrame and MerchantFrame:IsShown()) or atAuctionHouse then
         HideAlert()
         return
     end
-    local lines = Lines()
+    local lines = IsResting() and not IsInInstance() and Lines() or FieldLines()
     if #lines > 0 then ShowAlert(lines) else HideAlert() end
 end
 
@@ -429,8 +446,7 @@ end
 
 local function OnRestingChanged()
     local resting = IsResting()
-    if resting and not wasResting then Check() end
-    if not resting then HideAlert() end
+    if not (resting and wasResting) then Check() end
     wasResting = resting
 end
 
@@ -492,6 +508,9 @@ local function Apply()
     end
     for itemID in pairs(Kept()) do
         if not C_Item.IsItemDataCachedByID(itemID) then RequestItem(itemID) end
+    end
+    if PLAYER_CLASS == "WARLOCK" and S.Get("restockSoulShards") and not C_Item.IsItemDataCachedByID(SOUL_SHARD) then
+        RequestItem(SOUL_SHARD)
     end
     pendingItems[DRINK_ITEM] = true
     events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
@@ -570,6 +589,14 @@ local HUNTER = {
     { key = "restockHunterAmmoBelow", label = "Remind Me When Ammo Falls To", slider = AMMO_RANGE,
       needs = "restockHunterAmmo",
       help = "Reminds at or below this many equipped arrows or shot across all bag stacks." },
+    { key = "restockHunterAmmoAnywhere", label = "Also Outside Towns", toggle = true, needs = "restockHunterAmmo",
+      help = "Also reminds you out in the world and in dungeons, out of combat." },
+}
+local WARLOCK = {
+    { key = "restockSoulShards", label = "Soul Shard Reminder", toggle = true,
+      help = "Reminds you anywhere, out of combat, when your Soul Shards run low." },
+    { key = "restockSoulShardsBelow", label = "Remind Me When Shards Fall To", slider = SHARDS_RANGE,
+      needs = "restockSoulShards" },
 }
 local function ShowItems()
     ns.ShowRestockItems()
@@ -629,6 +656,8 @@ local function RestockRows()
     for _, row in ipairs(AMMO) do restockRows[#restockRows + 1] = row end
     restockRows[#restockRows + 1] = Group(ns.L("Ammo: %s", ClassName("HUNTER")))
     for _, row in ipairs(HUNTER) do restockRows[#restockRows + 1] = row end
+    restockRows[#restockRows + 1] = Group(ns.L("Soul Shards: %s", ClassName("WARLOCK")))
+    for _, row in ipairs(WARLOCK) do restockRows[#restockRows + 1] = row end
     for _, row in ipairs(OTHER) do restockRows[#restockRows + 1] = row end
     restockRows[#restockRows + 1] = LOOK
     return restockRows
@@ -642,6 +671,10 @@ local function RestockSummary(store)
     if HunterAmmoOn() then
         local hunter = ns.L("Hunter Ammo")
         text = text and (text .. ", " .. hunter) or hunter
+    end
+    if PLAYER_CLASS == "WARLOCK" and store.Get("restockSoulShards") then
+        local shards = ns.L("soul shards")
+        text = text and (text .. ", " .. shards) or shards
     end
     if not text then return TEXT_NOTHING end
     text = text:sub(1, 1):upper() .. text:sub(2)

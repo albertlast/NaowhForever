@@ -7,6 +7,7 @@ local Parts, St = ns.Shared.Parts, ns.Shared.Style
 local CALL_PET, SUMMON_IMP = 883, 688
 local DEMONIC_PACT = 425464
 local LONE_WOLF, LONE_WOLF_TAUGHT = 415370, 409979
+local UNHAPPY = 1
 local ICON = 132161
 local WIDTH, ICON_GAP = 220, 8
 local DISMOUNT_DELAY = 5
@@ -27,6 +28,7 @@ local EVENTS = { "PET_BAR_UPDATE", "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_DEAD"
 
 local TEXT_MISSING = ns.L("Missing")
 local TEXT_PASSIVE = ns.L(", passive")
+local TEXT_UNHAPPY = ns.L(", unhappy")
 local TEXT_BELOW = ns.L(", below %d%%")
 
 local frame, curve, unlocked, class
@@ -127,6 +129,9 @@ local function Warning()
         return "petMissingText"
     end
     if S.Get("petPassive") and IsPassive() then return "petPassiveText" end
+    if S.Get("petUnhappy") and class == "HUNTER" and C_PetInfo.GetPetHappiness() == UNHAPPY then
+        return "petUnhappyText"
+    end
     if S.Get("petLowHealth") and not UnitIsDeadOrGhost("pet") then return "petLowHealthText", true end
 end
 
@@ -201,6 +206,7 @@ local function Apply()
         events:RegisterUnitEvent("UNIT_HEALTH", "pet")
         events:RegisterUnitEvent("UNIT_MAXHEALTH", "pet")
         if class == "WARLOCK" then events:RegisterUnitEvent("UNIT_AURA", "player") end
+        if class == "HUNTER" and S.Get("petUnhappy") then events:RegisterUnitEvent("UNIT_HAPPINESS", "pet") end
     end
     Update()
 end
@@ -231,6 +237,7 @@ local function OwnColour() return not S.Get("petClassColor") end
 local function Summary(store)
     local parts = TEXT_MISSING
     if store.Get("petPassive") then parts = parts .. TEXT_PASSIVE end
+    if store.Get("petUnhappy") then parts = parts .. TEXT_UNHAPPY end
     if store.Get("petLowHealth") then parts = parts .. TEXT_BELOW:format(store.Get("petLowHealthBelow")) end
     return parts
 end
@@ -244,6 +251,8 @@ ns.Shared.Settings.Page(PAGE, S):Card({
         Group("Warnings"),
         { key = "petPassive", label = "Warn While Passive", toggle = true,
           help = "Also warns while your pet is set to passive." },
+        { key = "petUnhappy", label = "Warn While Unhappy", toggle = true,
+          help = "Also warns while your hunter pet is unhappy." },
         { key = "petLowHealth", label = "Warn on Low Pet Health", toggle = true,
           help = "Also warns while your pet's health is under the threshold, in combat too." },
         { key = "petLowHealthBelow", label = "Low Health Below", slider = LOW_HEALTH_RANGE, unit = "%",
@@ -257,6 +266,8 @@ ns.Shared.Settings.Page(PAGE, S):Card({
         { key = "petMissingText", label = "Missing Text", text = true, help = "Text while your pet is missing." },
         { key = "petPassiveText", label = "Passive Text", text = true, needs = "petPassive",
           help = "Text while your pet is passive." },
+        { key = "petUnhappyText", label = "Unhappy Text", text = true, needs = "petUnhappy",
+          help = "Text while your pet is unhappy." },
         { key = "petLowHealthText", label = "Low Health Text", text = true, needs = "petLowHealth",
           help = "Text while your pet is low on health." },
         { key = "petShowIcon", label = "Show Icon", toggle = true },

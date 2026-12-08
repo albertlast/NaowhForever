@@ -15,6 +15,7 @@ local env = {
  PetHasActionBar = function() return true end,
  NUM_PET_ACTION_SLOTS = 1,
  GetPetActionInfo = function() return "PET_MODE_PASSIVE", nil, nil, passive end,
+ C_PetInfo = { GetPetHappiness = function() return 3 end },
 }
 local chunk = assert(loadstring(source:sub(first, last - 1) .. "return Warning"))
 setfenv(chunk, env)

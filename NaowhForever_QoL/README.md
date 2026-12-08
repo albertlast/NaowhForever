@@ -158,7 +158,7 @@ NaowhForever_QoL/
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
     RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
     BulkBuy.lua         Bulk Buy: a Shift-click on a vendor item asks how many to buy, past one stack
-    GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, and the Argent Dawn Commission swap
+    GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, the Argent Dawn Commission swap, and a missing weapon
     FishingData.lua     the Fishing spells by rank and the lures by the skill they add (ns.FishingData)
     FishingGear.lua     the fishing gear One-Key Fishing puts on first, and putting back what it replaced (ns.FishingGear)
     Fishing.lua         One-Key Fishing: the key, double right-click, the lure and gear steps
@@ -1404,6 +1404,11 @@ NaowhForever_QoL/
 - The sacrifice aura is read out of combat only: in combat the client hides the player's own auras from addons, so the last answer from before the fight stands.
 - A pet can take a few seconds to come back after dismounting: `DISMOUNT_DELAY` (5 s) keeps the warning away meanwhile.
 - The warning is fitted to its text only with a background, so elements anchored to it keep their spot.
+- Warn While Unhappy (`petUnhappy`, off) reads `C_PetInfo.GetPetHappiness`, refreshed on the pet's `UNIT_HAPPINESS`
+  (registered only for a hunter with it on). `UNHAPPY` (1) is the lowest of its three levels, as the game's own
+  happiness icon reads them (`PetHappiness.lua`); content (2) does not warn. Its docs mark no secret return, so it
+  is read in combat too. It sits after the passive warning and before low health, whose warning is always
+  returned and left to its alpha curve.
 
 ### Scout
 - The game gives addons no list of what a creature casts or how it is built, so Scout's data is
@@ -1900,6 +1905,12 @@ NaowhForever_QoL/
 - Forever files some of its own cooking under Consumable: Other (`OTHER_SUBCLASS`): Prowler Steak, Sunrise Omelette, Darkclaw Bisque and Smoked Redgill among them (Item table, build 1.60.1.70862). An Other item counts only when its spell is the localized Food (`FOOD_SPELL`, 433) or Drink spell, so the rest of Other stays out.
 - Items that restore health and mana in one (`ns.IsFoodAndDrink`, the Enriched Manna Biscuit among them) count as food and as drink, by ID: their spell name says at most one of the two.
 - The Installer's Naowh profile shipped Food Maximum Required Level at 0 until November 2026. No food or drink passes that, so the reminder said Food 0 left in every rested area. `MigrateFoodLevel` puts a saved 0 back to the default once per profile (`restockFoodLevelMigrated`); a 0 chosen after that stays.
+- Away from a rested area (out in the world or in an instance) and out of combat, the reminder lists only what
+  matters there (`FieldLines`): the hunter's equipped ammo at its own amount with Also Outside Towns on
+  (`restockHunterAmmoAnywhere`, off), and a warlock's Soul Shards (item 6265) at or below Remind Me When Shards
+  Fall To with Soul Shard Reminder on (`restockSoulShards`, off). Soul Shards are made in the field, not bought,
+  so they remind everywhere. The shard's item data is asked for on Apply while that is on, so its line is named. Ammo and shards are spent in combat, where the alert is hidden;
+  `PLAYER_REGEN_ENABLED` checks again. With neither on, nothing shows away from towns, as before.
 - Quivers, ammo pouches and soul bags do not count as room: only plain bags (`PLAIN_BAG`) add free slots.
 - The bag scan runs after every bag change while resting, so it reads each slot's item ID and, through one reused item location, its count and quality, not `C_Container.GetContainerItemInfo`, which builds a new table per slot: about 66 KB of garbage per scan with 96 full slots. A grey counts as junk by its sell price (`C_Item.GetItemInfo`); only a grey whose item data is not loaded yet reads that table, for `hasNoValue`. With Junk & Full Bags off, greys are not looked at.
 - The reminder pulses `FLASH_LOOPS` times when it appears, then stays solid until it is dealt with; refreshed as bags change, only a new appearance pulses.
@@ -2005,6 +2016,10 @@ NaowhForever_QoL/
 - It reads on `PLAYER_EQUIPMENT_CHANGED`, `ZONE_CHANGED_NEW_AREA` and `PLAYER_ENTERING_WORLD`, registered only
   while a switch is on. Unlock Mode shows a sample of each reminder that is on (the cloak, and a Fishing Pole,
   6256).
+- Missing Weapon Reminder (`missingWeaponReminder`, off) shows the empty slot's own art
+  (`C_PaperDollInfo.GetInventorySlotInfo`) while the main hand is empty, and for a hunter the ranged slot too.
+  An empty slot counts whether it reads nil or 0, since Forever reports an empty ammo slot as 0. Equipment
+  reads are not secret, so it follows `PLAYER_EQUIPMENT_CHANGED` in combat too.
 - Argent Dawn Commission (12846, Robin asked for it) gathers Scourgestones only in Western and Eastern
   Plaguelands (maps 1422, 1423, from `C_Map.GetBestMapForUnit`) and Scholomance and Stratholme (instances 289,
   329). There it shows while the trinket is in your bags, elsewhere while you wear it. Its switch also adds

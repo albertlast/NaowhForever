@@ -14,7 +14,7 @@ local function check(label, value) assert(value, label); checks = checks + 1 end
 local NAMES = { [17020] = "Arcane Powder", [2512] = "Rough Arrow", [17034] = "Maple Seed",
     [17021] = "Wild Berries" }
 local PAGE, CARD = "QoL/Loot & Items", "restock"
-local CLASS_HEX = { ROGUE = "fff468", WARRIOR = "c69b6d", HUNTER = "aad372" }
+local CLASS_HEX = { ROGUE = "fff468", WARRIOR = "c69b6d", HUNTER = "aad372", WARLOCK = "8788ee" }
 
 local function Fixture(class, saved)
     local state = { frames = {}, named = {} }
@@ -145,7 +145,7 @@ local function Fixture(class, saved)
         C_ClassColor = { GetClassColor = function(token)
             return { WrapTextInColorCode = function(_, name) return "|cff" .. CLASS_HEX[token] .. name .. "|r" end }
         end },
-        LOCALIZED_CLASS_NAMES_MALE = { ROGUE = "Rogue", WARRIOR = "Warrior", HUNTER = "Hunter" },
+        LOCALIZED_CLASS_NAMES_MALE = { ROGUE = "Rogue", WARRIOR = "Warrior", HUNTER = "Hunter", WARLOCK = "Warlock" },
         C_Item = { RequestLoadItemDataByID = NOTHING, GetItemNameByID = function(id) return NAMES[id] end,
             GetItemCount = Forbidden, GetItemInfo = Forbidden },
         C_Container = setmetatable({}, { __index = Forbidden }),

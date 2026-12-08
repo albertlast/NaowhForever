@@ -17,6 +17,8 @@ local COMMISSIONS = { 13209, 19812, COMMISSION }
 local IS_COMMISSION = { [13209] = true, [19812] = true, [COMMISSION] = true }
 local TRINKET_SLOTS = { 13, 14 }
 local SWAP_SLOT = 14
+local MAIN_HAND, RANGED = 16, 18
+local WEAPON_SLOTS = { { MAIN_HAND, "MainHandSlot" }, { RANGED, "RangedSlot" } }
 local PLAGUE_MAPS = { [1422] = true, [1423] = true }
 local PLAGUE_INSTANCES = { [289] = true, [329] = true }
 local SAVED = "commissionReturn"
@@ -29,7 +31,7 @@ local CARD = PAGE .. ":gearReminders"
 local POLE_WHERE = { { always = "Everywhere", instance = "Dungeons & Raids" }, { "always", "instance" } }
 local MOVED = { "wornReminders", "fishingPoleReminder", "fishingPoleWhere" }
 local KEYS = { enabled = true, wornReminders = true, fishingPoleReminder = true, fishingPoleWhere = true,
-    commissionReminder = true, gearReminderSize = true }
+    commissionReminder = true, missingWeaponReminder = true, gearReminderSize = true }
 local TEXT_MOVER = "Gear Reminders"
 local TEXT_WORN = ns.L("You are wearing this.")
 local TEXT_HIDE = ns.L("Ctrl-click to hide it until you take it off.")
@@ -37,6 +39,7 @@ local TEXT_WEAR_HERE = ns.L("Wear this here to collect Scourgestones.")
 local TEXT_PUT_ON = ns.L("Click to put it on.")
 local TEXT_PUT_BACK = ns.L("Click to put your other trinket back.")
 local TEXT_HIDE_HERE = ns.L("Ctrl-click to hide it until you leave.")
+local TEXT_NO_WEAPON = ns.L("You have no weapon in this slot.")
 
 local frame, unlocked, skipped
 local icons, dismissed = {}, {}
@@ -44,7 +47,7 @@ local events = CreateFrame("Frame")
 
 local function On()
     return S.Get("enabled") and (S.Get("wornReminders") or S.Get("fishingPoleReminder")
-        or S.Get("commissionReminder"))
+        or S.Get("commissionReminder") or S.Get("missingWeaponReminder"))
 end
 
 local function Migrate()
@@ -99,6 +102,12 @@ local Update
 
 local function OnIconEnter(icon)
     local tip, muted = T.accentSoft, T.muted
+    if icon.commission == "missing" then
+        GameTooltip:SetOwner(icon, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(TEXT_NO_WEAPON, tip.r, tip.g, tip.b)
+        GameTooltip:Show()
+        return
+    end
     if icon.commission == "wear" then
         GameTooltip:SetOwner(icon, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(icon.item)
@@ -197,6 +206,19 @@ local function ShowCommission(shown, here, size)
     return shown
 end
 
+local function ShowMissingWeapons(shown, size)
+    local _, class = UnitClass("player")
+    for _, weapon in ipairs(WEAPON_SLOTS) do
+        local slot, name = weapon[1], weapon[2]
+        local id = GetInventoryItemID("player", slot)
+        if (slot == MAIN_HAND or class == "HUNTER") and (unlocked or not id or id == 0) then
+            shown = shown + 1
+            ShowIcon(shown, select(2, C_PaperDollInfo.GetInventorySlotInfo(name)), nil, size, "missing")
+        end
+    end
+    return shown
+end
+
 function Update()
     local size = S.Get("gearReminderSize")
     local here = select(INSTANCE_ID, GetInstanceInfo())
@@ -216,6 +238,7 @@ function Update()
         end
     end
     if S.Get("commissionReminder") then shown = ShowCommission(shown, here, size) end
+    if S.Get("missingWeaponReminder") then shown = ShowMissingWeapons(shown, size) end
     for i = shown + 1, #icons do icons[i]:Hide() end
     frame:SetSize(math.max(shown, 1) * (size + GAP) - GAP, size)
 end
@@ -293,6 +316,8 @@ Settings.Page(PAGE, S):Card({
           why = "Needs Fishing Pole Reminder" },
         { key = "commissionReminder", label = "Argent Dawn Commission Reminder", toggle = true,
           help = "An icon to put on Argent Dawn Commission in the Plaguelands, and to take it off when you leave." },
+        { key = "missingWeaponReminder", label = "Missing Weapon Reminder", toggle = true,
+          help = "An icon while you have no weapon equipped, or no ranged weapon as a hunter." },
         { key = "gearReminderSize", label = "Icon Size", slider = SIZE_RANGE },
     },
 })

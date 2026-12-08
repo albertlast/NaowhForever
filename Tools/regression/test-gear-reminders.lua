@@ -33,7 +33,7 @@ local function Frame(_, name)
 end
 
 local state = { worn = {}, instance = "none", instanceID = nil, ctrl = false, map = nil, bags = {}, combat = false,
-    equipped = {},
+    equipped = {}, class = "WARRIOR",
     classes = { [6256] = 2, [2901] = 2 }, subclasses = { [6256] = 20, [2901] = 14 } }
 local root = { auraBuffs = {} }
 local account = {}
@@ -95,6 +95,8 @@ local env = setmetatable({
     IsControlKeyDown = function() return state.ctrl end,
     InCombatLockdown = function() return state.combat end,
     UnitGUID = function() return "Player-1" end,
+    UnitClass = function() return "x", state.class end,
+    C_PaperDollInfo = { GetInventorySlotInfo = function(name) return 0, "slot:" .. name end },
     C_Map = { GetBestMapForUnit = function() return state.map end },
     C_Item = {
         GetItemCount = function(id) return state.bags[id] or 0 end,
@@ -359,5 +361,25 @@ ns.HideUnlockMode()
 S.Set("commissionReminder", false)
 Check("switched off", Shown(), "")
 Check("switched off: events dropped", next(events.events), nil)
+
+-- Missing Weapon Reminder: an empty main hand, and for a hunter an empty ranged slot.
+state.worn, state.map = {}, nil
+Check("missing weapon starts off", ns.FEATURES.qol.missingWeaponReminder, false)
+S.Set("missingWeaponReminder", true)
+Check("no weapon worn", Shown(), "slot:MainHandSlot")
+local empty = IconFor(nil)
+empty.scripts.OnEnter(empty)
+Check("its tooltip says why", tooltip.lines[1], "You have no weapon in this slot.")
+state.worn[16] = 2901
+Fire("PLAYER_EQUIPMENT_CHANGED", 16, true)
+Check("a weapon in the main hand", Shown(), "")
+state.class = "HUNTER"
+Fire("PLAYER_EQUIPMENT_CHANGED", 18, false)
+Check("a hunter without a ranged weapon", Shown(), "slot:RangedSlot")
+state.worn[18] = 2504
+Fire("PLAYER_EQUIPMENT_CHANGED", 18, true)
+Check("a hunter with both", Shown(), "")
+S.Set("missingWeaponReminder", false)
+Check("missing weapon switched off: events dropped", next(events.events), nil)
 
 print(("test-gear-reminders: %d checks passed"):format(checks))
