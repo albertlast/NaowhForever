@@ -235,6 +235,7 @@ ns.FEATURES = {
         spellbook = false,
         demonBooks = false,
         petAbilities = false,
+        beastAbilities = false,
         weaponsShown = false,
         talentOverlay = false,
     },

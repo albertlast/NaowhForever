@@ -141,6 +141,10 @@ page:Card({
           hidden = NotHunter,
           help = "Your pet abilities in the planner by level: what they cost and which you know.",
           search = "hunter pet trainer beast training great stamina natural armor resistance growl" },
+        { key = "beastAbilities", label = "Beasts Tab", toggle = true, needs = Training.On, why = TEXT_OFF,
+          hidden = NotHunter,
+          help = "A tab in the planner: pick a pet ability and rank to see which beasts teach it, and where.",
+          search = "hunter tame taming beast pet ability rank bite claw dash prowl waypoint" },
     },
 })
 

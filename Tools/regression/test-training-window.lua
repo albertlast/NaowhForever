@@ -210,7 +210,7 @@ local env = setmetatable({
     end,
 }, { __index = _G })
 env._G = env
-env.Enum = { UITextureSliceMode = { Stretched = 1 } }
+env.Enum = { UITextureSliceMode = { Stretched = 1 }, SpellBookSpellBank = { Pet = 1 } }
 
 Load({
     "Shared/Shared.lua", "Shared/Data/Replaced.lua", "Shared/Data/Forever.lua", "Shared/Style.lua", "Shared/Game/Items.lua", "Shared/Game/Gear.lua", "Shared/Game/Places.lua",
@@ -578,6 +578,93 @@ window.search:SetText("")
 settings.petAbilities = false
 for _, fn in ipairs(listeners) do fn("petAbilities") end
 check("off again, the section goes", #PetRows() == 0)
+window:Hide()
+
+-- Beasts: a hunter's tab of the pet abilities beasts teach, rank by rank, and a waypoint to each beast.
+local abilities = ns.TrainingBeastAbilities
+Load({ "NaowhForever_QoL/Interface/ScoutData.lua" }, env)
+local ranked = {}
+for _, chain in ipairs(ns.ScoutPetRanks) do
+    for i = 1, #chain, 2 do ranked[chain[i]] = chain[i + 1] end
+end
+local shaped, teachers = true, 0
+for _, ability in ipairs(abilities) do
+    local last = 0
+    for _, rank in ipairs(ability) do
+        shaped = shaped and ranked[rank[1]] == rank[2] and rank[2] > last
+        last = rank[2]
+        for i = 3, #rank do
+            local beast = rank[i]
+            teachers = teachers + 1
+            shaped = shaped and #beast == 7 and type(beast[2]) == "string" and beast[3] <= beast[4]
+                and (beast[5] == 0 or beast[6] >= 0 and beast[6] <= 100 and beast[7] >= 0 and beast[7] <= 100)
+            if i > 3 then shaped = shaped and rank[i - 1][3] <= beast[3] end
+        end
+    end
+end
+check("the data has each ability's ranks rising, as Scout ranks them, and beasts by level", #abilities > 0 and shaped
+    and teachers > 0)
+local beastsRow = declared.cards.onTheWay.rows[5]
+check("the Beasts Tab row is the hunter's only, off by default", beastsRow.key == "beastAbilities"
+    and not beastsRow.hidden() and not ns.Training.Settings.Get("beastAbilities"))
+local function TabKeys()
+    local keys = {}
+    for _, b in ipairs(window.switch.buttons) do
+        if b:IsShown() then keys[#keys + 1] = b.key end
+    end
+    return table.concat(keys, " ")
+end
+ns.OpenTrainingWindow()
+check("off, the window has no Beasts tab", TabKeys() == "spells builds")
+settings.beastAbilities = true
+for _, fn in ipairs(listeners) do fn("beastAbilities") end
+check("on, it has one", TabKeys() == "spells builds beasts")
+local function Shown(field)
+    local out = {}
+    for _, f in ipairs(frames) do
+        if rawget(f, field) ~= nil and Visible(f) then out[#out + 1] = f end
+    end
+    return out
+end
+env.C_Map.GetMapInfo = function(map) return { name = "Map " .. map } end
+window.switch.onPick("beasts")
+check("the Beasts tab hides the next visit, the road and the builds' controls", not window.hero:IsShown()
+    and not window.road:IsShown() and not window.import:IsShown() and not window.search:IsShown())
+check("it lists every ability, the first picked", #Shown("index") == #abilities and Shown("index")[1].picked)
+local firstAbility = abilities[1]
+local function BeastRows() return Shown("beast") end
+check("it opens on the highest rank a beast at your level teaches, past a beast of unknown level (0)",
+    firstAbility[7][3][3] == 0 and firstAbility[3][2] == 3 and firstAbility[4][3][3] > 20
+    and #BeastRows() == #firstAbility[3] - 2 and BeastRows()[1].spell == firstAbility[3][1])
+local target
+for a, ability in ipairs(abilities) do
+    for r, rank in ipairs(ability) do
+        if not target and #rank > 3 and rank[3][5] > 0 then target = { a, r, rank } end
+    end
+end
+for _, f in ipairs(Shown("index")) do
+    if f.index == target[1] then Click(f) end
+end
+for _, f in ipairs(frames) do
+    if rawget(f, "_onClick") and Visible(f) and f.label and f.label:GetText() == ("Rank %d"):format(target[3][2]) then
+        Click(f)
+    end
+end
+check("picking an ability and a rank lists the beasts that teach it", #BeastRows() == #target[3] - 2
+    and BeastRows()[1].beast == target[3][3])
+local beast = target[3][3]
+local row = BeastRows()[1]
+local tipText = Hover(row)
+check("a beast's tooltip has its level, zone and the waypoint hint", tipText:find("Map " .. beast[5], 1, true)
+    and tipText:find("Click for a waypoint.", 1, true))
+placed = nil
+Click(row)
+check("and a click puts a waypoint on it", placed and placed[1] == beast[2] and placed[2] == beast[5]
+    and placed[3] == beast[6] and placed[4] == beast[7])
+settings.beastAbilities = false
+for _, fn in ipairs(listeners) do fn("beastAbilities") end
+check("off again, the tab goes and the window is back on Spells", TabKeys() == "spells builds"
+    and window.hero:IsShown() and #BeastRows() == 0)
 window:Hide()
 
 print(("test-training-window: %d checks passed"):format(checks))

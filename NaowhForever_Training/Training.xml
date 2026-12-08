@@ -8,6 +8,7 @@
     <Script file="Data\TrainingGrimoires.lua"/>
     <Script file="Data\TrainingQuests.lua"/>
     <Script file="Data\TrainingPetAbilities.lua"/>
+    <Script file="Data\TrainingBeastAbilities.lua"/>
     <Script file="Plan.lua"/>
     <Script file="Upgrades.lua"/>
     <Script file="Coins.lua"/>
@@ -21,6 +22,7 @@
     <Script file="View\Rows.lua"/>
     <Script file="View\Spells.lua"/>
     <Script file="View\Builds.lua"/>
+    <Script file="View\Beasts.lua"/>
     <Script file="NextTalent.lua"/>
     <Script file="UI\Place.lua"/>
     <Script file="UI\Window.lua"/>
