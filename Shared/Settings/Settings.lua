@@ -289,6 +289,7 @@ function Page:Info(spec)
     spec.page = self
     spec.uid = self.key .. ":" .. spec.id
     spec.order = spec.order or #self.items + 1
+    if type(spec.lines) == "function" then spec.linesFn, spec.lines = spec.lines, nil end
     spec.rows = spec.lines or {}
     self.cards[spec.id] = spec
     Insert(self, spec)

@@ -221,7 +221,7 @@ end
 
 function Draw:CardBody(card, found)
     if card.info then
-        for _, line in ipairs(card.rows) do
+        for _, line in ipairs(card.linesFn and card.linesFn() or card.rows) do
             if line.group then self:Add("group", line.group) else self:Add("infoLine", line) end
         end
         return

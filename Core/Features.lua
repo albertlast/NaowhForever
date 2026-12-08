@@ -360,6 +360,7 @@ ns.FEATURES = {
         flagButton = false,
         nearbyEnemies = false,
         bgTimers = false,
+        bgHistory = false,
     },
     instanceTracker = {
         enabled = false,

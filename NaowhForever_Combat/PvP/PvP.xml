@@ -9,6 +9,7 @@
     <Script file="Auras.lua"/>
     <Script file="Displays.lua"/>
     <Script file="Timers.lua"/>
+    <Script file="History.lua"/>
     <Script file="FlagButton.lua"/>
     <Script file="Enemies.lua"/>
     <Script file="UI\AurasPreview.lua"/>

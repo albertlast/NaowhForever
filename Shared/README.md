@@ -168,6 +168,8 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   `ns.Shared.Settings.Page("QoL/General", S):Card({ id, name, help, switch, summary, order,
   studio, rows = { ... } })`, rows like `{ key = "iconSize", label = "Icon Size", slider = { 12,
   32, 1 } }` and `Settings.Group("Clock")` between them (see `Settings/Settings.lua`).
+  `Page:Info({ id, name, lines })` is a card of text lines; `lines` may be a function, called each time the
+  open card is drawn (Battleground History's matches).
   `Settings.Group(title, true)` folds the rows up to the next group under a chevron, shut until
   clicked, for this session; a search hit or a jump to one of its rows opens it (AuraBuffs' raid and
   personal buffs). A

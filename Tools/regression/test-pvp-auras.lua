@@ -207,7 +207,7 @@ local function Fixture(qol, pvp)
             return Store(pvp)
         end }
     env.cards = {}
-    local page = { Card = function(_, spec) env.cards[spec.id] = spec end }
+    local page = { Card = function(_, spec) env.cards[spec.id] = spec end, Info = function() end }
     ns.Shared = { Style = dofile("Tools/regression/shared_style.lua"), Parts = { ClassCrop = function() end },
         Settings = { Page = function() return page end, Group = function(title) return { group = title } end,
         EditZone = function(parent, opts)

@@ -37,7 +37,7 @@ local function Load(withFrames)
             s.movers[label] = m
             return m
         end },
-        Shared = { Settings = { Page = function() return { Card = function(_, card) s.card = s.card or card end } end } } }
+        Shared = { Settings = { Page = function() return { Card = function(_, card) s.card = s.card or card end, Info = function() end } end } } }
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
     s.scores = Frame("UIWidgetTopCenterContainerFrame")
     s.scores:SetPoint("TOP", UIParent, "TOP", 0, -15)
