@@ -131,7 +131,8 @@ StatWeights/
   per class and its three classic trees as the talent tree's groups, which its own talent frame reads
   the same way (`C_Traits`' group display and currency info); read once, and again after a talent
   change or a dual spec switch (`ACTIVE_TALENT_GROUP_CHANGED`, which Forever's own paper doll refreshes
-  on). A different spec redraws everything weighed by it.
+  on, and `ACTIVE_COMBAT_CONFIG_CHANGED`, when the active config ID the read uses moves, in case that
+  comes after the switch). A different spec redraws everything weighed by it.
 - The spec you weigh by: the one picked on the page, else your talents' (Automatic), else your BiS
   list's, else your class's first.
 - Your changes are kept only where they differ from the default (closer than `SAME` is the default).

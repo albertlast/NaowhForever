@@ -347,6 +347,7 @@ do
     local watcher = state.watchers[1]
     check("watching the game's talent change", watcher and watcher.events.TRAIT_CONFIG_UPDATED)
     check("and a dual spec switch", watcher.events.ACTIVE_TALENT_GROUP_CHANGED)
+    check("and the active talent config changing", watcher.events.ACTIVE_COMBAT_CONFIG_CHANGED)
     local told = 0
     SW.OnChange(function() told = told + 1 end)
     watcher.onEvent()

@@ -247,6 +247,7 @@ function SW.OwnTalentSpec()
         watcher = CreateFrame("Frame")
         watcher:RegisterEvent("TRAIT_CONFIG_UPDATED")
         watcher:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+        watcher:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
         watcher:SetScript("OnEvent", TalentsChanged)
     end
     talentSpec, talentRead = ReadTalents(), true
