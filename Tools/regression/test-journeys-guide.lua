@@ -50,6 +50,7 @@ local function RunTimers()
 end
 
 local rxpPin = false
+local arriveYards = 5
 local ns = {
     RestedXPPin = function() return rxpPin end,
     JourneyQuestSpots = {
@@ -70,6 +71,7 @@ local ns = {
     L = dofile("Tools/regression/locale_stub.lua").L,
     Print = function(msg) printed[#printed + 1] = msg end,
     WaypointPinOn = function() return true end,
+    QoLSettings = { Get = function(key) return key == "waypointArrive" and arriveYards or nil end },
     AccountSettings = function() return account end,
     CharKey = function() return "Glyadin-Forever" end,
     FEATURES = { journeys = { enabled = false, card = true } },
@@ -511,6 +513,32 @@ Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current() and current, 
 here = { x = 9945.0, y = 2490.0, c = 1 }
 Tick()
 Check(not Jy.Guide.Current() and current == nil, "arriving, found by the ticker, ends it and clears the pin")
+arriveYards = 100
+here = { x = -4821.8, y = -1155.4, c = 0 }
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "a journey with an Arrival Distance of 100 yards")
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(not Jy.Guide.Current() and current == nil, "60 yards out counts as there: the journey ends and the pin clears")
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "a journey put down 60 yards from its spot")
+Tick()
+Check(Jy.Guide.Current() and current, "is not over before it starts")
+here = { x = 9945.0 + 101, y = 2490.0, c = 1 }
+Tick()
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(Jy.Guide.Current() and current, "a step past 100 yards, within the 2 yard margin, is not far enough to count")
+here = { x = 9945.0 + 10, y = 2490.0, c = 1 }
+Tick()
+Check(not Jy.Guide.Current() and current == nil, "and ends once you are on top of it")
+ns.WaypointPinOn = function() return false end
+here = { x = -4821.8, y = -1155.4, c = 0 }
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "with the Waypoint Pin off")
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(Jy.Guide.Current() ~= nil, "its Arrival Distance does not apply")
+Jy.Guide.Cancel()
+ns.WaypointPinOn = function() return true end
+arriveYards = 5
 here = { x = -4821.8, y = -1155.4, c = 0 }
 Tick()
 
