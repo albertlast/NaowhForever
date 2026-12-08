@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 1.9.1
+
+### Added
+- Dungeon Journal: Run Sharing. Export a run as a string, import someone else's, and pick which run
+  the Run Panel compares against, from a run's right-click menu and Import Run on the Runs tab. Turn
+  it on in /nf, Dungeon Journal, Journal, Run Panel.
+- Dungeon Journal: Follow the Group Leader's Run. Your run starts with the party leader's first pull
+  and ends when they reset the dungeon. Turn it on in /nf, Dungeon Journal, Journal, Run Panel.
+- The Market: clicking an auction on My Auctions, or an item on Disenchant Deals, now searches the
+  auction house for it.
+
+### Fixed
+- Professions: Link's tooltip now says to open a chat box first, such as a whisper or /g, to put
+  your profession's link in it.
+- The Market: when one craft makes more than one item, the tooltip's Materials line now says how
+  many it makes, so its price no longer looks doubled.
+- Professions: recipes with no reagents, like Reagent Economy poisons, craft one per click. The game
+  makes only one at a time, so Create All no longer promises a full batch.
+- Minimap Buttons now gathers addon minimap buttons that don't use the usual minimap button library,
+  which stayed on the minimap before (/nf > QoL > Interface > Minimap Buttons).
+- Glimmer: NPCs you walk past no longer get the speech-bubble interact icon. Ore, herbs and chests
+  keep theirs.
+- Dungeon Journal: Wintersaber Trainers is on the Reputation tab, with Rivern Frostwind's quests.
 
 ## 1.9.0
 
