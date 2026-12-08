@@ -19,6 +19,7 @@ local KEY_BASE = 100
 local WEAPON_DAMAGE = "dmg"
 local ANY_SPEC = "any"
 local ENCHANT_PATTERN = "item:%d+:(%d*)"
+local ITEM_LINK = "item:%d"
 local ALL_STATS = "^%+(%d+) Strength, %+%1 Agility, %+%1 Stamina, %+%1 Intellect, %+%1 Spirit$"
 local TEXT_ALL_STATS = ns.L("+%s Stats")
 local NONE = {}
@@ -26,6 +27,8 @@ local NONE = {}
 local order, byEnchant
 local advice = {}
 local enchantable = {}
+local bestOf = {}
+local scratch = { specials = {} }
 
 local function LevelFor(skill)
     for i = 1, #SKILL_LEVELS do
@@ -123,12 +126,41 @@ end
 
 local function Forget()
     for _, a in pairs(advice) do a.link = nil end
+    wipe(bestOf)
+end
+
+local function Weights()
+    local spec = L.CurrentSpec()
+    return spec and ns.StatWeights.For(spec.key)
+end
+
+local function Best(id, slot)
+    local known = bestOf[slot] and bestOf[slot][id]
+    if known ~= nil then return known or nil end
+    local weights = Weights()
+    if not weights then return nil end
+    scratch.now = nil
+    wipe(scratch.specials)
+    if not Read(scratch, ITEM_LINK:format(id), weights, slot) then return nil, true end
+    bestOf[slot] = bestOf[slot] or {}
+    bestOf[slot][id] = scratch.now or false
+    return scratch.now
+end
+
+local function FitsItem(spell, id)
+    local _, _, _, equipLoc, _, class, subclass = GetItemInfoInstant(id)
+    local inv = INV_TYPE[equipLoc]
+    local level = ItemLevel(ITEM_LINK:format(id))
+    local enchant = ns.BiSEnchants[spell]
+    return enchant ~= nil and inv ~= nil and level ~= nil and LevelFor(enchant.skill) <= level
+        and Fits(enchant, inv, class, subclass)
 end
 
 local E = {}
 B.Enchants = E
 E.SLOTS = SLOTS
 E.LevelFor = LevelFor
+E.Best = Best
 
 function E.Enchantable(link)
     local _, _, _, equipLoc, _, class, subclass = GetItemInfoInstant(link)
@@ -180,4 +212,47 @@ function E.ToDo(slot)
     return E.Advise(slot).todo
 end
 
+function E.On(link)
+    if not order then Index() end
+    return byEnchant[Current(link)]
+end
+
+function E.Planned(list, slot)
+    local id = SLOTS[slot] and list.slots[slot]
+    if not id then return nil end
+    local chosen = list.enchants and list.enchants[slot]
+    if chosen == false then return nil, true end
+    if chosen and FitsItem(chosen, id) then return chosen, true end
+    local best, pending = Best(id, slot)
+    return best, false, pending
+end
+
+function E.Choices(id, out)
+    out = wipe(out)
+    if not order then Index() end
+    for i = #order, 1, -1 do
+        if FitsItem(order[i], id) then out[#out + 1] = order[i] end
+    end
+    return out
+end
+
+function E.Plan(slot, spell)
+    local list = L.List()
+    list.enchants = list.enchants or {}
+    list.enchants[slot] = spell
+    if next(list.enchants) == nil then list.enchants = nil end
+    L.Changed()
+end
+
+function E.PlanBest()
+    L.List().enchants = nil
+    L.Changed()
+end
+
+local function OnSetting(key)
+    if key == "bisPlannedEnchants" then L.Changed() end
+end
+
 ns.StatWeights.OnChange(Forget)
+B.OnListChange(Forget)
+B.Settings.OnChange(OnSetting)

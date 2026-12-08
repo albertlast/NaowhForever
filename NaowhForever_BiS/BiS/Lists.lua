@@ -194,9 +194,12 @@ local function SwapPicks(list, key)
         return list
     end
     list.bySpec = list.bySpec or {}
-    if previous then list.bySpec[previous] = { slots = list.slots, extra = list.extra, route = list.route } end
+    if previous then
+        list.bySpec[previous] = { slots = list.slots, extra = list.extra, route = list.route, enchants = list.enchants }
+    end
     local picks = list.bySpec[key] or { slots = {}, extra = {} }
     list.slots, list.extra, list.route, list.spec = picks.slots, picks.extra, picks.route, key
+    list.enchants = picks.enchants
     return list
 end
 

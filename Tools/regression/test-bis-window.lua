@@ -260,7 +260,10 @@ local function Fixture()
                 local kind = ITEM_CLASS[loc] or ARMOR
                 return id, "", "", loc, 134400, kind[1], kind[2]
             end,
-            GetItemInfo = function(id) return names[id], links[id], 3, 25, state.itemLevel or 60 end,
+            GetItemInfo = function(id)
+                if state.unloaded then return nil end
+                return names[id], links[id], 3, 25, state.itemLevel or 60
+            end,
             GetDetailedItemLevelInfo = function() return 20 end,
             -- Every item gives 5 Agility and 5 Intellect, and a point of fire resistance; what
             -- you wear gives 2 and 2.
@@ -633,6 +636,86 @@ check("a necklace takes a neck enchant, a cloak a cloak one",
 local weapon = E.Advise(16).now and ns.BiSEnchants[E.Advise(16).now]
 check("a mage's sword takes a weapon enchant", weapon and weapon.class == 2)
 Measure("the list redrawn, with enchants", 2, function() view:Redraw() end)
+
+-------------------------------------------------------------------------------
+--  Planned Enchants: each pick's enchant, the best for it unless picked, in the Gear Score's stats
+-------------------------------------------------------------------------------
+do
+local SPELL_POWER = "ITEM_MOD_SPELL_POWER_SHORT"
+local function Planned9(key) return (B.Gains.Read(list, { stats = {} }).stats[key or SPELL_POWER] or 0) end
+state.worn[9], state.enchants = list.slots[9], nil
+view:Redraw()
+check("Planned Enchants off: no enchant beside a pick, none in the stats",
+    not view.rows[9].planned:IsShown() and Planned9() == 0)
+S.Set("bisPlannedEnchants", true)
+view:Redraw()
+local planned, picked = E.Planned(list, 9)
+check("on: the bracers' planned enchant is the best for them", planned and not picked
+    and planned == E.Advise(9).now)
+check("shown beside the pick, in green", view.rows[9].planned:IsShown()
+    and view.rows[9].planned.text.text == E.Text(ns.BiSEnchants[planned].enchant))
+local gain = Planned9()
+E.Plan(9, false)
+local without, intWithout = Planned9(), Planned9("ITEM_MOD_INTELLECT_SHORT")
+E.Plan(9, nil)
+check("its spell damage counts in the Gear Score's stats", gain - without == ns.BiSEnchants[planned].stats.spell)
+state.enchants = { [9] = ns.BiSEnchants[planned].enchant }
+check("with it already on, it adds nothing", Planned9() == without)
+state.enchants = nil
+local choices = E.Choices(list.slots[9], {})
+local other
+for _, spell in ipairs(choices) do
+    check("every choice fits the bracers", ns.BiSEnchants[spell].inv == 512 or ns.BiSEnchants[spell].inv == 0)
+    if not other and spell ~= planned and (ns.BiSEnchants[spell].stats or {}).int then other = spell end
+end
+E.Plan(9, other)
+planned, picked = E.Planned(list, 9)
+check("a picked enchant is kept on the list", planned == other and picked and list.enchants[9] == other)
+check("and counts instead of the best", Planned9() == without
+    and Planned9("ITEM_MOD_INTELLECT_SHORT") - intWithout == ns.BiSEnchants[other].stats.int)
+E.Plan(9, false)
+planned, picked = E.Planned(list, 9)
+check("No enchant: nothing planned, nothing counted", planned == nil and picked and Planned9() == without)
+view:Redraw()
+check("and the pick says No enchant", view.rows[9].planned.text.text == "No enchant")
+local radios = {}
+root.CreateRadio = function(_, text, isOn, set) radios[#radios + 1] = { text = text, on = isOn, set = set } end
+E.Plan(9, other)
+view:Redraw()
+local button = view.rows[9].planned
+button.scripts.OnClick(button)
+check("its menu: the best first, every enchant that fits, then No enchant", radios[1]
+    and radios[1].text == "Best: " .. E.Text(ns.BiSEnchants[E.Advise(9).now].enchant) and not radios[1].on()
+    and #radios == #choices + 2 and radios[#radios].text == "No enchant")
+radios[1].set()
+check("picking Best forgets the pick", list.enchants == nil)
+E.PlanBest()
+check("Best in Every Slot forgets every pick", list.enchants == nil and E.Planned(list, 9) == E.Advise(9).now)
+E.Plan(9, 7745)
+check("an enchant that does not fit the pick falls back to the best", E.Planned(list, 9) == E.Advise(9).now)
+E.PlanBest()
+local HEALING = "ITEM_MOD_SPELL_HEALING_DONE_SHORT"
+local healer
+for _, spell in ipairs(choices) do
+    local stats = ns.BiSEnchants[spell].stats or {}
+    if stats.heal and stats.spell and stats.heal > stats.spell then healer = spell end
+end
+E.Plan(9, false)
+local healWithout = Planned9(HEALING)
+E.Plan(9, healer)
+check("an enchant with healing and spell damage: spell damage counts once, for both",
+    healer == 1248459 and Planned9() - without == 3 and Planned9(HEALING) - healWithout == 5)
+E.PlanBest()
+state.enchants = { [9] = ns.BiSEnchants[E.Advise(9).now].enchant }
+state.unloaded = true
+E.PlanBest()
+local read = B.Gains.Read(list, { stats = {} })
+check("the pick's data not in yet: the card waits and the enchant worn stays",
+    read.waiting and read.stats[SPELL_POWER] == nil)
+state.unloaded, state.enchants = nil, nil
+E.PlanBest()
+S.Set("bisPlannedEnchants", false)
+end
 
 -------------------------------------------------------------------------------
 --  A slot's picker, and its backups opened under its row

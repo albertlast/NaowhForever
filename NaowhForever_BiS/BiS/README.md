@@ -46,7 +46,7 @@ BiS/
   Gains.lua           what your BiS gets you: Gear Score and stats over what you wear (B.Gains)
   Upgrades.lua        how much stronger each BiS makes you, in percent, by your spec's weights (B.Upgrades)
   Auto.lua            the Auto list: your best gear for your level, refreshed as you level and gear up (B.Auto)
-  Enchants.lua        the best enchant for what you wear, for your spec and the item's level (B.Enchants)
+  Enchants.lua        the best enchant for what you wear, for your spec and the item's level, and each pick's planned enchant (B.Enchants)
   Sharing.lua         export and import strings (ns.ExportBisList, ns.ImportBisList)
   MythicSim.lua       your character as MythicSim's Forever sim reads it (B.MythicSim)
   Marks.lua           your list's rank on item tooltips, the other specs' pre-raid ranks, and Alt+Shift-click to add or take off an item
@@ -58,7 +58,7 @@ BiS/
     View.lua          the list page and a slot's picker, on the shared engine (B.View)
     Cells.lua         what the rows share: the gain cell, where an item drops, the hover zones (B.View.Cells)
     Summary.lua       how many are yours, the filter, the bar of your slots, pinned over the list
-    EnchantBadge.lua  the enchant dot on a slot's icon and its advice (B.View.EnchantBadge)
+    EnchantBadge.lua  the enchant dot on a slot's icon and its advice (B.View.EnchantBadge), a pick's planned enchant and its menu
     SlotRow.lua       a slot's row: the slot, its BiS, the gain, where it drops, its picks
     PickRow.lua       a pick in the picker, and the hover, clicks and move buttons a backup shares
     BackupRow.lua     a backup pick under its slot's row, joined by a tree line
@@ -107,6 +107,15 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   route = { placeName... }, bySpec = { [spec] = { slots, extra, route } } }`: `slots[slot]` is a slot's
   BiS, `extra[slot]` its next picks in order, `route` the order of the Route's steps. Each spec keeps
   its own picks and route on a list; switching parks the current ones under `bySpec`.
+- Planned Enchants (`bisPlannedEnchants`, off) gives each BiS pick an enchant: the best for that item at
+  its level by your weights (as the wand works it out for what you wear), unless one is picked from the
+  menu on the pick's enchant, or No enchant. A pick is kept in the list's `enchants[slot]` (the spell, or
+  false for none), parked per spec with the picks; nil is the best, so Best in Every Slot just clears them.
+  A picked enchant that no longer fits the slot's BiS (a new item) gives way to the best. The planned
+  enchants count in the Gear Score card's stats against the enchant on what you wear now; the score itself
+  is item levels, so enchants do not move it. The card reads `GetItemStats`, which leaves a worn item's
+  enchant out, so the worn enchant is taken off by its own stats. An enchant's weapon damage and threat have
+  no stat on the card. Shared list strings do not carry the planned enchants.
 - Picking a class list keeps the spec tab you are on, even when the list has no picks there:
   the tab is the spec you are editing, and its spec-only lists are offered beside it.
 - Lists are kept per class in the account store, so every character of a class shares them and none

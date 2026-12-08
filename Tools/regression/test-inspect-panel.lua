@@ -216,6 +216,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 ns.BiS = {
     On = function() return true end,
+    Settings = S,
     OnListChange = NOTHING,
     Lists = { CurrentSpec = NOTHING },
     View = {

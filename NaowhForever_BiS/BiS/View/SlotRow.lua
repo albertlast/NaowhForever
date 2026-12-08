@@ -147,6 +147,8 @@ local function New(view)
     Cells.SourceZone(row)
     Cells.Gain(row, row.meta, GAP)
     row.worn = Parts.WornBar(row, 0)
+    row.planned = B.View.PlannedEnchant(row)
+    row.planned:HookScript("OnLeave", ChildLeave)
     row.name = ns.Font(row, St.TEXT_SIZE)
     row.name:SetPoint("LEFT", icon, "RIGHT", NAME_GAP, 0)
     row.name:SetJustifyH("LEFT")
@@ -190,7 +192,14 @@ local function Set(row, slot, bis, count, open)
     row.slotName:SetText(Items.SlotName(slot))
     local gain = bis and view.gains and view.gains[slot]
     Cells.PaintGain(row.gain, gain, view.mostGain)
-    row.name:SetPoint("RIGHT", gain and row.gain or row.meta, "LEFT", -GAP, 0)
+    local right = gain and row.gain or row.meta
+    if bis and B.View.PaintPlannedEnchant(row.planned, B.Lists.List(), slot) then
+        row.planned:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
+        right = row.planned
+    else
+        row.planned:Hide()
+    end
+    row.name:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
     Parts.MarkForever(row.iconFrame, bis)
     row.toggle:SetShown(count > 1)
     if count > 1 then

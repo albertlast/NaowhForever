@@ -138,6 +138,7 @@ ns.FEATURES = {
         bisPvP = true,
         bisTooltipSpecs = false,
         bisSetMarks = false,
+        bisPlannedEnchants = false,
         blessings = true,
         durability = false,
         talentPoints = false,
