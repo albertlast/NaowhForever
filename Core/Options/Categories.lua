@@ -140,8 +140,9 @@ local CATEGORIES = {
               and { "@Group Finder", "Group Finder/Settings", "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones", "QoL/Interface:whoZones" }
               or { "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones", "QoL/Interface:whoZones" } },
           { name = "Group Tools", cards = { "@Group Inspect", "Group Inspect/Settings", "QoL/Questing & Group:groupButtons",
-              "QoL/Questing & Group:whisperInvite", "QoL/Questing & Group:freeForAll", "QoL/Questing & Group:layerSwap",
-              "QoL/Questing & Group:autoAccept", "QoL/Questing & Group:playerHistory", "@Raid Debuffs", "Raid Debuffs/Settings" } },
+              "QoL/Questing & Group:whisperInvite", "QoL/Questing & Group:freeForAll", "QoL/Questing & Group:declineRequests",
+              "QoL/Questing & Group:layerSwap", "QoL/Questing & Group:autoAccept", "QoL/Questing & Group:playerHistory",
+              "@Raid Debuffs", "Raid Debuffs/Settings" } },
       } },
     { name = "PvP", band = "COMBAT & GROUPS", navIcon = "trophy",
       subtitle = "What your target is doing, battlegrounds and enemies nearby.",

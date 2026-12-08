@@ -9612,6 +9612,13 @@ L["Plans any crafting profession through every rank to 300, its window open or n
 L["Needs Skill-up Plan to 300"] = true
 L["Also plans recipes sold by vendors or on the auction house, at their price."] = true
 L["/nf skillup <profession>: the Skill-up Plan to 300"] = true
+L["Decline Requests"] = true
+L["Turns down duels and party invites before their popup asks. Trades, guild invites and chat channel invites have the game's own Block options in Options > Social."] = true
+L["Decline Duels"] = true
+L["Decline Party Invites"] = true
+L["Invites from a group you signed up to in the Group Finder still come through."] = true
+L["Allow Friends and Guild"] = true
+L["Duels and invites from your friends, Battle.net friends and guild still come through."] = true
 L["Auto Accept"] = true
 L["Accepts summons and resurrections for you, and releases in battlegrounds."] = true
 L["Accept Summons"] = true

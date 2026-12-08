@@ -22,6 +22,7 @@
     <Script file="Questing\Invites.lua"/>
     <Script file="Questing\GroupButtons.lua"/>
     <Script file="Questing\FreeForAll.lua"/>
+    <Script file="Questing\DeclineRequests.lua"/>
     <Script file="Questing\LayerSwap.lua"/>
     <Script file="Questing\WhisperInvite.lua"/>
     <Script file="Questing\AutoAccept.lua"/>

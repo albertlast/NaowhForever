@@ -33,6 +33,7 @@ local S = UI.ModuleSettings("qol", {
     groupButtonsFont = "", groupButtonsFontSize = 12, groupButtonsOutline = "NONE", groupButtonsBackground = "card",
     groupButtonsTarget = true, groupButtonsInviteAll = false, groupInvites = {},
     freeForAll = F.freeForAll,
+    declineRequests = F.declineRequests, declineDuels = true, declineInvites = true, declineAllowKnown = true,
     layerSwap = F.layerSwap,
     whisperInvite = F.whisperInvite, whisperInviteWords = "inv, invite", whisperInviteFriends = false,
     acceptSummons = F.acceptSummons, acceptResurrects = F.acceptResurrects, acceptResurrectsAnyone = false,
