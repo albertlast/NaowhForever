@@ -1215,6 +1215,11 @@ NaowhForever_Market/
   item priced there is no line. It needs Professions loaded, which holds the recipe data.
 - The index of recipe items and crafted items is built once, on the first hover with Craft Costs on, and each
   hover prices one recipe into one reused table, since a bag tooltip is built again five times a second.
+- Fills Crates and Writs (`tooltipOrders`, off, under Tooltip Lines) names the Waylaid Crates and Craftsman's Writs a
+  material fills, from QoL's `WaylaidCrates` and `WritRequests`, crates with how many they take; writs only the other
+  side can take are left out (`WRIT_SIDE`). The reverse index is built once, on the first hover with it on and that
+  data loaded (nothing while QoL is off), and a tooltip lists the first `MAX_FILLS` (3) by item ID, then how many
+  more: a cloth or bar can fill a dozen.
 - A modified click on an item row (Finder's lists, Browse and the Ledger) goes to Blizzard's
   `HandleModifiedItemClick`, so Shift links it in chat and Ctrl opens the Dressing Room, and the row is not
   picked. Browse links the auction's sample link, which keeps a suffix. Ledger rows are Frames, so their
@@ -1748,3 +1753,6 @@ Resale and sell rate, with Record Gold on:
 180. Turn on Your Buy Price, Your Sell Rate and Your Sold and Expired: that item's tooltip shows what you paid each,
      its sell rate and how many sold and expired, in Detailed and Compact; an item you never dealt in shows none.
      No Lua error, in or out of combat.
+181. Turn on Fills Crates and Writs under Tooltip Lines, with QoL on. Hover Linen Cloth: Fills names the crates and
+     writs it fills, crates with a count, then how many more past three, in Detailed and Compact. A writ only the
+     other side takes is not named. Off (the default), tooltips are as before. No Lua error.

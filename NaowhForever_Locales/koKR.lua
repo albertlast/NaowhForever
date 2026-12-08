@@ -11232,3 +11232,6 @@ L["Restock, empty and restore your bags at the bank by item group."] = "은행�
 L["Every Character"] = "모든 캐릭터"
 L["Rule Changes"] = "규칙 변경"
 L["Choose whether rule changes apply to this character or every character."] = "규칙 변경을 이 캐릭터에 적용할지 모든 캐릭터에 적용할지 선택합니다."
+L["Fills"] = "채우는 곳"
+L["Fills Crates and Writs"] = "상자와 주문서 채우기"
+L["Materials name the Waylaid Crates and Craftsman's Writs they fill."] = "재료에 그 재료로 채우는 Waylaid Crate와 Craftsman's Writ를 표시합니다."

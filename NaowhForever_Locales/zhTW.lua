@@ -11234,3 +11234,6 @@ L["Restock, empty and restore your bags at the bank by item group."] = "在銀�
 L["Every Character"] = "所有角色"
 L["Rule Changes"] = "規則變更"
 L["Choose whether rule changes apply to this character or every character."] = "選擇規則變更適用於此角色還是所有角色。"
+L["Fills"] = "可填充"
+L["Fills Crates and Writs"] = "可填充的箱子和令狀"
+L["Materials name the Waylaid Crates and Craftsman's Writs they fill."] = "材料顯示它們能填充的遭劫貨箱和工匠令狀。"

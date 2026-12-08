@@ -9827,3 +9827,6 @@ L["Restock, empty and restore your bags at the bank by item group."] = true
 L["Every Character"] = true
 L["Rule Changes"] = true
 L["Choose whether rule changes apply to this character or every character."] = true
+L["Fills"] = true
+L["Fills Crates and Writs"] = true
+L["Materials name the Waylaid Crates and Craftsman's Writs they fill."] = true

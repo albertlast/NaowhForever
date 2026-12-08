@@ -1,5 +1,5 @@
 -- Run with Lua 5.1 from the repository root: The Market's tooltip lines, their Compact style, stack prices, Shift
--- swapping them and the best way to sell.
+-- swapping them, the best way to sell, and the crates and writs a material fills.
 local World = dofile("Tools/regression/market_world.lua")
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -229,6 +229,22 @@ S.Set("tooltipStyle", "compact")
 Check("Compact adds them under its prices", Hover(CAP) == "Auction | 200c\nMade by | Leatherworking\nMaterials 60c | profit 320c")
 S.Set("tooltipStyle", "detailed")
 S.Set("tooltipCrafts", false)
+
+local ORE, BAR = 7101, 7102
+ns.WaylaidCrates = { [801] = { { ORE, 20 }, { BAR, 10 } }, [802] = { { ORE, 40 } }, [803] = { { ORE, 5 } } }
+ns.WritRequests = { [811] = ORE, [812] = ORE, [813] = ORE, [814] = BAR }
+ns.Market.WRIT_SIDE = { [812] = "Alliance" }
+Check("the crates and writs a material fills stay off until asked for", S.Get("tooltipOrders") == false
+    and Hover(ORE) == "")
+S.Set("tooltipOrders", true)
+Check("on, a material names what it fills, crates with how many, writs of the other side left out",
+    Hover(BAR) == "The Market\nFills | Item 801 x10\n | Item 814")
+Check("and the first few, then how many more", Hover(ORE)
+    == "The Market\nFills | Item 801 x20\n | Item 802 x40\n | Item 803 x5\n | 2 more")
+S.Set("tooltipStyle", "compact")
+Check("Compact shows them too", Hover(BAR) == "Fills | Item 801 x10\n | Item 814")
+S.Set("tooltipStyle", "detailed")
+S.Set("tooltipOrders", false)
 
 S.Set("tooltipStyle", "compact")
 S.Set("tooltip", false)

@@ -11242,3 +11242,6 @@ L["Restock, empty and restore your bags at the bank by item group."] = "Réappro
 L["Every Character"] = "Tous les personnages"
 L["Rule Changes"] = "Modifications des règles"
 L["Choose whether rule changes apply to this character or every character."] = "Choisissez si les modifications des règles s'appliquent à ce personnage ou à tous."
+L["Fills"] = "Remplit"
+L["Fills Crates and Writs"] = "Remplit caisses et commandes"
+L["Materials name the Waylaid Crates and Craftsman's Writs they fill."] = "Les matériaux nomment les Waylaid Crate et Craftsman's Writ qu'ils remplissent."
