@@ -800,8 +800,18 @@ NaowhForever_Market/
   pages, so a big house takes longer. Unverified in game: how long a round takes on a real realm, and how often
   Forever's server lets the browse be sent again.
 - Every query waits for `IsThrottledMessageSystemReady` and goes on `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`, and none
-  is sent while a purchase is out (`Purchase.Busy`), so a buy never queues behind a search. A query with no answer in
-  `SEARCH_TIMEOUT` seconds moves on: a page ends the round's reading, a check is given up until the next round.
+  is sent while a purchase is out (`Purchase.Busy`), so a buy never queues behind a search. A purchase from Browse in
+  the full window does not tell the Sniper when it ends, and the system can say it is ready before it does, so a
+  query held for a purchase is tried again after `SEARCH_RETRY` (1 second) until it goes, and a newer send or Stop
+  drops the retry (`gen`). A query with no answer in `SEARCH_TIMEOUT` seconds moves on: a check is given up until the
+  next round, and a page ends the round's reading.
+- A browse that fails (`AUCTION_HOUSE_BROWSE_FAILURE`) or times out checks what it read so far, so a house too big to
+  read in one go still gets checked, but keeps every find: finds are only compared with a whole read
+  (`HasFullBrowseResults`), since a part read would drop every find it had not reached yet.
+- While Blizzard's own item or commodity buy frame is up (`AuctionHouseFrame:GetDisplayMode()` is `ItemBuy` or
+  `CommoditiesBuy`), the Sniper holds its queries as it does for a purchase, so its listing searches do not replace the
+  ones that frame is showing. Behind the full window Blizzard's frame is shown at alpha 0 and can still be in a buy
+  mode, so it only holds while that frame can be seen. Unverified in game: that the buy frames are left alone with it.
 - The share is of the item's median price (`ns.AuctionMedianList`, from the fast scan or the release's prices), not
   the lowest price tooltips show (`ns.AuctionPrice`): every browse result, the Sniper's too, is written into the
   lowest prices as it arrives (QoL's `AuctionSeen.lua`), so a cheap listing would read as 100% of itself. An item with
@@ -815,6 +825,13 @@ NaowhForever_Market/
   the limit, for anything else the auction with the lowest price for one, a stack's buyout over its quantity. At most
   `MAX_CHECKS` (10) items are searched a round and `MAX_HITS` (50) are kept. An item whose kind
   (`GetItemKeyInfo`) is not known yet waits for the next round.
+- `SendSearchQuery` is limited to 100 calls a minute (its API documentation on Forever), and a round with nothing new
+  to read is short. A search that found nothing to buy (the cheapest is yours, or everything under the limit is) is
+  remembered at its browse price (`skip`) and not searched again until that price changes or a setting does, since
+  the limit may have moved. A find left out once `MAX_HITS` are kept is not remembered, so it is found once a place
+  frees. On top of that the Sniper sends at most `SEARCH_BUDGET` (60) listing searches in any
+  `SEARCH_WINDOW` (60 seconds), each counted back down by a timer a window after it was sent, and rests the round when
+  they are spent: well under the limit, leaving room for the panel's own listing searches.
 - A find stays while the next round's browse shows the same lowest price for it; a different price searches it again
   and no longer listed drops it. The browse is per item key, so gear of two item levels are two finds.
 - Buy buys the picked find through `Market.Purchase`, one press a purchase: an auction at its buyout (`PlaceBid`),
@@ -1278,7 +1295,7 @@ those tabs' look, `test-market-window.lua` the window free and docked, `test-mar
 and the spot kept, `test-market-shopping.lua` the
 Shopping List page, `test-market-tabs.lua` the tab bars, `test-market-searches.lua` the saved searches, running them
 and their share string, `test-market-search-view.lua` Buy's Watch List and Searches views, and
-`test-market-sniper.lua` the Sniper's rounds, finds and buying.
+`test-market-sniper.lua` the Sniper's rounds, finds, buying and pacing.
 `test-market-sell-listings.lua` covers the listings under Sell's form, buying and cancelling from them,
 `test-market-favourite.lua` the Favorites star on their head, and
 `test-market-sell-quantity.lua` the quantity chips and each type's default.

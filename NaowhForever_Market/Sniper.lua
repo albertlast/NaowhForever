@@ -13,6 +13,8 @@ local SELL_PRICE = 11
 local ROUND_DELAY = 2
 local MAX_CHECKS = 10
 local MAX_HITS = 50
+local SEARCH_BUDGET = 60
+local SEARCH_WINDOW = 60
 local SOUND_CHANNEL = "Master"
 local KEY_FORMAT = "%d:%d:%d:%d"
 local QUERY = {
@@ -29,10 +31,11 @@ local EVENTS = { "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_R
     "AUCTION_HOUSE_BROWSE_FAILURE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
     "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED" }
 
-local hits, cheap, checks, listeners = {}, {}, {}, {}
+local hits, cheap, checks, skip, listeners = {}, {}, {}, {}, {}
 local events, hooked, step, waiting, sending, buying, stopped
 local read = 0
 local gen = 0
+local spent = 0
 
 local Sniper = { hits = hits }
 Market.Sniper = Sniper
@@ -90,15 +93,35 @@ local function TimedOut(sendGen)
     Next()
 end
 
+local function Retry(sendGen)
+    if sendGen == gen and waiting then Send() end
+end
+
+local function Refund()
+    spent = spent - 1
+end
+
+local function BlizzardBuying()
+    local ah = _G.AuctionHouseFrame
+    if not ah:IsVisible() or ah:GetAlpha() == 0 then return false end
+    local mode = ah:GetDisplayMode()
+    return mode == AuctionHouseFrameDisplayMode.ItemBuy or mode == AuctionHouseFrameDisplayMode.CommoditiesBuy
+end
+
 function Send()
     if not step or step == "rest" then return end
     gen = gen + 1
-    if Purchase.Busy() or not C_AuctionHouse.IsThrottledMessageSystemReady() then
+    local sendGen = gen
+    if Purchase.Busy() or BlizzardBuying() then
+        waiting = true
+        C_Timer.After(C.SEARCH_RETRY, function() Retry(sendGen) end)
+        return
+    end
+    if not C_AuctionHouse.IsThrottledMessageSystemReady() then
         waiting = true
         return
     end
     waiting = false
-    local sendGen = gen
     if step == "browse" then
         sending = true
         C_AuctionHouse.SendBrowseQuery(QUERY)
@@ -107,6 +130,8 @@ function Send()
         C_AuctionHouse.RequestMoreBrowseResults()
     else
         local check = checks[1]
+        spent = spent + 1
+        C_Timer.After(SEARCH_WINDOW, Refund)
         C_AuctionHouse.SendSearchQuery(check.key, check.commodity and COMMODITY_SORTS or ITEM_SORTS, true)
     end
     C_Timer.After(C.SEARCH_TIMEOUT, function() TimedOut(sendGen) end)
@@ -144,16 +169,23 @@ local function Kind(entry)
     return info and info.isCommodity
 end
 
-local function Checks()
-    wipe(checks)
+local function Prune()
     for i = #hits, 1, -1 do
         local hit = hits[i]
         local entry = cheap[hit.id]
         if not entry or entry.price ~= hit.seen then table.remove(hits, i) end
     end
+    for id, price in pairs(skip) do
+        local entry = cheap[id]
+        if not entry or entry.price ~= price then skip[id] = nil end
+    end
+end
+
+local function Checks()
+    wipe(checks)
     for id, entry in pairs(cheap) do
         if #checks >= MAX_CHECKS then break end
-        if not HitAt(id) then
+        if not HitAt(id) and skip[id] ~= entry.price then
             local commodity = Kind(entry)
             if commodity ~= nil then
                 entry.id, entry.commodity = id, commodity
@@ -168,7 +200,7 @@ function Next()
         Checks()
         step = "check"
     end
-    if checks[1] then
+    if checks[1] and spent < SEARCH_BUDGET then
         Send()
         return Changed()
     end
@@ -176,7 +208,10 @@ function Next()
 end
 
 local function Paged()
-    if C_AuctionHouse.HasFullBrowseResults() then return Next() end
+    if C_AuctionHouse.HasFullBrowseResults() then
+        Prune()
+        return Next()
+    end
     step = "more"
     Send()
     Changed()
@@ -217,6 +252,8 @@ local function Checked(check, hit)
         hit.seen, hit.value, hit.sell = check.price, check.value, check.sell
         hits[#hits + 1] = hit
         if S.Get("sniperSound") then PlaySound(SOUNDKIT.RAID_WARNING, SOUND_CHANNEL) end
+    elseif not hit then
+        skip[check.id] = check.price
     end
     Next()
 end
@@ -281,6 +318,7 @@ function Sniper.Stop(forget)
     gen = gen + 1
     wipe(checks)
     wipe(cheap)
+    wipe(skip)
     if forget then wipe(hits) end
     Changed()
 end
@@ -342,5 +380,6 @@ function Sniper.Buy(hit)
 end
 
 S.OnChange(function()
+    wipe(skip)
     if step and not Sniper.On() then Sniper.Stop() end
 end)
