@@ -1370,6 +1370,7 @@ NaowhForever_QoL/
 - Paging and slot events arrive before the buttons pick up their new action, so the glow waits a frame, and a burst of events costs one pass.
 - An uncached spell has no subtext yet; read as rank 0 it would pass for a downrank, so it is skipped.
 - A lower rank beside the highest one on your bars stays, for downranking (a healer's Rank 1 heal next to the main one); only the highest copy is swapped. Kept spells are still listed, flagged.
+- A macro on the bars that names a lower rank, `Heal(Rank 1)`, is listed under the spells by the macro's name and never swapped: placing the spell would replace the macro. Only spells in bar slots set the highest copy, so a macro below one of them is a downrank and stays, and the bar slots are judged as before. A macro that also casts the spell with no rank casts the best one, so it is never listed; only cast lines are read (the game's localized /cast, /use, /castsequence and /castrandom), so #showtooltip and chat lines do not count.
 - New abilities stay lit per character in the account store, so a reload does not drop the glow. Forever
   reports "Unknown" for the player's name early in loading; until the name is known, new abilities are
   kept in a table that is never saved, since an `Unknown-<realm>` entry would be shared by every character.

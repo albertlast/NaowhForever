@@ -196,6 +196,12 @@ table (the frame, `Show` and `Redraw`) when it builds them.
   on the bars, in any letter case, counts as on the bars, and so does the spell a macro shows, which still
   counts when the macro cannot be found by its name. Class spells come from the Training Planner's data,
   so without it loaded the check lists ranks only.
+- Spells on the stance bar (forms, stances, Stealth) and in a flyout on the bars count
+  as on the bars: the game puts them there itself.
+- A macro on the bars that names a spell at a lower rank, `Heal(Rank 1)`, is listed by its name
+  (`Shared.MacroRanks` reads only cast lines, by the game's own localized /cast, /use, /castsequence and /castrandom words, and matches names in any letter case; a plain `Heal` anywhere in it counts as the best rank, so a macro that casts it is never listed). Upgrade All never touches it:
+  placing the spell would replace the macro, so the player edits it. Leave as Is keeps it by the macro's
+  name in `barSetRankKeep`, beside the spell IDs. A macro that names no rank casts the best one already.
 - Load on Its Own keeps its rules per class (`autoLoad`) and makes and registers its events only while a rule names
   a set that exists. The instance it is in, the set it loaded and that set's backup are kept per character
   (`barSetAutoLoad`), so a reload inside changes nothing and logging in outside puts the bars back. In

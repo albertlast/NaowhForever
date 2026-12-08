@@ -92,6 +92,7 @@ read_globals = {
     "GetChannelName", "GetEvictionTimeRemaining", "JoinTemporaryChannel", "LeaveChannelByName",
     "PVP_RANK_0_NAME", "PVP_RANK_REWARDS_VENDOR_ALLIANCE", "ITEM_SPELL_KNOWN", "ITEM_SPELL_CHARGES", "ITEM_MIN_SKILL",
     "GetFileIDFromPath", "GetFonts", "GetFramerate", "GetGameMessageInfo", "GetGuildInfo", "GetGuildRosterInfo",
+    "GetFlyoutInfo", "GetFlyoutSlotInfo",
     "GetInstanceInfo", "GetInventoryItemDurability",
     "GetAreaSpiritHealerTime", "GetBattlefieldStatus", "GetBattlefieldPortExpiration", "GetMaxBattlefieldID",
     "C_UIWidgetManager", "GetInventoryItemID",

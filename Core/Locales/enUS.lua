@@ -9702,6 +9702,9 @@ L["Shows only while your target is out of melee range, using the check under Out
 L["How solid the window's background is."] = true
 L["Solid on Hover"] = true
 L["The background goes fully solid while the mouse is over the window."] = true
+L["Edit these macros to cast your best rank: %s"] = true
+L["Macros keep the rank they name: edit them to cast your best rank."] = true
+L["%s in macro %s"] = true
 L["Flags Return"] = true
 L["Enter Battleground"] = true
 L["Battle Begins"] = true

@@ -11,10 +11,33 @@ local SPELLS = {
     [2054] = { "Heal", 1 }, [2055] = { "Heal", 2 }, [6063] = { "Heal", 3 }, [6064] = { "Heal", 4 },
     [585] = { "Smite", 1 }, [591] = { "Smite", 2 }, [598] = { "Smite", 3 },
 }
-local function Fixture(bars, known, kept)
+local function MacroRanks()
+    local ns = { Shared = {} }
+    local chunk = assert(loadfile("Shared/Game/MacroRanks.lua"))
+    setfenv(chunk, setmetatable({ _G = { NaowhForever = ns, SLASH_CAST1 = "/cast", SLASH_CAST2 = "/spell", SLASH_USE1 = "/use", SLASH_CASTSEQUENCE1 = "/castsequence", SLASH_CASTRANDOM1 = "/castrandom" } }, { __index = _G }))
+    chunk()
+    return ns.Shared.MacroRanks
+end
+-- A bar slot is a spell id, or a macro's name with its text in `macros`.
+local function Fixture(bars, known, kept, macros)
+    local names = {}
+    for name in pairs(macros or {}) do names[#names + 1] = name end
     local env = {
         KEYBOARD_SLOTS = 180,
-        GetActionInfo = function(slot) if bars[slot] then return "spell", bars[slot] end end,
+        GetActionInfo = function(slot)
+            local action = bars[slot]
+            if type(action) == "string" then return "macro", 1 end
+            if action then return "spell", action end
+        end,
+        C_ActionBar = { GetActionText = function(slot) return bars[slot] end },
+        GetMacroIndexByName = function(name)
+            for i, n in ipairs(names) do if n == name then return i end end
+            return 0
+        end,
+        GetMacroInfo = function(i) if names[i] then return names[i], 1, macros[names[i]] end end,
+        ns = { Shared = { MacroRanks = MacroRanks() } },
+        seenMacros = {},
+        wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         C_Spell = {
             GetSpellName = function(id) return SPELLS[id][1] end,
             GetSpellSubtext = function(id) return "Rank " .. SPELLS[id][2] end,
@@ -32,14 +55,14 @@ local function Fixture(bars, known, kept)
     }
     setmetatable(env, { __index = _G })
     local code = "local " .. Slice("function RankOf(", "\nlocal function AddBest(") .. "local "
-        .. Slice("function CheckSlot(", "\nlocal function Summary(")
+        .. Slice("function CheckMacro(", "\nlocal function Summary(")
         .. "\nreturn Upgrades"
     local chunk = assert(loadstring(code)); setfenv(chunk, env)
     return chunk()
 end
 local function Slots(ups)
     local out = {}
-    for _, up in ipairs(ups) do out[#out + 1] = up.slot .. ">" .. up.spellID end
+    for _, up in ipairs(ups) do out[#out + 1] = (up.slot or up.macro) .. ">" .. up.spellID end
     table.sort(out)
     return table.concat(out, " ")
 end
@@ -68,6 +91,48 @@ Case("kept spells are still listed, flagged", function()
 end)
 Case("spells not in the spellbook and empty slots are ignored", function()
     assert(Slots(Fixture({ [1] = 2055 }, { 598 })()) == "")
+end)
+Case("a macro naming a lower rank is listed by name, never swapped into its slot", function()
+    local macros = { Big = "#showtooltip Heal(Rank 2)\n/cast [@mouseover,help] Heal(Rank 2); Heal(Rank 2)" }
+    assert(Slots(Fixture({ [1] = "Big" }, { 6064 }, nil, macros)()) == "Big>6064")
+end)
+Case("a macro is read once however many slots it is on, and its highest named rank counts", function()
+    local macros = { Pair = "/castsequence reset=3 Smite(Rank 1), Smite(Rank 3)\n/cast !Heal(Rank 1)" }
+    local ups = Fixture({ [1] = "Pair", [2] = "Pair" }, { 598, 6064 }, nil, macros)()
+    assert(Slots(ups) == "Pair>6064", Slots(ups))
+end)
+Case("a macro below the main copy on the bars is a downrank and stays; the bars are judged as before", function()
+    local macros = { Low = "/cast Heal(Rank 1)", Mid = "/cast Heal(Rank 3)" }
+    assert(Slots(Fixture({ [1] = 6064, [2] = "Low" }, { 6064 }, nil, macros)()) == "")
+    local ups = Fixture({ [1] = 2055, [2] = "Mid" }, { 6064 }, nil, macros)()
+    assert(Slots(ups) == "1>6064 Mid>6064", Slots(ups))
+end)
+Case("macros without a rank, other commands and unknown spells are ignored", function()
+    local macros = { Plain = "/cast Heal\n/run print(1)\n/use Hearthstone\n/cast Fireball(Rank 1)" }
+    assert(Slots(Fixture({ [1] = "Plain" }, { 6064 }, nil, macros)()) == "")
+end)
+Case("a macro that also casts the spell with no rank casts the best one, so it is not listed", function()
+    local macros = { Mod = "/cast [mod:shift] Heal(Rank 1); Heal", Tip = "#showtooltip Heal(Rank 1)\n/cast Heal" }
+    assert(Slots(Fixture({ [1] = "Mod", [2] = "Tip" }, { 6064 }, nil, macros)()) == "")
+end)
+Case("only cast lines count: #showtooltip and chat lines are not casts", function()
+    local macros = { Tip = "#showtooltip Heal(Rank 1)\n/cast Smite", Say = "/s Heal(Rank 2), incoming" }
+    assert(Slots(Fixture({ [1] = "Tip", [2] = "Say" }, { 598, 6064 }, nil, macros)()) == "")
+end)
+Case("every cast command counts, in any letter case, and spell names in any letter case", function()
+    local macros = { A = "/SPELL heal(rank 1)", B = "/castrandom LESSER HEAL(Rank 1)" }
+    local ups = Fixture({ [1] = "A", [2] = "B" }, { 6064, 2053 }, nil, macros)()
+    assert(Slots(ups) == "A>6064 B>2053", Slots(ups))
+end)
+Case("only bar slots go to the swap; a macro alone still opens the popup", function()
+    local swap = assert(loadstring("local " .. Slice("function Swappable()", "\nlocal function HidePopup(")
+        .. "\nreturn Swappable"))
+    setfenv(swap, { ipairs = ipairs, Upgrades = function()
+        return { { slot = 1, spellID = 6064 }, { macro = "Big", spellID = 6064 } }
+    end })
+    local list = swap()()
+    assert(#list == 1 and list[1].slot == 1)
+    assert(source:find("#swappable == 0 and #macros == 0", 1, true), "macros alone are enough to show")
 end)
 Case("QoL declares the Trainer Popup card on its XP page, so it shows without the Training Planner", function()
     assert(source:find('local SETTINGS_PAGE = "QoL/XP"', 1, true))
@@ -115,6 +180,7 @@ local function Lifecycle(kept)
         glowing = {}, RefreshGlow = function() end,
         FillRows = function() return 0 end,
         LayoutMore = function(_, y) return y end,
+        LayoutMacros = function(_, y) return y end,
         LayoutSwap = function(_, y) return y end,
         Place = function() end,
         events = { RegisterEvent = function(_, e) listeners[e] = true end,

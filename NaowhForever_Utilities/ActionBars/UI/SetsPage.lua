@@ -68,6 +68,7 @@ local TEXT = {
     UPGRADE = ns.L("Upgrade All"), KEEP = ns.L("Leave as Is"),
     KEEP_TIP = ns.L("Keeps these ranks, for downranking, and stops asking about them."),
     RANK_NAME = "%s %s",
+    MACRO_NAME = ns.L("%s in macro %s"),
     MORE_NAMES = ns.L(", and %d more"),
     SPELLS_HEAD = ns.L("NEW SPELLS"),
     SPELLS = ns.L("%d spells you know are on no bar"), SPELLS_ONE = ns.L("1 spell you know is on no bar"),
@@ -311,8 +312,9 @@ end
 local function RankNames(list)
     local names = {}
     for i = 1, math.min(#list, NAMES_SHOWN) do
-        local id = list[i].id
-        names[i] = TEXT.RANK_NAME:format(C_Spell.GetSpellName(id) or "", C_Spell.GetSpellSubtext(id) or "")
+        local row = list[i]
+        names[i] = row.macro and TEXT.MACRO_NAME:format(row.name, row.macro)
+            or TEXT.RANK_NAME:format(C_Spell.GetSpellName(row.id) or "", C_Spell.GetSpellSubtext(row.id) or "")
     end
     local text = table.concat(names, CONTENTS_JOIN)
     if #list > NAMES_SHOWN then text = text .. TEXT.MORE_NAMES:format(#list - NAMES_SHOWN) end
