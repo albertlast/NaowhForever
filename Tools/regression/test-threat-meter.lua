@@ -37,6 +37,8 @@ local function fixture(settings, withSettings)
         function f:SetPoint(...) self.point={...} end
         function f:SetText(t) assert(type(t)~='boolean','boolean passed to SetText'); self.text=t end
         function f:SetFont(path,size,flags) assert(type(path)=='string' and type(size)=='number'); self.fontSize,self.flags=size,flags end
+        function f:GetStringWidth() return #(self.text or '')*(self.fontSize or 12)*0.6 end
+        function f:SetWidth(w) self.textWidth=w end
         function f:SetStatusBarTexture(t) self.barTexture=t end
         function f:SetTexture(t) self.texture=t end
         function f:SetDesaturated(v) self.desaturated=v end
@@ -253,8 +255,8 @@ do
  local row=s.bar('You')
  check('large row icons stay compact',row.icon.w==32)
  check('narrow window reduces rendered font',row.name.fontSize<24)
- local nameSpace=row.w-16-18-38-5-99*row.name.fontSize/12
- check('narrow window reserves readable names',nameSpace>=47.99)
+ local nameSpace=row.w-16-18-38-5-row.percent.textWidth-row.value.textWidth
+ check('narrow window reserves readable names',nameSpace>=23.99)
  check('render fit preserves font preference',s.settings.fontSize==24)
 end
 do
@@ -283,7 +285,18 @@ do
  check('short window keeps one row and the status line',s.window.h==24+24+16 and #s.bars()==1)
  s.set('width',100);check('width stops at the minimum',s.window.w==160)
  local row=s.bar(s.bars()[1].name.text)
- check('narrow rows keep the name inside the row',row.w-8-18-(row.icon.w+6)-5-99*row.name.fontSize/12-8>0)
+ check('narrow rows keep the name inside the row',row.w-16-18-(row.icon.w+6)-5-row.percent.textWidth-row.value.textWidth>0)
+ s.set('showRanks',false);s.set('fontSize',10);local small=s.bar(s.bars()[1].name.text).name.fontSize
+ s.set('fontSize',14);local large=s.bar(s.bars()[1].name.text).name.fontSize
+ check('text size slider works at the minimum width',small==10 and large>small)
+ local measure=s.window.measure
+ local width=measure.GetStringWidth
+ measure.GetStringWidth=function() return 0 end
+ s.set('fontSize',13);row=s.bar(s.bars()[1].name.text)
+ check('an unloaded font falls back to the old column widths',row.value.textWidth==54*row.name.fontSize/12)
+ measure.GetStringWidth=width
+ s.set('outline','NONE');row=s.bar(s.bars()[1].name.text)
+ check('the loaded font is measured on the next layout',row.value.textWidth<54*row.name.fontSize/12)
  local width,height
  for _,r in ipairs(s.cards.meter.rows) do
      if r.key=='width' then width=r.slider[1] elseif r.key=='height' then height=r.slider[1] end

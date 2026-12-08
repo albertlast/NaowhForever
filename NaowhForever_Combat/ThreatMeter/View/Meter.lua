@@ -31,7 +31,9 @@ local KICKER_X, KICKER_Y, TITLE_Y, TITLE_RIGHT = 10, -7, 7, -82
 local RANGE_RIGHT, STATE_GAP, EMPTY_Y = -12, -4, -10
 local EDGE_W, RANK_SIZE, RANK_W, RANK_ROOM = 2, 10, 16, 18
 local ICON_CROP, ICON_MAX, ICON_PAD, ICON_GAP = ns.Shared.Style.ICON_CROP, 32, 6, 6
-local PERCENT_W, VALUE_W, NAME_GAP, NAME_MIN = 45, 54, 5, 48
+local NAME_GAP, NAME_MIN, COLUMN_PAD = 5, 24, 2
+local PERCENT_W, VALUE_W = 45, 54
+local PERCENT_SAMPLE, VALUE_SAMPLE = "100%", "999.9k"
 local MIN_FONT = C.MIN_FONT
 local SHORT_M, SHORT_K = 1000000, 1000
 local ROUND = C.ROUND
@@ -138,8 +140,8 @@ local function LayRow(row, f, i, m)
     row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", left, 0); row.icon:SetSize(m.iconSize, m.iconSize)
     row.icon:SetShown(m.showIcons)
     left = left + m.iconWidth
-    local percentWidth = m.showPercent and PERCENT_W * m.fontSize / ROW_TEXT or 0
-    local valueWidth = m.showValue and VALUE_W * m.fontSize / ROW_TEXT or 0
+    local percentWidth = m.showPercent and m.percentWidth or 0
+    local valueWidth = m.showValue and m.valueWidth or 0
     row.percent:ClearAllPoints(); row.percent:SetPoint("RIGHT", -TEXT_PAD, 0); row.percent:SetWidth(math.max(1, percentWidth))
     row.value:ClearAllPoints(); row.value:SetPoint("RIGHT", -TEXT_PAD - percentWidth, 0); row.value:SetWidth(math.max(1, valueWidth))
     row.name:ClearAllPoints(); row.name:SetPoint("LEFT", left, 0)
@@ -158,11 +160,30 @@ local function Remember(last, w, h, bh, gap, fontSize, iconSize, growUp, above, 
     last.gen = last.gen + 1
 end
 
-local function FitFont(w, fontSize, iconWidth, rankWidth)
-    local columns = (S.Get("showPercent") and PERCENT_W or 0) + (S.Get("showValue") and VALUE_W or 0)
-    if columns <= 0 then return fontSize end
+local function Measure(f, text)
+    f.measure:SetText(text)
+    return math.ceil(f.measure:GetStringWidth())
+end
+
+local function FitFont(f, w, fontSize, font, outline, iconWidth, rankWidth)
+    local cols = f.columns
+    if cols.size ~= fontSize or cols.font ~= font or cols.outline ~= outline then
+        Parts.HudFont(f.measure, font, fontSize, outline)
+        local percent, value = Measure(f, PERCENT_SAMPLE), Measure(f, VALUE_SAMPLE)
+        -- A font the game has not loaded yet measures 0 wide; measure it again on the next layout.
+        if percent > 0 and value > 0 then
+            cols.size, cols.font, cols.outline = fontSize, font, outline
+            cols.percent, cols.value = percent + COLUMN_PAD, value + COLUMN_PAD
+        else
+            cols.size = nil
+            cols.percent, cols.value = PERCENT_W * fontSize / ROW_TEXT, VALUE_W * fontSize / ROW_TEXT
+        end
+    end
+    local columns = (S.Get("showPercent") and cols.percent or 0) + (S.Get("showValue") and cols.value or 0)
     local available = w - 2 * INSET - 2 * TEXT_PAD - iconWidth - rankWidth - NAME_GAP - NAME_MIN
-    return math.max(MIN_FONT, math.min(fontSize, available * ROW_TEXT / columns))
+    if columns <= available then return fontSize, cols.percent, cols.value end
+    local fit = math.max(MIN_FONT, fontSize * available / columns)
+    return fit, cols.percent * fit / fontSize, cols.value * fit / fontSize
 end
 
 local function PaintRange(f, last, total, first, shown)
@@ -229,6 +250,9 @@ function Look.New(frame)
     NewFooter(frame)
     frame.empty = ns.Font(frame, EMPTY_SIZE, "OUTLINE", T.muted)
     frame.empty:SetPoint("CENTER", 0, EMPTY_Y); frame.empty:SetText(TEXT_EMPTY)
+    frame.measure = ns.Font(frame, ROW_TEXT, "OUTLINE")
+    frame.measure:Hide()
+    frame.columns = {}
 end
 
 function Look.Row(f, i)
@@ -261,18 +285,22 @@ function Look.Layout(f, total, first, bh, gap, fontSize)
     if not f.sizing then f:SetSize(w, h) else w, h = f:GetWidth(), f:GetHeight() end
     local iconSize = math.min(ICON_MAX, bh - ICON_PAD)
     local iconWidth = S.Get("showIcons") and iconSize + ICON_GAP or 0
-    fontSize = FitFont(w, fontSize, iconWidth, S.Get("showRanks") and RANK_ROOM or 0)
+    local texture, font, outline = S.Get("texture"), S.Get("font"), S.Get("outline")
+    local percentWidth, valueWidth
+    fontSize, percentWidth, valueWidth = FitFont(f, w, fontSize, font, outline, iconWidth,
+        S.Get("showRanks") and RANK_ROOM or 0)
     local capacity = math.max(1, math.floor((h - top - FOOTER - 2 * INSET + gap) / (bh + gap)))
     first = math.max(0, math.min(first, total - capacity))
     local shown = math.min(total - first, capacity)
     local growUp = S.Get("growUp")
     local statusTop = S.Get("statusPos") == "top"
     local above, below = top + (statusTop and FOOTER or 0), statusTop and 0 or FOOTER
-    local texture, font, outline = S.Get("texture"), S.Get("font"), S.Get("outline")
     local last = f.laid
     if not last then last = { gen = 0 }; f.laid = last end
-    if f.sizing or Changed(last, w, h, bh, gap, fontSize, iconSize, growUp, above, below, texture, font, outline) then
+    if f.sizing or Changed(last, w, h, bh, gap, fontSize, iconSize, growUp, above, below, texture, font, outline)
+        or last.percentWidth ~= percentWidth or last.valueWidth ~= valueWidth then
         Remember(last, w, h, bh, gap, fontSize, iconSize, growUp, above, below, texture, font, outline)
+        last.percentWidth, last.valueWidth = percentWidth, valueWidth
         f.header:SetSize(w, math.max(top, 1))
         f.header:SetShown(top > 0)
         PlaceFooter(f, statusTop, top)
@@ -280,6 +308,7 @@ function Look.Layout(f, total, first, bh, gap, fontSize)
     local m = metrics
     m.gen, m.w, m.bh, m.gap, m.fontSize, m.iconSize, m.iconWidth = last.gen, w, bh, gap, fontSize, iconSize, iconWidth
     m.growUp, m.above, m.below, m.texture, m.font, m.outline = growUp, above, below, texture, font, outline
+    m.percentWidth, m.valueWidth = percentWidth, valueWidth
     m.showRanks, m.showIcons = last.showRanks, last.showIcons
     m.showPercent, m.showValue = last.showPercent, last.showValue
     local rows = f.rows

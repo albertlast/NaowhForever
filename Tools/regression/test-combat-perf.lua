@@ -80,6 +80,7 @@ function methods:GetEffectiveScale() return 1 end
 function methods:SetPoint() calls.SetPoint = calls.SetPoint + 1 end
 function methods:SetFont() calls.SetFont = calls.SetFont + 1 end
 function methods:SetText(t) self.text = t end
+function methods:GetStringWidth() return 30 end
 function methods:CreateTexture() return New("Texture", nil, self) end
 function methods:CreateFontString() return New("FontString", nil, self) end
 
