@@ -150,17 +150,18 @@ local function ScanMail()
     mailPending = nil
     if not RosterOn() then return end
     local shown, total = GetInboxNumItems()
-    local items, soonest, now = {}, nil, time()
+    local items, soonest, waiting, now = {}, nil, 0, time()
     for i = 1, shown do
-        local _, _, _, _, _, _, daysLeft, itemCount = GetInboxHeaderInfo(i)
+        local _, _, _, _, money, _, daysLeft, itemCount, wasRead = GetInboxHeaderInfo(i)
         if daysLeft then
             local expires = now + math.floor(daysLeft * SECONDS_PER_DAY)
             if not soonest or expires < soonest then soonest = expires end
         end
         if itemCount and itemCount > 0 then CountAttachments(items, i) end
+        if not wasRead or (money or 0) > 0 or (itemCount or 0) > 0 then waiting = waiting + 1 end
     end
     local c = Me()
-    c.mail, c.mailCount, c.mailExpires = items, total or shown, soonest
+    c.mail, c.mailCount, c.mailWaiting, c.mailExpires = items, total or shown, waiting, soonest
     if ns.TaskListRefresh then ns.TaskListRefresh() end
 end
 

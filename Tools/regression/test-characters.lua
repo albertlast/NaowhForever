@@ -111,8 +111,8 @@ check("level, experience and rested", me.level == 30 and me.xp == 5000 and me.re
 check("gold", me.money == 123456)
 check("gear and its equipped item level", me.gear[1] == "item:100" and me.ilvl == 29)
 check("professions, nil gaps skipped", #me.profs == 2 and me.profs[1].name == "Alchemy" and me.profs[2].rank == 75)
-check("a learned cooldown, as when it is ready", me.cooldowns[11479].ready == clock + 3600
-    and me.cooldowns[17187] == nil)
+check("a learned cooldown, as when it is ready and when it was read", me.cooldowns[11479].ready == clock + 3600
+    and me.cooldowns[11479].read == clock and me.cooldowns[17187] == nil)
 check("the watched reputation and the Watch List's", me.reps[72].value == 3000 and me.reps[72].span == 12000
     and me.reps[576].name == "Timbermaw Hold")
 check("bags, and no bank until it opens", me.bagsFree == 8 and me.bagsTotal == 32 and me.bankTotal == nil)

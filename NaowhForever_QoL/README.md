@@ -588,17 +588,21 @@ NaowhForever_QoL/
   to show; their cards still show their own switches. Characters and the mail scan call
   `ns.TaskListRefresh` after they write, which waits a frame and does nothing while the Task List is off.
 - A cooldown is listed once it is ready, judged from the time its character last had its profession window
-  open. Cooldowns that share a timer, such as the transmutes, were read together and so have the same ready
-  time: they are one row, the first name and how many more, with every name in its tooltip. One timer runs
-  to the next cooldown due, and none while the window is off or in combat.
-- Mail is the letter count each character had the last time it opened a mailbox. The roster keeps no gold
-  amount, and NF keeps no per-character auctions with their time left (Professions keeps only active
-  counts, The Market reads your auctions only while the auction house is open, and its sales are per
-  realm, not per character), so expiring auctions and gold waiting in the mail are not listed.
+  open. Characters keeps when each cooldown was read (`read`) beside its ready time. Cooldowns that share a
+  timer, such as the transmutes, were still counting down when read and come due at the same second: they are
+  one row, the first name and how many more, with every name in its tooltip. A cooldown already ready when
+  read has the read time as its ready time, as does every other one ready then, so those are a row each. One
+  timer runs to the next cooldown due, and none while the window is off or in combat.
+- Mail is how many letters each character had unread or with items or money attached the last time it
+  opened a mailbox (`mailWaiting`). `mailCount` stays every letter, as the expiring mail warning needs a
+  letter of any kind to warn about. The roster keeps no gold amount, and NF keeps no per-character auctions
+  with their time left (Professions keeps only active counts, The Market reads your auctions only while the
+  auction house is open, and its sales are per realm, not per character), so expiring auctions and gold
+  waiting in the mail are not listed.
 - The window never shows in combat (`PLAYER_REGEN_DISABLED` to `PLAYER_REGEN_ENABLED`, the only events it
   registers), hides when nothing is waiting unless Show When Empty is on, and shows in Unlock Mode to be
-  moved. A row opens an NF window: Characters, Find for your own mail (its nearest mailbox is a click from
-  a waypoint), or the Shopping List; it never opens the game's own windows.
+  moved. A row opens an NF window: Characters, Find searching for mailboxes for your own mail (the nearest
+  first, a click from a waypoint), or the Shopping List; it never opens the game's own windows.
 - Alt Item Counts are added to a tooltip only when some of the item is somewhere other than the
   bags you are looking at.
 - Auction Prices keeps one price table per auction house (realm and faction), as prices differ;

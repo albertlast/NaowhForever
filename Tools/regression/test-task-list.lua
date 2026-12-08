@@ -69,7 +69,10 @@ local ns = {
     AltName = function() return "Me" end,
     ClassColoredName = function(name) return name end,
     OpenCharacters = function() opened.characters = (opened.characters or 0) + 1 end,
-    OpenFind = function() opened.find = (opened.find or 0) + 1 end,
+    OpenFind = function(text)
+        opened.find = (opened.find or 0) + 1
+        opened.findText = text
+    end,
     OpenShoppingList = function() opened.shopping = (opened.shopping or 0) + 1 end,
     Apply = function() end,
     ShowUnlockMode = function() end,
@@ -162,13 +165,13 @@ check("with nothing waiting and no pin, no window is built", panel == nil)
 check("it follows the Shopping List's changes", #shoppingListeners == 1)
 
 characters[1] = { name = "Alch", class = "PRIEST", realm = "Home", cooldowns = {
-    [11479] = { name = "Transmute: Iron to Gold", ready = clock - 50 },
-    [17187] = { name = "Transmute: Arcanite", ready = clock - 50 },
-    [17559] = { name = "Transmute: Air to Fire", ready = clock - 50 },
-    [18560] = { name = "Mooncloth", ready = clock - 10 },
+    [11479] = { name = "Transmute: Iron to Gold", ready = clock - 50, read = clock - 3600 },
+    [17187] = { name = "Transmute: Arcanite", ready = clock - 50, read = clock - 3600 },
+    [17559] = { name = "Transmute: Air to Fire", ready = clock - 50, read = clock - 3600 },
+    [18560] = { name = "Mooncloth", ready = clock - 10, read = clock - 3600 },
 } }
 characters[2] = { name = "Far", class = "MAGE", realm = "Away", cooldowns = {
-    [18560] = { name = "Mooncloth", ready = clock + 600 },
+    [18560] = { name = "Mooncloth", ready = clock + 600, read = clock - 3600 },
 } }
 ns.TaskListRefresh()
 Flush()
@@ -180,16 +183,30 @@ check("one timer runs to the next cooldown due", LiveTimer() and LiveTimer().sec
 panel.rows[1].click()
 check("a cooldown row opens the Characters window", opened.characters == 1)
 
-account.alts["Home-Alliance"] = { Me = { class = "MAGE", mailCount = 3 }, Empty = { mailCount = 0 } }
-account.alts["Away-Horde"] = { Other = { class = "ROGUE", mailCount = 1 } }
+characters[3] = { name = "Idle", class = "DRUID", realm = "Home", cooldowns = {
+    [17187] = { name = "Transmute: Arcanite", ready = clock - 900, read = clock - 900 },
+    [18560] = { name = "Mooncloth", ready = clock - 900, read = clock - 900 },
+    [11479] = { name = "Transmute: Iron to Gold", ready = clock - 900 },
+} }
+ns.TaskListRefresh()
+Flush()
+check("cooldowns already ready when read, or saved before the read time was kept, are a row each",
+    Texts():find("Mooncloth ready|Idle;Transmute: Arcanite ready|Idle;Transmute: Iron to Gold ready|Idle", 1, true)
+    and not Texts():find("more ready|Idle", 1, true))
+characters[3] = nil
+
+account.alts["Home-Alliance"] = { Me = { class = "MAGE", mailCount = 5, mailWaiting = 3 },
+    Empty = { mailCount = 0, mailWaiting = 0 }, Read = { mailCount = 4, mailWaiting = 0 } }
+account.alts["Away-Horde"] = { Other = { class = "ROGUE", mailCount = 1, mailWaiting = 1 } }
 ns.TaskListRefresh()
 Flush()
 check("mail waiting is listed per character, another realm's with its realm", Texts():find("3 in the mailbox|Me", 1, true)
     and Texts():find("1 in the mailbox|Other-Away", 1, true) and not Texts():find("Empty", 1, true))
+check("letters already read with nothing attached are not waiting", not Texts():find("|Read", 1, true))
 for _, row in ipairs(panel.rows) do
     if row.sub == "Me" then row.click() end
 end
-check("your own mail opens Find for the nearest mailbox", opened.find == 1)
+check("your own mail opens Find searching for mailboxes", opened.find == 1 and opened.findText == "Mailbox")
 
 shoppingCount = 4
 ns.TaskListRefresh()

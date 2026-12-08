@@ -1,7 +1,8 @@
 -- Loads Alts.lua against stubbed bags and tooltips and checks the Alt Item Counts
 -- lines (who holds the item and where, most first, nothing when it is only in the bags you
 -- look at), the bag count kept for this character, and what a tooltip refresh and a bag scan
--- cost: an item tooltip in the bags is redrawn several times a second while hovered.
+-- cost: an item tooltip in the bags is redrawn several times a second while hovered. Also the mail scan's
+-- count of letters waiting: unread, or with items or money attached.
 -- Run from the repo root: lua Tools/regression/test-alts.lua
 local f = assert(io.open(arg[1] or "NaowhForever_QoL/Loot/Alts.lua", "rb"))
 local source = f:read("*a"); f:close()
@@ -36,6 +37,10 @@ local account = { alts = { ["Realm-Alliance"] = {
     ["Third Other"] = { class = "ROGUE", full = true },
     You = { class = "PALADIN", bank = { [10] = 3 } },
 } } }
+
+-- letter -> money, items attached, read, as GetInboxHeaderInfo hands them back.
+local INBOX = { { 0, 0, false }, { 0, 2, true }, { 500, 0, true }, { 0, 0, true }, { 0, 0, true } }
+local timers = {}
 
 local post
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
@@ -77,6 +82,16 @@ local env = setmetatable({
     C_Item = { GetStackCount = function(at) return BAGS[at.bag][at.slot].stackCount or 1 end },
     C_ClassColor = { GetClassColor = function(class) return COLORS[class] end },
     TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) post = fn end },
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
+    time = function() return 1000000 end,
+    GetInboxNumItems = function() return #INBOX, #INBOX end,
+    GetInboxHeaderInfo = function(i)
+        local letter = INBOX[i]
+        return nil, nil, "Sender", "Subject", letter[1], 0, 10, letter[2], letter[3]
+    end,
+    GetInboxItem = function(i, a)
+        if a <= INBOX[i][2] then return "Item", 70, nil, 1 end
+    end,
 }, { __index = _G })
 local chunk = assert(loadstring(source, "Alts"))
 setfenv(chunk, env)
@@ -174,6 +189,12 @@ events.scripts.OnEvent(events, "BANKFRAME_CLOSED")
 S.Set("lootFeedBank", false)
 check("with neither on, nothing is listened to", next(events.events) == nil)
 S.Set("altCounts", true)
+
+S.Set("mailAlts", true)
+events.scripts.OnEvent(events, "MAIL_INBOX_UPDATE")
+timers[#timers]()
+check("the mail scan keeps every letter and the ones waiting: unread, or with items or money",
+    you.mailCount == 5 and you.mailWaiting == 3 and you.mail[70] == 2)
 
 Measure("an item tooltip refresh", 0.05, function() tip.n, data.id = 0, 10; post(tip, data) end)
 Measure("a bag scan", 0.05, function() events.scripts.OnEvent(events, "BAG_UPDATE_DELAYED") end)

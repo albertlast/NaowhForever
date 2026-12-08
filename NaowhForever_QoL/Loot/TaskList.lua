@@ -29,6 +29,7 @@ local TEXT_EMPTY = ns.L("Nothing waiting on your characters.")
 local TEXT_HINT_CHARACTERS = ns.L("Click to open the Characters window.")
 local TEXT_HINT_FIND = ns.L("Click to find the nearest mailbox.")
 local TEXT_HINT_SHOPPING = ns.L("Click to open the Shopping List.")
+local TEXT_MAILBOX = ns.L("Mailbox")
 
 local panel, events, timer, unlocked, closed, queued, fighting, listening
 local entries, pool, ready, names = {}, {}, {}, {}
@@ -56,7 +57,7 @@ local function OpenCharacters()
 end
 
 local function OpenFind()
-    ns.OpenFind()
+    ns.OpenFind(TEXT_MAILBOX)
 end
 
 local function OpenShopping()
@@ -77,6 +78,14 @@ end
 local function ByReadyThenName(a, b)
     if a.ready ~= b.ready then return a.ready < b.ready end
     return a.name < b.name
+end
+
+local function Timed(cd)
+    return cd.read ~= nil and cd.ready > cd.read
+end
+
+local function SharedTimer(a, b)
+    return b ~= nil and a.ready == b.ready and Timed(a) and Timed(b)
 end
 
 local function AddCooldownRun(c, first, last)
@@ -104,7 +113,7 @@ local function AddCooldowns(now)
         table.sort(ready, ByReadyThenName)
         local first = 1
         for i = 1, #ready do
-            if i == #ready or ready[i + 1].ready ~= ready[first].ready then
+            if not SharedTimer(ready[first], ready[i + 1]) then
                 AddCooldownRun(c, first, i)
                 first = i + 1
             end
@@ -118,9 +127,9 @@ local function AddMail()
     for key, chars in pairs(ns.AccountSettings().alts or EMPTY) do
         local realm = key:match(REALM_OF_KEY)
         for name, c in pairs(chars) do
-            if (c.mailCount or 0) > 0 then
+            if (c.mailWaiting or 0) > 0 then
                 local mine = chars == here and name == me
-                Entry(MAIL, TEXT_MAIL:format(c.mailCount), Who(name, c.class, realm), mine and OpenFind or OpenCharacters,
+                Entry(MAIL, TEXT_MAIL:format(c.mailWaiting), Who(name, c.class, realm), mine and OpenFind or OpenCharacters,
                     mine and TEXT_HINT_FIND or TEXT_HINT_CHARACTERS)
             end
         end

@@ -101,7 +101,7 @@ local function ReadCooldowns(c)
         local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
         if info and info.learned then
             local ok, left = pcall(C_TradeSkillUI.GetRecipeCooldown, recipeID)
-            if ok then c.cooldowns[recipeID] = { name = info.name, ready = now + math.floor(left or 0) } end
+            if ok then c.cooldowns[recipeID] = { name = info.name, ready = now + math.floor(left or 0), read = now } end
         end
     end
 end
