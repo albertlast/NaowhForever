@@ -7,10 +7,11 @@ local GetItemInfo = C_Item.GetItemInfo
 
 local S = ns.QoLSettings
 local Parts, View = ns.Shared.Parts, ns.Shared.View
+local Move = ns.BankMove
 
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
-local OPEN_DELAY, MOVE_TIMEOUT = 0.25, 2
-local POOR, STACK_SIZE = 0, 8
+local OPEN_DELAY = 0.25
+local POOR = 0
 local EMPTY = {}
 local MODE = { { move = "Move Automatically", ask = "Ask First", none = "Nothing" }, { "move", "ask", "none" } }
 local SCOPE = { { account = "Account", char = "This Character" }, { "account", "char" } }
@@ -27,13 +28,11 @@ local TEXT_HELP = ns.L("Cycle bag items through Junk, Bank and Unmarked with you
 local TEXT_CLEAR = ns.L("Clear your account and current character bank marks?")
 local TEXT_SUMMARY_ONE, TEXT_SUMMARY = ns.L("%d item marked"), ns.L("%d items marked")
 
-local events, panel, bankOpen, offered, offerPending, running, timeoutPending
-local waitingID, beforeBags, beforeBank, deadline, moved
-local movedStacks, waitingBag, waitingSlot, waitingSize, partialBag, partialSlot
+local events, panel, bankOpen, offered, offerPending
 local ids, counts, remaining, held, seen = {}, {}, {}, {}, {}
 local guid
 local greyBag, greySlot, greyRunning, greyPending
-local Step, Offer, CheckTimeout
+local Offer
 
 local Bank = {}
 ns.BankMarker = Bank
@@ -128,46 +127,6 @@ function Bank.Mark(id, link)
     return true
 end
 
-local function Count(id, first, last)
-    local count = 0
-    for bag = first, last do
-        for slot = 1, GetContainerNumSlots(bag) do
-            local info = GetContainerItemInfo(bag, slot)
-            if info and info.itemID == id then count = count + (info.stackCount or 1) end
-        end
-    end
-    return count
-end
-
-local function Carried(id)
-    return Count(id, BACKPACK_CONTAINER, LAST_BAG)
-end
-
-local function BankCount(id)
-    return Count(id, Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9)
-end
-
-local function Fits(info)
-    local needed = info.stackCount or 1
-    local maximum = select(STACK_SIZE, GetItemInfo(info.hyperlink or info.itemID))
-    local family = C_Item.GetItemFamily(info.hyperlink or info.itemID) or 0
-    for bag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9 do
-        local _, bagFamily = C_Container.GetContainerNumFreeSlots(bag)
-        if not bagFamily or bagFamily == 0 or bit.band(family, bagFamily) ~= 0 then
-            for slot = 1, GetContainerNumSlots(bag) do
-                local target = GetContainerItemInfo(bag, slot)
-                if not target then return true end
-                if maximum and target.itemID == info.itemID and target.hyperlink == info.hyperlink
-                    and not target.isLocked then
-                    needed = needed - math.max(0, maximum - (target.stackCount or 1))
-                    if needed <= 0 then return true end
-                end
-            end
-        end
-    end
-    return false
-end
-
 local function Prune()
     if S.Get("bankMarkerSave") then return end
     wipe(seen)
@@ -204,79 +163,29 @@ local function Collect()
     end
 end
 
-local function Finish()
-    local left = 0
+local function Allowed(id)
+    return S.Get("bankMarkerMode") ~= "none" and Bank.IsMarked(id)
+end
+
+local function Deposited(full, stacks)
+    if full == "bank" then ns.Print(TEXT_FULL) end
+    local moved, left = 0, 0
+    for i = 1, #ids do moved = moved + counts[ids[i]] - (remaining[ids[i]] or 0) end
     for id in pairs(remaining) do
-        if Bank.HasMark(id) then left = left + Carried(id) end
+        if Bank.HasMark(id) then left = left + Move.Carried(id) end
     end
-    if running and moved > 0 then
-        ns.Print(movedStacks == 1 and TEXT_RESULT_ONE:format(moved, left)
-            or TEXT_RESULT:format(movedStacks, moved, left))
+    if moved > 0 then
+        ns.Print(stacks == 1 and TEXT_RESULT_ONE:format(moved, left) or TEXT_RESULT:format(stacks, moved, left))
     end
-    running, waitingID = false, nil
     wipe(remaining)
-end
-
-function CheckTimeout()
-    timeoutPending = false
-    if not running or not waitingID then return end
-    if GetTime() >= deadline then return Finish() end
-    timeoutPending = true
-    C_Timer.After(deadline - GetTime(), CheckTimeout)
-end
-
-local function Observe()
-    if not waitingID then return true end
-    local count = math.min(beforeBags - Carried(waitingID), BankCount(waitingID) - beforeBank)
-    if count <= 0 then return false end
-    count = math.min(count, remaining[waitingID])
-    remaining[waitingID] = remaining[waitingID] - count
-    moved = moved + count
-    if partialBag ~= waitingBag or partialSlot ~= waitingSlot then movedStacks = movedStacks + 1 end
-    if count < waitingSize then
-        partialBag, partialSlot = waitingBag, waitingSlot
-    else
-        partialBag, partialSlot = nil, nil
-    end
-    waitingID = nil
-    return true
-end
-
-function Step()
-    if not running then return end
-    if not AtBank() or S.Get("bankMarkerMode") == "none" then return Finish() end
-    if not Observe() then return end
-    for bag = BACKPACK_CONTAINER, LAST_BAG do
-        for slot = 1, GetContainerNumSlots(bag) do
-            local info = GetContainerItemInfo(bag, slot)
-            local id = info and info.itemID
-            if id and (remaining[id] or 0) > 0 and Bank.IsMarked(id) and not info.isLocked then
-                if (info.stackCount or 1) > remaining[id] then return Finish() end
-                if not Fits(info) then ns.Print(TEXT_FULL); return Finish() end
-                waitingID, beforeBags, beforeBank = id, Carried(id), BankCount(id)
-                waitingBag, waitingSlot, waitingSize = bag, slot, info.stackCount or 1
-                deadline = GetTime() + MOVE_TIMEOUT
-                if not timeoutPending then
-                    timeoutPending = true
-                    C_Timer.After(MOVE_TIMEOUT, CheckTimeout)
-                end
-                if not AtBank() or InCombatLockdown() then return Finish() end
-                C_Container.UseContainerItem(bag, slot, nil, Enum.BankType.Character)
-                return
-            end
-        end
-    end
-    Finish()
 end
 
 local function Deposit()
     if panel then panel:Hide() end
-    if not AtBank() or running then return end
+    if not AtBank() or Move.Busy() then return end
     wipe(remaining)
     for i = 1, #ids do remaining[ids[i]] = counts[ids[i]] end
-    running, moved, movedStacks = true, 0, 0
-    partialBag, partialSlot = nil, nil
-    Step()
+    Move.Run(remaining, nil, Allowed, Deposited)
 end
 
 local Draw = {}
@@ -298,6 +207,10 @@ end
 local function One() return 1 end
 
 local function HideAsk() panel:Hide() end
+
+local function AskClosed()
+    if bankOpen and ns.BankGroups then ns.BankGroups.Show() end
+end
 
 local function ClearMarks()
     local account = ns.AccountSettings()
@@ -326,6 +239,7 @@ function Offer()
     if mode ~= "ask" then return end
     if not panel then
         panel = Parts.SidePanel({ { TEXT_DEPOSIT, Deposit }, { TEXT_NOT_NOW, HideAsk } }, NewView, One)
+        panel:HookScript("OnHide", AskClosed)
     end
     panel.title:SetText(TEXT_ASK)
     local owner = _G.EUI_BankFrame
@@ -341,12 +255,10 @@ local function OnEvent(_, event)
     elseif event == "BANKFRAME_CLOSED" or event == "PLAYER_REGEN_DISABLED" then
         bankOpen = false
         if panel then panel:Hide() end
-        Finish()
         greyRunning = false
     elseif event == "MERCHANT_CLOSED" then
         greyRunning = false
     elseif event == "BAG_UPDATE_DELAYED" or event == "ITEM_LOCK_CHANGED" then
-        if running then Step() end
         if bankOpen and not offered and not offerPending then Offer() end
         if event == "BAG_UPDATE_DELAYED" then Prune() end
     end
@@ -357,7 +269,6 @@ local function Apply()
     bankOpen = false
     greyRunning = false
     if panel then panel:Hide() end
-    Finish()
     if not Bank.On() then return end
     if not events then events = CreateFrame("Frame"); events:SetScript("OnEvent", OnEvent) end
     events:RegisterEvent("BANKFRAME_OPENED")

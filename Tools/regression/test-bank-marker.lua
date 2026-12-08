@@ -18,6 +18,7 @@ local function Frame()
     function f:RegisterEvent(event) self.events[event] = true end
     function f:UnregisterAllEvents() Wipe(self.events) end
     function f:Hide() self.shown = false end
+    function f:HookScript() end
     function f:IsShown() return self.shown end
     frames[#frames + 1] = f
     return f
@@ -117,6 +118,7 @@ local function Settle(count)
     Fire("BAG_UPDATE_DELAYED")
 end
 local before = made
+Load("NaowhForever_QoL/Loot/BankMove.lua")
 Load("NaowhForever_QoL/Loot/BankMarker.lua")
 ns.Apply()
 assert(made == before, "disabled feature creates no frames")

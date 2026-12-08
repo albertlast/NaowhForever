@@ -111,6 +111,7 @@ ns.FEATURES = {
         destroyCheapest = false,
         scrapMarker = false,
         bankMarker = false,
+        bankGroups = false,
         townMap = true,
         townOpenMapPins = false,
         mapUnexplored = true,
