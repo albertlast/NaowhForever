@@ -835,6 +835,19 @@ function J.OpenBossPage(dungeon, boss)
     end
 end
 
+function ns.JournalCommand(text)
+    local query = text:lower()
+    local dungeons = J.Dungeons()
+    for _, dungeon in ipairs(dungeons) do
+        if J.IsAlias(dungeon, query) then return ns.OpenJournalWindow(dungeon) end
+    end
+    for _, dungeon in ipairs(dungeons) do
+        if #query >= MIN_QUERY and J.NameMatches(dungeon, query) then return ns.OpenJournalWindow(dungeon) end
+    end
+    ns.OpenJournalWindow()
+    search:SetText(text)
+end
+
 function ns.ToggleJournalWindow()
     if window and window:IsShown() then window:Hide() else ns.OpenJournalWindow() end
 end

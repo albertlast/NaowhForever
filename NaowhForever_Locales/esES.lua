@@ -11030,3 +11030,4 @@ L["When your battleground is ready, the time left to enter it."] = "Cuando tu ca
 L["The time until the gates open."] = "El tiempo hasta que se abren las puertas."
 L["Forget a character you deleted or no longer play, and everything saved for it."] = "Olvida un personaje que hayas borrado o que ya no juegues, y todo lo guardado para él."
 L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = "¿Olvidar a %s en %s? Se quitan su perfil elegido y todo lo guardado para él."
+L["/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"] = "/nfdj <nombre>: abre esa mazmorra (también nombres cortos como brd) o la busca en el Diario de mazmorras"

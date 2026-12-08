@@ -475,6 +475,13 @@ function Q.ForMe(quest)
     return ForMe(quest, class, UnitFactionGroup("player"))
 end
 
+function Q.Rewards(quest)
+    local known = J.QuestRewards[quest[ID]]
+    if known or not quest.steps then return known end
+    local last = quest.steps[#quest.steps]
+    return J.QuestRewards[type(last) == "table" and last[1] or last]
+end
+
 function Q.ForUnit(quest, unit)
     local need = Q.MinLevel(quest)
     if need and UnitLevel(unit) < need then return false end

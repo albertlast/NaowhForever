@@ -11032,3 +11032,4 @@ L["When your battleground is ready, the time left to enter it."] = "战场准备
 L["The time until the gates open."] = "距离大门打开的时间。"
 L["Forget a character you deleted or no longer play, and everything saved for it."] = "忘记你已删除或不再玩的角色，以及为其保存的一切。"
 L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = "忘记%s（%s）？它的配置选择和为其保存的一切都将被移除。"
+L["/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"] = "/nfdj <名称>：打开该地下城（也可用 brd 这样的简称），否则在地下城手册中搜索"

@@ -279,12 +279,7 @@ local function Build()
     panel:SetScript("OnHide", OnHide)
 end
 
-local function KnownRewards(quest)
-    local known = J.QuestRewards[quest[QUEST.ID]]
-    if known or not quest.steps then return known end
-    local last = quest.steps[#quest.steps]
-    return J.QuestRewards[type(last) == "table" and last[1] or last]
-end
+local KnownRewards = Quests.Rewards
 
 local QuestPanel = {}
 View.QuestPanel = QuestPanel

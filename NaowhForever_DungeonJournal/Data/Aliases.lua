@@ -1,0 +1,31 @@
+-- Aliases.lua: the short names players call each dungeon by, for the search and /nfdj, by hand.
+local ns = _G.NaowhForever
+
+ns.Journal.Aliases = {
+    RagefireChasm = { "rfc" },
+    WailingCaverns = { "wc" },
+    Deadmines = { "dm", "vc" },
+    ShadowfangKeep = { "sfk" },
+    BlackfathomDeeps = { "bfd" },
+    Stockade = { "stocks" },
+    Gnomeregan = { "gnomer" },
+    RazorfenKraul = { "rfk" },
+    ScarletMonasteryGraveyard = { "sm", "smgy", "sm gy", "sm graveyard" },
+    ScarletMonasteryLibrary = { "sm", "smlib", "sm lib", "sm library" },
+    ScarletMonasteryArmory = { "sm", "smarm", "sm arm", "sm armory" },
+    ScarletMonasteryCathedral = { "sm", "smcath", "sm cath", "sm cathedral" },
+    RazorfenDowns = { "rfd" },
+    Uldaman = { "ulda" },
+    ZulFarrak = { "zf" },
+    Maraudon = { "mara" },
+    SunkenTemple = { "st" },
+    BlackrockDepths = { "brd" },
+    DireMaulEast = { "dm", "dme", "dm east" },
+    DireMaulWest = { "dm", "dmw", "dm west" },
+    DireMaulNorth = { "dm", "dmn", "dm north" },
+    LowerBlackrockSpire = { "lbrs" },
+    Scholomance = { "scholo" },
+    Stratholme = { "strat" },
+    UpperBlackrockSpire = { "ubrs" },
+    OnyxiasLair = { "ony" },
+}

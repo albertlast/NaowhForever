@@ -1,8 +1,9 @@
--- SearchPage.lua: a search over every boss, item and faction reward, by dungeon and faction, each with Open.
+-- SearchPage.lua: a search over every dungeon, boss, item, quest reward and faction reward, each with Open.
 local ns = _G.NaowhForever
 
 local J = ns.Journal
 local Rep = J.Reputation
+local Quests = J.Quests
 local ViewMixin = J.View.Mixin
 local St = J.Style
 local SECTION_SPACE = St.SECTION_SPACE
@@ -13,9 +14,11 @@ local TEXT_OPEN = "Open"
 local TEXT_SEARCHING = ns.L("Searching...")
 local TEXT_NO_MATCH = ns.L("Nothing in the journal matches %s.")
 local TEXT_ITEMS = ns.L("%d |4item:items;")
+local TEXT_QUEST = ns.L("Quest: %s")
 
 local EMPTY = {}
 local lowerNames = {}
+local rewardItems, rewardQuests = {}, {}
 
 local function LowerName(page)
     local lower = lowerNames[page]
@@ -26,19 +29,53 @@ local function LowerName(page)
     return lower
 end
 
-function ViewMixin:DrawFound(page, onOpen)
-    if self.grid.n == 0 then return end
+local function RewardName(i)
+    return TEXT_QUEST:format(Quests.Name(rewardQuests[i]))
+end
+
+function ViewMixin:DrawFound(page, onOpen, rewards)
+    rewards = rewards or 0
+    if self.grid.n == 0 and rewards == 0 then return end
     self:SectionLink(page.name, TEXT_OPEN, onOpen, page)
     self:Space(SECTION_SPACE)
     self:DrawGrid()
+    for i = 1, rewards do
+        local id = rewardItems[i]
+        local row = self:Add("item", id, nil, self:ItemRank(id), self:ItemUpgrade(id), nil, RewardName(i))
+        row.dungeon = page
+    end
+end
+
+function ViewMixin:AddRewards(items, quest, query, n)
+    for i = 1, #(items or EMPTY) do
+        if self:Listed(items[i], query) then
+            n = n + 1
+            rewardItems[n], rewardQuests[n] = items[i], quest
+        end
+    end
+    return n
+end
+
+function ViewMixin:FindRewards(dungeon, query)
+    local n = 0
+    local quests = J.FactionShown(dungeon) and dungeon.quests and dungeon.quests.quests or EMPTY
+    for _, quest in ipairs(quests) do
+        local rewards = Quests.Rewards(quest)
+        if rewards and Quests.ForMe(quest) then
+            n = self:AddRewards(rewards.choose, quest, query, n)
+            n = self:AddRewards(rewards.get, quest, query, n)
+        end
+    end
+    return n
 end
 
 function ViewMixin:SearchDungeon(dungeon, query)
     local found = 0
     local wings = J.FactionShown(dungeon) and dungeon.wings or EMPTY
+    local whole = J.NameMatches(dungeon, query)
     for _, wing in ipairs(wings) do
         for _, boss in ipairs(wing.bosses) do
-            local byName = LowerName(boss):find(query, 1, true) ~= nil
+            local byName = whole or LowerName(boss):find(query, 1, true) ~= nil
             local itemQuery = not byName and query or nil
             local shown = self:ShownCount(boss, itemQuery)
             if byName or shown > 0 then
@@ -72,10 +109,11 @@ end
 function ViewMixin:TableDungeon(dungeon, query, onOpen)
     local found, width, record = 0, self:GetWidth(), self.searchRecord
     local wings = J.FactionShown(dungeon) and dungeon.wings or EMPTY
+    local whole = J.NameMatches(dungeon, query)
     record.dungeon, record.from = dungeon, nil
     for _, wing in ipairs(wings) do
         for _, boss in ipairs(wing.bosses) do
-            local byName = LowerName(boss):find(query, 1, true) ~= nil
+            local byName = whole or LowerName(boss):find(query, 1, true) ~= nil
             local itemQuery = not byName and query or nil
             local shown = self:ShownCount(boss, itemQuery)
             if byName or shown > 0 then
@@ -92,6 +130,13 @@ function ViewMixin:TableDungeon(dungeon, query, onOpen)
                 end
             end
         end
+    end
+    record.boss, record.chance = nil, nil
+    for i = 1, self:FindRewards(dungeon, query) do
+        if found == 0 then self:TableTitle(dungeon, onOpen) end
+        found = found + 1
+        record.item, record.from = rewardItems[i], RewardName(i)
+        self:AddFound(record, dungeon.name, 0, width)
     end
     return found
 end
@@ -124,8 +169,9 @@ function ViewMixin:DrawSearch(query, onOpen)
         if rows then
             found = found + self:TableDungeon(dungeon, query, onOpen)
         else
-            found = found + self:SearchDungeon(dungeon, query)
-            self:DrawFound(dungeon, onOpen)
+            local rewards = self:FindRewards(dungeon, query)
+            found = found + self:SearchDungeon(dungeon, query) + rewards
+            self:DrawFound(dungeon, onOpen, rewards)
         end
     end
     for _, tab in ipairs(J.TABS) do

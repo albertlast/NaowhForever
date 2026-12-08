@@ -5302,6 +5302,10 @@ do
     local J = ns.Journal
     ns.Apply()
     for id in pairs(J.Items) do state.names[id] = "Item " .. id end
+    for _, rewards in pairs(J.QuestRewards) do
+        for _, id in ipairs(rewards.choose or {}) do state.names[id] = "Item " .. id end
+        for _, id in ipairs(rewards.get or {}) do state.names[id] = "Item " .. id end
+    end
     local filters, hidden = J.Loot.ReadFilters({}), nil
     for id in pairs(J.Items) do
         if not J.Loot.Shown(id, filters) then hidden = id end
@@ -5319,6 +5323,109 @@ do
     check("a name that matches is still left out when the filters hide it", not view:Listed(hidden, "zq"))
     check("a name that does not match is left out", not view:Listed(next(J.Items), "zq"))
     Measure("a search over every dungeon and faction redrawn", 2, function() view:Redraw() end)
+end
+
+-- A search finds a dungeon by its name or a short name, and a quest's reward by the item's name;
+-- /nfdj opens a dungeon the same way.
+do
+    local ns, state = fixture({ enabled = true })
+    local J = ns.Journal
+    local S = J.Settings
+    ns.Apply()
+    local portraits = rawget(_G, "SetPortraitTextureFromCreatureDisplayID")
+    _G.SetPortraitTextureFromCreatureDisplayID = function() end
+    _G.RequestRaidInfo, _G.GetNumSavedInstances = function() end, function() return 0 end
+    local function Shown(frame)
+        while frame do
+            if rawget(frame, "shown") == false then return false end
+            frame = rawget(frame, "parent")
+        end
+        return true
+    end
+    local function ShownView()
+        for _, frame in ipairs(state.made) do
+            if rawget(frame, "waitingFor") and frame:IsVisible() then return frame end
+        end
+    end
+    local function InView(font, view)
+        while font do
+            if font == view then return true end
+            font = rawget(font, "parent")
+        end
+        return false
+    end
+    -- Said on the page the window shows, not in its dungeon list; the old layout's headings are capitals.
+    local function Said(want)
+        local view = ShownView()
+        want = want:lower()
+        for _, font in ipairs(state.fonts) do
+            local text = rawget(font, "text")
+            if type(text) == "string" and Shown(font) and InView(font, view) and text:lower():find(want, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local function Search(text)
+        state.searchBox:SetText(text)
+        state.onSearch()
+        for i = #state.timers, 1, -1 do table.remove(state.timers, i)() end
+    end
+
+    local wc, filters = J.Get("WailingCaverns"), J.Loot.ReadFilters({})
+    local quest, reward
+    for _, q in ipairs(wc.quests.quests) do
+        local rewards = J.Quests.Rewards(q)
+        if not reward and rewards and J.Quests.ForMe(q) then
+            for _, id in ipairs(rewards.choose or rewards.get) do
+                if not reward and J.Loot.Shown(id, filters) then quest, reward = q, id end
+            end
+        end
+    end
+    check("a Wailing Caverns quest rewards an item to search for", reward ~= nil)
+    state.names[reward] = "Zq Reward"
+
+    check("a short name is a dungeon's alias", J.IsAlias(J.Get("BlackfathomDeeps"), "bfd"))
+    check("only the whole short name", not J.IsAlias(J.Get("BlackfathomDeeps"), "bf"))
+    check("a dungeon's name matches in part", J.NameMatches(J.Get("Stratholme"), "strath"))
+
+    for _, newLayout in ipairs({ true, false }) do
+        local layout = newLayout and "in New Layout" or "in the old layout"
+        S.Set("newLayout", newLayout)
+        ns.OpenJournalWindow(J.Get("Stratholme"))
+        Search("bfd")
+        check("bfd finds Blackfathom Deeps and its bosses " .. layout,
+            Said("Blackfathom Deeps") and Said("Aku'mai") and not Said("Stratholme"))
+        Search("sm cath")
+        check("sm cath finds the Cathedral, not the other wings " .. layout,
+            Said("Scarlet Monastery - Cathedral") and not Said("Scarlet Monastery - Library"))
+        Search("wailing")
+        check("a dungeon's name finds it " .. layout, Said("Wailing Caverns") and Said("Mutanus the Devourer"))
+        Search("zq reward")
+        check("a quest's reward is found by its name, with its quest " .. layout,
+            Said("Wailing Caverns") and Said("Quest: " .. J.Quests.Name(quest)))
+        local row
+        for _, frame in ipairs(state.made) do
+            if rawget(frame, "itemID") == reward and frame:IsVisible() then row = frame end
+        end
+        check("as a row " .. layout, row ~= nil)
+        row.scripts.OnClick(row, "LeftButton")
+        check("which opens its dungeon " .. layout, ShownView().dungeon == wc)
+    end
+
+    ns.JournalCommand("ubrs")
+    check("/nfdj ubrs opens Upper Blackrock Spire", ShownView().dungeon == J.Get("UpperBlackrockSpire"))
+    ns.JournalCommand("SM")
+    check("/nfdj sm opens the first Scarlet Monastery wing", ShownView().dungeon == J.Get("ScarletMonasteryGraveyard"))
+    ns.JournalCommand("razorfen d")
+    check("/nfdj takes part of a name", ShownView().dungeon == J.Get("RazorfenDowns"))
+    ns.JournalCommand("Zq Reward")
+    state.onSearch()   -- the game's edit box runs it on SetText
+    for i = #state.timers, 1, -1 do table.remove(state.timers, i)() end
+    check("/nfdj with no dungeon by that name searches for it", state.searchBox:GetText() == "Zq Reward"
+        and ShownView().query == "zq reward")
+    _G.SetPortraitTextureFromCreatureDisplayID = portraits
+    _G.RequestRaidInfo, _G.GetNumSavedInstances = nil, nil
 end
 
 do

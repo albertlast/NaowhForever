@@ -103,6 +103,7 @@
     <Script file="Data\QuestHelp.lua"/>
     <Script file="Data\QuestTips.lua"/>
     <Script file="Data\QuestRewards.lua"/>
+    <Script file="Data\Aliases.lua"/>
     <Script file="Data\ItemSets.lua"/>
     <Script file="Loot.lua"/>
     <Script file="Finder.lua"/>

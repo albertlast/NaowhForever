@@ -195,6 +195,7 @@ local lastWing = {}
 local seenWing = {}
 local EMPTY = {}
 local zoneNamed = {}
+local lowerNames = {}
 
 local function Localize(dungeon)
     local name = ns.L(dungeon.name)
@@ -385,6 +386,24 @@ end
 function J.Get(key)
     Joined()
     return byKey[key]
+end
+
+function J.IsAlias(dungeon, query)
+    local aliases = J.Aliases[dungeon.key] or EMPTY
+    for i = 1, #aliases do
+        if aliases[i] == query then return true end
+    end
+    return false
+end
+
+function J.NameMatches(dungeon, query)
+    if J.IsAlias(dungeon, query) then return true end
+    local lower = lowerNames[dungeon]
+    if not lower then
+        lower = dungeon.name:lower()
+        lowerNames[dungeon] = lower
+    end
+    return lower:find(query, 1, true) ~= nil
 end
 
 function J.PlaceName(english)

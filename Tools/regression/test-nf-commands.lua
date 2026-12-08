@@ -157,6 +157,14 @@ do
     check("/nf ab on its own passes no name", s.abArgs[2] == "")
     list.NAOWHFOREVERJOURNAL("")
     check("a module command opens its module", s.opened[3] == "journal")
+    list.NAOWHFOREVERJOURNAL("brd")
+    check("/nfdj brd without the Dungeon Journal loaded opens the module", s.opened[4] == "journal")
+    local asked
+    s.ns.JournalCommand = function(text) asked = text end
+    list.NAOWHFOREVERJOURNAL(" sm cath ")
+    check("/nfdj sm cath hands the Journal its words", asked == "sm cath" and #s.opened == 4)
+    nf("help")
+    check("/nf help names /nfdj with a dungeon", Printed(s, "/nfdj <name>"))
 end
 
 local bindings = Read("Bindings.xml")

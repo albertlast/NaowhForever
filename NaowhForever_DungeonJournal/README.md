@@ -69,6 +69,7 @@ NaowhForever_DungeonJournal/
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
     QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
+    Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
@@ -77,7 +78,7 @@ NaowhForever_DungeonJournal/
     DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, trash, the folded bosses
     BossPage.lua       a boss's own page: stacked (Boss Loot at Cursor) or compact (the dungeon map)
     FactionPage.lua    a faction's page and the PvP rank's, with the Marks of Honor
-    SearchPage.lua     a search over every boss, item and faction reward
+    SearchPage.lua     a search over every dungeon, boss, item, quest reward and faction reward
     FinderPage.lua     the Loot Finder: its picks, then the loot that fits, each with its boss and dungeon
     CraftingPage.lua   the Crafting page: its picks, then the recipes that fit, each with its slot, skill and source
     SetsPage.lua       the Item Sets page: its picks, then the sets that fit, each opening to its pieces and bonuses
@@ -1094,6 +1095,13 @@ in the pull request it opens.
   redraws nothing.
 - A recipe you know is read from its tooltip's "Already known" line, once per draw: learning
   it uses the item up, and the bags' update redraws.
+- A search lists a whole dungeon, every boss and its loot, when its name has the words typed or they are
+  one of its short names (`Data/Aliases.lua`). A short name has to be typed whole, so "bf" is not Blackfathom
+  Deeps; "sm" is all four Scarlet Monastery wings, "dm" the Deadmines and every Dire Maul wing. A dungeon quest's
+  reward is found by the item's name, under the quest's dungeon with "Quest:" and its name, if the quest is
+  for you; its rewards are `Quests.Rewards`, as the quest's panel shows them.
+- `/nfdj <name>` opens the first dungeon whose short name it is, else the first whose name has it, in the
+  data's order; with none, it opens the window searching for it.
 - An item name not loaded yet does not match a search: the view waits for it and draws again;
   an item the server would not send is remembered and not asked for again.
 - The drop chance bar grows with the square root of the chance, so 2% and 15% still look apart,
