@@ -27,7 +27,7 @@ local function Load(withFrames)
     local s = { built = {}, movers = {}, placed = 0, settings = settings }
     local S = { Get = function(k) return settings[k] end }
     function S.Set(k, v) settings[k] = v end
-    local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, PvPSettings = S, PvP = {}, Apply = function() end,
+    local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, PvPSettings = S, PvP = { Needs = function() return function() end end }, Apply = function() end,
         ShowUnlockMode = function() end, HideUnlockMode = function() end,
         PlaceTopCentreWidgets = function() s.placed = s.placed + 1 end,
         UI = { AttachMover = function(holder, label, save, page, feature)
@@ -37,7 +37,7 @@ local function Load(withFrames)
             s.movers[label] = m
             return m
         end },
-        Shared = { Settings = { Page = function() return { Card = function(_, card) s.card = card end } end } } }
+        Shared = { Settings = { Page = function() return { Card = function(_, card) s.card = s.card or card end } end } } }
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
     s.scores = Frame("UIWidgetTopCenterContainerFrame")
     s.scores:SetPoint("TOP", UIParent, "TOP", 0, -15)

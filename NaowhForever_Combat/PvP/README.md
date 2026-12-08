@@ -5,7 +5,9 @@ Shield, Evasion, Ice Block, Blessing of Protection, Sprint), the crowd control o
 debuffs you pick, as rows of large icons; a second panel does the same for your focus, with
 their name and class above it, so a Sap or Polymorph on one enemy keeps counting down while you
 fight another. **Battleground Displays** puts the game's battleground scores and start
-countdown in the HUD Editor. **Nearby Enemies** is a small list of the enemy players seen around
+countdown in the HUD Editor. **Battleground Timers** (`bgTimers`, off) is a small stack of bars: the
+spirit healer's next wave while you wait as a spirit, the flags coming back after a capture in Warsong
+Gulch, the time left to enter a battleground once it is ready, and the time until the gates open. **Nearby Enemies** is a small list of the enemy players seen around
 you in the open world: name in class colour, level, guild and how long ago, with a Kill on Sight
 list and its stronger alert (`nearbyEnemies`, off). Off by default (`enabled` in the `pvp` store,
 from `ns.FEATURES.pvp`).
@@ -28,6 +30,8 @@ NaowhForever_Combat/PvP/
                              the focus's name (P.Panel)
   Auras.lua                  PvP Auras shown, hidden and kept up to date: events, combat, Unlock Mode
   Displays.lua               the battleground scores and countdown, movable in the HUD Editor
+  Timers.lua                 Battleground Timers: the spirit healer, flags, enter and start bars, movable
+                             in the HUD Editor
   FlagButton.lua             PvP Flag, a button that flags or unflags you, movable in the HUD Editor
   Enemies.lua                Nearby Enemies' list: who is seen, from which events, kept how long, and
                              the Kill on Sight list (P.Enemies)
@@ -37,7 +41,7 @@ NaowhForever_Combat/PvP/
     EnemyList.lua            Nearby Enemies on screen: the list, its alerts and Kill on Sight menu,
                              movable in the HUD Editor
     AurasPage.lua            the PvP/Auras settings page, declared as cards
-    BattlegroundsPage.lua    the PvP/Battlegrounds settings page
+    BattlegroundsPage.lua    the PvP/Battlegrounds settings page: Battleground Displays and Timers
     FlagPage.lua             the PvP/Flag settings page
     EnemiesPage.lua          the PvP/Nearby Enemies settings page
   README.md                  this file
@@ -82,6 +86,29 @@ Each crowd control ability and each debuff in the spell data has its own switch:
 - The countdown's bars hang from the top of a screen-sized frame and its last seconds sit at
   its centre, so the whole frame moves with the first bar (`TIMER_TOP`, one bar under the top
   of the screen), and is sized again when the UI scale or the screen changes.
+
+- Battleground Timers are bars on `Parts.TimerLine`, which the client runs down by itself, and each
+  bar hides on a `C_Timer` at its end: nothing polls. Only `UPDATE_BATTLEFIELD_STATUS` and
+  `PLAYER_ENTERING_WORLD` are listened to outside a battleground (`IsInInstance` says `pvp`); the
+  spirit healer, start and widget events only inside one.
+- The spirit healer's bar starts on `AREA_SPIRIT_HEALER_IN_RANGE` from `GetAreaSpiritHealerTime`, the
+  same read as the game's own resurrection popup, and runs over `SPIRIT_WAVE` (30 seconds, one wave) so
+  it shows how far through the wave you are. Leaving range or coming back to life (`PLAYER_UNGHOST`)
+  ends it. `PLAYER_ALIVE` is not used: it also fires on releasing spirit, as the bar appears.
+- The start bar is the game's own `START_TIMER` of type `PvPBeginTimer`, the event the game's start
+  countdown runs on; `STOP_TIMER_OF_TYPE` and every loading screen end it.
+- The enter bar is the queue whose `GetBattlefieldStatus` is `confirm`, for the seconds
+  `GetBattlefieldPortExpiration` gives when it first pops, named by the battleground. Both are
+  undocumented on Forever (globals the client has, no generated docs), so their values are checked
+  with `P.Readable` before they are compared.
+- Forever's battlegrounds are Alterac Valley (map 30), Warsong Gulch (489, and a winter copy, 2996),
+  Arathi Basin (529) and the Darkspear Islands (2997). The flags bar is Warsong Gulch's only: its
+  score widgets, 1891 (Alliance captures) and 1892 (Horde captures), from Forever's UiWidget table.
+  The battleground's chat announcements are not read: their text is localized and can be secret.
+- A capture is a widget's "n/3" count going up from the one last read. Both counts are read on
+  entering, so the first capture of each side counts, and joining mid-match or a reload starts
+  nothing; the bar then runs `FLAG_RESPAWN` (23 seconds), how long both flags stay off
+  their bases after a capture, with the scoring side's banner as its icon.
 
 - PvP Flag is a secure button running `/pvp`: `C_PvP.TogglePVP` and `SetPVP` are restricted.
   The art is the game's War Mode ring and swords (their `-disabled` atlases while unflagged) over
@@ -134,6 +161,9 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   off, the rows and filters, the focus panel, the absorb, the preview and the spell grids.
 - `lua Tools/regression/test-pvp-displays.lua`: the battleground displays, off and on, dragged
   and reset.
+- `lua Tools/regression/test-pvp-timers.lua`: Battleground Timers off and on, the events it listens
+  to in and out of a battleground, each bar's start, length and end, a capture counted only when the
+  count goes up, the enter bar's queue, a bar switched off, and the settings card.
 - `lua Tools/regression/test-pvp-enemies.lua`: Nearby Enemies off and on, who is listed and how
   they are keyed, secret values left out, in range and seen ago, expiry, the cap, Kill on Sight
   and its alerts, instances, the HUD Editor and the ticker.
