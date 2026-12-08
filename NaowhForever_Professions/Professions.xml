@@ -31,6 +31,7 @@
     <Script file="BagRoom.lua"/>
     <Script file="ShoppingPlan.lua"/>
     <Script file="ReagentUses.lua"/>
+    <Script file="GuildCrafters.lua"/>
     <Script file="Consumables.lua"/>
     <Script file="CraftQueue.lua"/>
     <Script file="Gather.lua"/>
@@ -73,6 +74,7 @@
     <Script file="UI\LearnableWindow.lua"/>
     <Script file="UI\Alts.lua"/>
     <Script file="UI\Link.lua"/>
+    <Script file="UI\GuildCrafters.lua"/>
     <Script file="UI\Tsm.lua"/>
     <Script file="UI\CraftGather.lua"/>
     <Script file="UI\CraftQueue.lua"/>

@@ -36,6 +36,7 @@ local S = ns.UI.ModuleSettings("professions", {
     disenchantDealsTooltipAllCharacters = false, disenchantDealsTooltipAuctionOnly = false,
     disenchantDealsTooltipWorthOnly = false,
     tradeEnchants = F.tradeEnchants,
+    guildCrafters = F.guildCrafters,
     filterMaterials = false, filterSkillUp = false, filterProfit = false,
     filterNotSelling = false, filterBoE = false, filterBoP = false, filterFavorite = false,
     filterFromTrainer = false, filterFromVendor = false, filterFromDrop = false, filterFromQuest = false,

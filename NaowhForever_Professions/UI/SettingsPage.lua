@@ -16,6 +16,7 @@ local TIP_RANGE, ICON_RANGE, TEXT_RANGE = { 0, 50, 1 }, { 24, 80, 1 }, ns.Shared
 local ROI_RANGE = { 0, 100, 1 }
 local ORDER_RECIPES, ORDER_ORDERS, ORDER_CRAFT_TIMER, ORDER_BUYING, ORDER_GATHER = 10, 20, 30, 40, 50
 local ORDER_DISENCHANT, ORDER_TRADE_ENCHANTS, ORDER_DISENCHANT_DEALS = 60, 65, 70
+local ORDER_GUILD_CRAFTERS = 25
 local ORDER_NODE_ICONS, ORDER_NODE_TOAST = 55, 56
 local SAMPLE_ICON = "Interface\\Icons\\INV_Ingot_02"
 local SAMPLE_NAME, SAMPLE_DONE, SAMPLE_COUNT = ns.L("Smelt Copper"), 4, 10
@@ -381,6 +382,12 @@ page:Card({
               .. "crafts as you set beside it. The total cost shows beside the button; hover Buy for each "
               .. "reagent." },
     },
+})
+
+page:Card({
+    id = "guildCrafters", name = "Guild Crafters", order = ORDER_GUILD_CRAFTERS, switch = "guildCrafters",
+    help = "Shares your recipes with guildmates and shows who in your guild can make an item.",
+    search = "guild recipe crafter who can make tooltip share",
 })
 
 page:Card({
