@@ -3,7 +3,7 @@ local ns = _G.NaowhForever
 
 local Market = ns.Market
 local S = Market.Settings
-local Listings = Market.Listings
+local Listings, Groups, Sell = Market.Listings, Market.Groups, Market.Sell
 
 local SOLD = Enum.AuctionStatus.Sold
 local OWNED_SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Name, reverseSort = false },
@@ -39,6 +39,12 @@ local function MatchedLater(auction)
     return false
 end
 
+local function UnderFloor(auction, low)
+    local group = Groups.Of(auction.itemID)
+    local floor = group and Groups.Price(group, "floor", auction.itemID)
+    return floor ~= nil and Sell.Repost(low) < floor
+end
+
 local function Status(auction)
     if auction.sold then return "sold" end
     local low = lowest[auction.key]
@@ -47,9 +53,11 @@ local function Status(auction)
     if not (low and auction.price) then return "lowest" end
     if auction.ahead == 0 then
         if low ~= auction.price then return "lowest" end
-        return MatchedLater(auction) and "matched" or "last"
+        if not MatchedLater(auction) then return "last" end
+        return UnderFloor(auction, low) and "floor" or "matched"
     end
-    return auction.ahead > S.Get("aheadAllowed") and "undercut" or "ahead"
+    if auction.ahead <= S.Get("aheadAllowed") then return "ahead" end
+    return UnderFloor(auction, low) and "floor" or "undercut"
 end
 
 local function Ahead(auction)

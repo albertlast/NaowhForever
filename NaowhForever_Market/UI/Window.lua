@@ -39,6 +39,7 @@ local PAGES = {
     { key = "ledger", label = "Ledger", tip = "What you earned and spent, and your gold over time." },
     { key = "writs", label = "Writs", tip = "The zones with Craftsman's Writs, priced from your last scan, picked into a plan.",
       orders = true },
+    { key = "groups", label = "Groups", tip = "Your groups of items, each posted and cancelled by its own rules." },
 }
 local AUCTION_PAGES = {
     { key = "buy", label = "Buy", tip = "Search the auction house, or pick from your watch list, and buy it." },
@@ -46,7 +47,7 @@ local AUCTION_PAGES = {
     { key = "mine", label = "My Auctions", tip = "Your auctions, and the ones someone is selling for less." },
     { key = "shop", label = "Shopping List", tip = "What your Shopping List and your alts' still need.", shopping = true },
 }
-local FULL_AFTER = { "farm", "prices", "reagents", "ledger", "writs" }
+local FULL_AFTER = { "farm", "prices", "reagents", "ledger", "writs", "groups" }
 
 local window, body, tabs, fullTabs, ticker, freeStop
 local dockedTo, dockGap, dockPicked, dockClosed

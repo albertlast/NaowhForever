@@ -28,7 +28,11 @@ compares, and posts it with the Post button, or with Space (post), S (skip) and 
 price step) once Post With Keys is on. Under the form it lists the item's listings, cheapest first, with where
 your price lands among them: a click takes a listing's price, and a row's Buy or Cancel buys it or takes
 yours down. My Auctions checks each of your auctions against the listings,
-undercut ones first, filtered by name, and cancels them one press at a time, of its button or of a key you bind. Shopping List, with Professions loaded, lists
+undercut ones first, filtered by name, and cancels them one press at a time, of its button or of a key you bind. Groups,
+a tab with Farm's, keeps named groups of items, each with a floor, normal and ceiling price (in gold or a share of
+the market value or the two-week average), how many to keep in your bags, how many to post at most and what to do
+when the cheapest listing is under the floor; Post Group puts a group's items first in Sell's Up Next at those
+prices, and My Auctions offers a grouped auction for cancel only when its repost would stay at or over the floor. Shopping List, with Professions loaded, lists
 what your Shopping List and your alts' still need; a row clicked there shows its listings with Buy, and what you
 buy there or in Blizzard's window counts on that character's list. Farm, Price Graph, Reagents and Ledger tabs, after Blizzard's Auctions tab and drawn like it,
 dock The Market's own window in the panel's place; the same tab again or the window's X brings the panel
@@ -69,6 +73,7 @@ NaowhForever_Market/
   Listings.lua       one item's live listings, cheapest first (Market.Listings)
   Post.lua           posting from a click or key press, and the game's answer (Market.Post)
   Purchase.lua       buying a listing from a click: an item at its buyout, a commodity at the game's quote (Market.Purchase)
+  Groups.lua         your groups of items and each one's posting rules, for the account (Market.Groups)
   Sell.lua           the sell queue, each item's price from its listings, what you posted (Market.Sell)
   Sales.lua          what you sold, from your sold auctions, per realm and faction (Market.Sales)
   Ledger.lua         what each character earns and spends, and its gold over time, from every change in its gold, and how much of each item it posts (Market.Ledger)
@@ -115,6 +120,7 @@ NaowhForever_Market/
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, the sales, purchases, other gold and failed auctions as lists, and Items: each auction house item's prices, profit and sell rate
     Sniper.lua       the Buy page's Sniper view: Start and Stop, the listings found with their share or vendor profit, and Buy for the picked one (Market.SniperView)
+    Groups.lua       the Groups page: your groups, the picked one's rules and items, items to add from your bags, your scans or a link, and Post Group
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
@@ -410,6 +416,35 @@ NaowhForever_Market/
   A check's answer is kept under the item it was asked for, since the auctions are read again (and
   their tables reused) whenever the game sends them. Cancelled items come
   back by mail, so a cancelled auction cannot be posted again from here.
+- Groups are the account's, in two tables of `ns.AccountSettings()`, so mailing and banking by group can
+  read the same ones later. `marketGroups` is keyed by group name, each a rule:
+  `{ floor, floorFrom, normal, normalFrom, ceiling, ceilingFrom, keep, most, under }`. A price's `From` is
+  `"gold"` (the price is copper) or `"market"` or `"average"` (the price is a percent of QoL's market value,
+  `ns.AuctionPrice`, or of `History.Average` over `HISTORY_DAYS`); 0, or a source with no price yet, is no
+  price. `keep` and `most` are counts, 0 for none; `under` is `"skip"`, `"floor"` or `"normal"`.
+  `marketGroupItems` maps item ID to group name, so an item is in one group at most and a rename moves
+  every item with it. Names are the keys.
+- Other files use `Market.Groups`: `List()` (a new array of names, sorted as the page lists them), `Of(itemID)`
+  (its group name or nil), `Items(name)` (a new array of item IDs, empty for none; a table passed second is
+  wiped and filled instead), `Get(name)` (the rule table), and `OnChange(fn)`, The Market's own listener list
+  as `Plan.OnChange` and `Shopper.OnChange` have it, called when a group is made, renamed or deleted or an
+  item is added or removed. Rule edits do not call it: they change no membership.
+- A grouped item on Sell is priced as any other (one step under the cheapest that is not yours, or matching
+  it), then held to its rules: under the floor it posts at the floor, at the normal price or not at all, as
+  `under` says; over the ceiling at the normal price, or the ceiling with none; with nobody selling, at the
+  normal price. The floor rounds up to the next price that can post, so it is never undercut. Keep in Bags and
+  Post at Most cap its quantity, Post at Most counting what this visit already posted (`Sell.Posted`); an item
+  with nothing left to post is held. The rules apply whenever a grouped item is posted, not only from Post Group.
+- Post Group checks a group's items one at a time as Up Next reaches them, through Sell's own listings search,
+  rather than searching them all first: Sell already searches one item at a time and Blizzard throttles
+  searches. An item its floor says not to post is held the moment its listings come back and Up Next moves
+  on; held items list under Held by Group Rules, and one picked from there stays, with Post off, until a price
+  is typed by hand. The group and what it held last until you leave the auction house (`Sell.Reset`).
+- My Auctions shows a grouped auction that is undercut or Matched as Below floor, and leaves it out of Cancel
+  Undercut, when the price Sell would repost it at (`Sell.Repost`, the cheapest that is not yours less your
+  Undercut) is under the group's floor: cancelling it would only post it lower than you allow.
+- The Groups page adds an item by link through a post-hook on `ChatFrameUtil.InsertLink`, as Professions'
+  shopping window does, installed the first time the page shows: a shift-click while its box has focus fills it.
 - An owned auction's item key info (`GetItemKeyInfo`) can be missing until
   `ITEM_KEY_ITEM_INFO_RECEIVED`; until then it shows as Checking and is checked when it arrives.
 - Price history keeps each item's median price per day from QoL's medians (`ns.AuctionMedianList`), for

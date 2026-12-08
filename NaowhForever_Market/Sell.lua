@@ -6,7 +6,7 @@ local GetItemInfo = C_Item.GetItemInfo
 local Market = ns.Market
 local S = Market.Settings
 local C = Market.C
-local Bags, Listings = Market.Bags, Market.Listings
+local Bags, Listings, Groups = Market.Bags, Market.Listings, Market.Groups
 
 local VENDOR_PRICE = 11
 local GOLD = 10000
@@ -29,9 +29,9 @@ local QUANTITY_TYPES = {
 local QUANTITY_OTHER = { quantity = "sellQuantityOther", number = "sellNumberOther" }
 
 local queue, posted, postedOrder = {}, {}, {}
-local priceSet, quantitySet, bidSet = {}, {}, {}
+local priceSet, quantitySet, bidSet, held = {}, {}, {}, {}
 local postedTotal = 0
-local focusKey
+local focusKey, posting
 
 local Sell = { queue = queue, postedOrder = postedOrder }
 Market.Sell = Sell
@@ -41,14 +41,16 @@ local function ScanPrice(itemID)
 end
 
 local function Rank(entry)
-    if entry.hidden then return 5 end
+    if entry.hidden then return 6 end
+    if entry.held then return 5 end
     if entry.vendorBetter then return 4 end
+    if entry.group and entry.group == posting then return 0 end
     if entry.favourite then return 1 end
     return entry.scan and 2 or 3
 end
 
 local function Posts(entry)
-    return not entry.vendorBetter and not entry.hidden
+    return not entry.vendorBetter and not entry.hidden and not entry.held
 end
 
 local function Marked(store, itemID)
@@ -84,6 +86,33 @@ end
 local function Floor(entry, price)
     local step = Step(entry)
     return math.max(step, math.floor(price / step) * step)
+end
+
+local function Ceil(entry, price)
+    local step = Step(entry)
+    return math.ceil(price / step) * step
+end
+
+local function Limit(entry)
+    if not entry.group then return end
+    local done = posted[entry.key]
+    return Groups.Limit(entry.group, entry.count, done and done.quantity or 0)
+end
+
+local function Ruled(entry, price)
+    local group, itemID = entry.group, entry.itemID
+    if not group then return end
+    local floor, normal = Groups.Price(group, "floor", itemID), Groups.Price(group, "normal", itemID)
+    if floor and price < floor then
+        local under = Groups.Get(group).under
+        if under == "floor" then return Ceil(entry, floor), "floor" end
+        if under == "normal" and normal then return Floor(entry, normal), "belowNormal" end
+        return Ceil(entry, floor), "held"
+    end
+    local ceiling = Groups.Price(group, "ceiling", itemID)
+    if not (ceiling and price > ceiling) then return end
+    if normal then return Floor(entry, normal), "overCeiling" end
+    return Floor(entry, ceiling), "ceiling"
 end
 
 local function Undercut(entry, price)
@@ -177,6 +206,8 @@ function Sell.Read()
         entry.vendorBetter = entry.scan ~= nil and entry.vendor > 0 and entry.vendor >= Market.AfterCut(entry.scan)
         entry.worth = entry.vendorBetter and entry.vendor * entry.count or Value(entry)
         entry.hidden, entry.favourite = Marked(HIDDEN, entry.itemID), Marked(FAVOURITES, entry.itemID)
+        entry.group = Groups.Of(entry.itemID)
+        entry.held = held[entry.key] or Limit(entry) == 0
         queue[#queue + 1] = entry
     end
     table.sort(queue, Before)
@@ -242,10 +273,14 @@ function Sell.Suggest(entry)
     if other and not (own and own <= other) then
         local undercut = Undercut(entry, other)
         local price = Floor(entry, other - undercut)
+        local ruled, why = Ruled(entry, price)
+        if ruled then return ruled, why, other, passed end
         if price < other and undercut == 0 then return price, "silver", other, passed end
         return price, price < other and "under" or "match", other, passed
     end
     if own then return own, "yours", own end
+    local normal = entry.group and Groups.Price(entry.group, "normal", entry.itemID)
+    if normal then return Floor(entry, normal), "normal", normal end
     if entry.scan then return Floor(entry, entry.scan), "scan", entry.scan end
     return Default(entry), "vendor", entry.vendor
 end
@@ -319,6 +354,8 @@ function Sell.QuantityTyped(entry)
 end
 
 function Sell.Quantity(entry)
+    local limit = Limit(entry)
+    if limit then return math.min(quantitySet[entry.key] or limit, limit) end
     local quantity = quantitySet[entry.key] or Sell.DefaultQuantity(entry)
     if quantity == 0 then quantity = entry.count end
     return math.min(quantity, entry.count)
@@ -390,11 +427,38 @@ function Sell.Left()
     return count
 end
 
+function Sell.Repost(price)
+    return Floor(nil, price - Undercut(nil, price))
+end
+
+function Sell.PostGroup(name)
+    posting, focusKey = name, nil
+    wipe(held)
+end
+
+function Sell.Posting()
+    return posting
+end
+
+function Sell.Held(entry)
+    if not entry.held then return end
+    return held[entry.key] and "floor" or "keep"
+end
+
+function Sell.Hold(key)
+    held[key] = true
+    local entry = Bags.Get(key)
+    if entry then entry.held = true end
+    Sell.Next()
+    if focusKey == key then Sell.Pick(nil) end
+end
+
 function Sell.Reset()
     wipe(posted)
     wipe(postedOrder)
     wipe(priceSet)
     wipe(quantitySet)
     wipe(bidSet)
-    postedTotal, focusKey = 0, nil
+    wipe(held)
+    postedTotal, focusKey, posting = 0, nil, nil
 end

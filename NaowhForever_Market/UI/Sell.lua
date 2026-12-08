@@ -97,6 +97,16 @@ local REASONS = {
     noanswer = ns.L("No answer from the auction house, so this is your last scan's price. Check it before you post."),
     failed = ns.L("The auction house did not take that post."),
     vendorBetter = ns.L("A vendor pays %s each, more than this makes after the auction house cut."),
+    held = ns.L("The cheapest listing, %s, is under this group's floor, %s, so it is not posted."),
+    floor = ns.L("The cheapest listing, %s, is under this group's floor, so this is the floor."),
+    belowNormal = ns.L("The cheapest listing, %s, is under this group's floor, so this is its normal price."),
+    overCeiling = ns.L("The cheapest listing, %s, is over this group's ceiling, so this is its normal price."),
+    ceiling = ns.L("The cheapest listing, %s, is over this group's ceiling, so this is the ceiling."),
+    normal = ns.L("Nobody is selling this right now. Priced at this group's normal price, %s."),
+    heldfloor = ns.L("Under its group's floor"),
+    heldkeep = ns.L("Its group keeps these in your bags"),
+    heldSection = ns.L("Held by Group Rules"),
+    groupUpNext = ns.L("Up Next: %s"),
 }
 local EVENTS = { "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "PLAYER_MONEY", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY",
     "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT", "AUCTION_CANCELED" }
@@ -145,6 +155,7 @@ local function CanPost(entry)
     if not entry or not Post.Ready() then return false end
     local _, why = Sell.Price(entry)
     local state = Listings.state
+    if why == "held" then return false end
     if why ~= "hand" and state ~= "listed" and state ~= "noanswer" then return false end
     local deposit = Post.Deposit(entry, Sell.Quantity(entry), Sell.Duration())
     return Sell.Quantity(entry) > 0 and (deposit or 0) <= GetMoney() and Sell.BidFits(entry)
@@ -163,6 +174,7 @@ local function Reason(entry, price, why, ref, passed)
     if why == "silver" then return REASONS.silver:format(Coins(ref - price), Coins(ref)) end
     if why == "match" and past then return REASONS.matchPast:format(Coins(ref), past) end
     if why == "vendor" then return REASONS.vendor end
+    if why == "held" then return REASONS.held:format(Coins(ref), Coins(price)) end
     return REASONS[why]:format(Coins(ref))
 end
 
@@ -244,6 +256,10 @@ local function DrawFocus()
         return
     end
     local price, why, ref, passed = Sell.Price(entry)
+    if why == "held" and not entry.held and Listings.state == "listed" then
+        Sell.Hold(entry.key)
+        return DrawFocus()
+    end
     head.icon.texture:SetTexture(entry.icon)
     head.link = entry.link
     local color = Items.QualityColor(entry.itemID) or T.fg
@@ -276,18 +292,20 @@ local function Lines()
     for _, entry in ipairs(Sell.queue) do
         if entry.hidden then
             hidden = hidden + 1
-        elseif not entry.vendorBetter then
+        elseif not entry.vendorBetter and not entry.held then
             n = Line(n + 1, "item", entry)
         end
     end
-    local vendorHead = false
-    for _, entry in ipairs(Sell.queue) do
-        if entry.vendorBetter and not entry.hidden then
-            if not vendorHead then
-                n = Line(n + 1, "section", nil, TEXT_VENDOR_SECTION)
-                vendorHead = true
+    for pass = 1, 2 do
+        local held, titled = pass == 2, false
+        for _, entry in ipairs(Sell.queue) do
+            if not entry.hidden and (held and entry.held or not held and entry.vendorBetter and not entry.held) then
+                if not titled then
+                    n = Line(n + 1, "section", nil, held and REASONS.heldSection or TEXT_VENDOR_SECTION)
+                    titled = true
+                end
+                n = Line(n + 1, "item", entry)
             end
-            n = Line(n + 1, "item", entry)
         end
     end
     if #Sell.postedOrder > 0 then n = Line(n + 1, "section", nil, TEXT_POSTED_SECTION) end
@@ -395,6 +413,7 @@ local function NewQueueRow()
 end
 
 local function ItemSub(entry)
+    if entry.held then return REASONS["held" .. Sell.Held(entry)] end
     if entry.vendorBetter then return TEXT_VENDOR_EACH:format(Coins(entry.vendor)) end
     local each, focus = entry.scan, Sell.Focus()
     if focus and focus.key == entry.key then each = (Sell.Price(entry)) end
@@ -462,6 +481,8 @@ local function DrawQueue()
     end
     for i = n + 1, #queueRows do queueRows[i]:Hide() end
     list:SetHeight(math.max(1, y))
+    local group = Sell.Posting()
+    queuePane.title:SetText(group and REASONS.groupUpNext:format(group) or TEXT_UP_NEXT)
     local left = Sell.Left()
     local postedTotal, total = Sell.Totals()
     queuePane.sub:SetText(left > 0 and TEXT_LEFT:format(left, Parts.Coins(total - postedTotal))

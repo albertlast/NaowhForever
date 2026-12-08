@@ -24,7 +24,7 @@ local PAGES = {
     { key = "mine", label = "My Auctions", tip = "Your auctions, and the ones someone is selling for less." },
     { key = "shop", label = "Shopping List", tip = "What your Shopping List and your alts' still need.", shopping = true },
 }
-local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger", "writs" }
+local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger", "writs", "groups" }
 
 local BLIZZARD_PAGES = { Buy = "buy", ItemBuy = "buy", CommoditiesBuy = "buy", WoWTokenBuy = "buy",
     ItemSell = "sell", CommoditiesSell = "sell", WoWTokenSell = "sell", Auctions = "mine" }
@@ -280,14 +280,15 @@ function Dock.AtAuction()
     return Dock.Shown() or docked ~= nil or Market.Window.Covering()
 end
 
+function Dock.ShowSell()
+    if Market.Window.Covering() then return Market.Window.Open("sell") end
+    if docked then Market.Window.Hide() end
+    ShowPage("sell")
+end
+
 function Dock.Pick(location)
     if not Dock.AtAuction() then return end
-    if Market.Window.Covering() then
-        Market.Window.Open("sell")
-    else
-        if docked then Market.Window.Hide() end
-        ShowPage("sell")
-    end
+    Dock.ShowSell()
     Market.Pages.sell.PickLocation(location)
 end
 

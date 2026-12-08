@@ -130,13 +130,14 @@ setfenv(fn, env)
 fn()
 local Window, Pages = ns.Market.Window, ns.Market.Pages
 Pages.farm, Pages.reagents, Pages.prices, Pages.ledger, Pages.writs = Page(), Page(), Page(), Page(), Page()
+Pages.groups = Page()
 Pages.buy, Pages.sell, Pages.mine, Pages.shop = Page(), Page(), Page(), Page()
 ns.UI = { CloseOnEscape = function(self) escapes = escapes + 1; self:Hide() end }
 ns.Professions = { Shopping = {} }
 ns.AuctionScan = function() scans = scans + 1 end
 
-check("its pages are offered to the auction house's tabs", #Window.PAGES == 5 and Window.PAGES[1].key == "farm"
-    and Window.PAGES[4].key == "ledger" and Window.PAGES[5].key == "writs")
+check("its pages are offered to the auction house's tabs", #Window.PAGES == 6 and Window.PAGES[1].key == "farm"
+    and Window.PAGES[4].key == "ledger" and Window.PAGES[5].key == "writs" and Window.PAGES[6].key == "groups")
 check("Writs only with Crates & Writs on", not Window.Listed(Window.PAGES[5]) and Window.Listed(Window.PAGES[1]))
 ordersOn = true
 check("and then it is", Window.Listed(Window.PAGES[5]))
@@ -248,10 +249,11 @@ check("Full Window shows it over Blizzard's window, from its top left corner", w
 check("a strata above Blizzard's", window.strata == "HIGH")
 check("as big as its own size, or Blizzard's window and its tabs in its scale",
     window.w == 1144 and window.h == 538 / 0.8 + 40)
-check("with every page as a tab: Buy, Sell, My Auctions, Shopping List, Farm, Price Graph, Reagents, Ledger and Writs",
-    fullBar and fullBar.shown and not tabBars[1].shown and #fullBar.pages == 9 and fullBar.pages[1].key == "buy"
+check("with every page as a tab: Buy, Sell, My Auctions, Shopping List, Farm, Price Graph, Reagents, Ledger, Writs and Groups",
+    fullBar and fullBar.shown and not tabBars[1].shown and #fullBar.pages == 10 and fullBar.pages[1].key == "buy"
     and fullBar.pages[4].key == "shop" and fullBar.pages[5].key == "farm" and fullBar.pages[6].key == "prices"
-    and fullBar.pages[7].key == "reagents" and fullBar.pages[8].key == "ledger" and fullBar.pages[9].key == "writs")
+    and fullBar.pages[7].key == "reagents" and fullBar.pages[8].key == "ledger" and fullBar.pages[9].key == "writs"
+    and fullBar.pages[10].key == "groups")
 check("on Buy", Pages.buy.shown and fullBar.painted == "buy")
 check("with Scan Prices and Blizzard's window in its title bar", bars["Scan Prices"].shown
     and bars["Blizzard's Auction House"].shown)

@@ -7,6 +7,7 @@
     <Script file="Listings.lua"/>
     <Script file="Post.lua"/>
     <Script file="Purchase.lua"/>
+    <Script file="Groups.lua"/>
     <Script file="Sell.lua"/>
     <Script file="Sales.lua"/>
     <Script file="Ledger.lua"/>
@@ -50,6 +51,7 @@
     <Script file="UI\Reagents.lua"/>
     <Script file="UI\Prices.lua"/>
     <Script file="UI\Ledger.lua"/>
+    <Script file="UI\Groups.lua"/>
     <Script file="UI\Searches.lua"/>
     <Script file="UI\Sniper.lua"/>
     <Script file="UI\Buy.lua"/>
