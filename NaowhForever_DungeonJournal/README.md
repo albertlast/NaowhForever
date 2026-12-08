@@ -174,7 +174,7 @@ calls are on `ns`.
 | A quest giver, hand-in or quest object inside a dungeon | `quests` in `Data/Maps.lua` (see Data formats), then place it like a boss |
 | Where a boss or quest pin stands on its dungeon's map | `/nf mappins` in game, drag the pins (one on another floor waits along the top, a right-click takes one off its floor), Copy, and paste the line into `Data/Maps.lua`. `/nf mapcheck` says which map art and floors the client has |
 | A dungeon's map | `Data/Maps.lua`: its art folder (`Interface\WorldMap\<art>`) and floor count, as `/nf mapcheck` finds them, the order you walk its floors in, and the addon's own picture of a floor the art lacks (`Media/Maps`, a TGA or PNG turned into BLP by `Tools/media/compress_maps.py`); with none, Map says "Coming soon" |
-| A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`) |
+| A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`, Show or Hide Run Panel in `UI/RunPanel.lua`) |
 | An icon's drawing | its function in `Tools/media/make_media.py`, then run it (writes `Core/Media/*.tga`) |
 | What counts as usable, BiS, an upgrade, a new look | `Loot.lua` |
 | Favourites: where each is found, the line in a dungeon | `Favourites.lua`; its mark is `FAVOURITE` in `View/Style.lua`, drawn by `star_outline` in `Tools/media/make_media.py`; its list is `UI/FavouritesPanel.lua` |
@@ -1079,7 +1079,13 @@ in the pull request it opens.
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
 - The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
   character's whole life. Gold is the coin looted only: a run keeps no vendor price for its loot.
-- Closing the panel keeps it closed for that run; the run's summary or `/nf run` opens it again.
+- Closing the panel keeps it closed for that run; the run's summary, `/nf run` or its key binding opens it again.
+- End This Run (the full panel only, after a confirm) closes the run as leaving it for good would: its time
+  stops at its last kill, and one with nothing in it is dropped. A new run starts at once from that moment
+  (`Kills.NewRun`), waiting for its own first pull, so the bosses killed before it show alive again.
+  A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
+  inside one.
+- Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
   it (`LATE`, 120 seconds). Anything no boss there drops is kept only at Uncommon or better.

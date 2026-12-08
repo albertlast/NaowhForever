@@ -87,6 +87,7 @@ local S = ns.UI.ModuleSettings("journal", {
     runPanel = F.runPanel,
     undermineReals = F.undermineReals,
     runCompact = false,
+    runLocked = false,
     runAlpha = 1,
     runScale = 1,
     mapSize = 1,

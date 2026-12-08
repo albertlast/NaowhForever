@@ -6233,4 +6233,58 @@ do
     _G.RequestRaidInfo, _G.GetNumSavedInstances = nil, nil
 end
 
+-- The Run Panel: its key binding shows and hides it, Lock Window keeps it from being dragged, and
+-- End This Run asks first, then ends the run.
+do
+    local ns, state, S = fixture({ enabled = true })
+    local J = ns.Journal
+    ns.Apply()
+    local portraits = rawget(_G, "SetPortraitTextureFromCreatureDisplayID")
+    _G.SetPortraitTextureFromCreatureDisplayID = function() end
+    state.env.C_Timer.NewTicker = function() return { Cancel = function() end } end
+    -- The trash bar's gradient needs the game's status bar; the stub frame has none.
+    local Parts = ns.Shared.Parts
+    local progressLine = Parts.ProgressLine
+    Parts.ProgressLine = function(parent) return state.env.CreateFrame("Frame", nil, parent) end
+    local run = { dungeon = "Deadmines", start = 1000, kills = {}, loot = {}, copper = 0, worth = 0, xp = 0, deaths = 0,
+        trash = 0, out = 0, needWon = 0, needLost = 0, rolled = {} }
+    local Runs = J.Runs
+    local on, open, inside, ended = Runs.On, Runs.Open, Runs.Inside, Runs.End
+    local endedRuns = 0
+    Runs.On, Runs.Open, Runs.Inside = function() return true end, function() return run end, function() return true end
+    Runs.End = function() endedRuns = endedRuns + 1 end
+    local asked
+    ns.Confirm = function(text, onYes) asked = { text = text, yes = onYes } end
+
+    state.env.NaowhForever_ToggleRunPanel()
+    check("its key binding shows the Run Panel", J.RunPanel.IsShown())
+    local finish
+    for _, button in ipairs(state.buttons) do
+        if button.label == "End This Run" then finish = button end
+    end
+    check("the full panel has End This Run", finish ~= nil and finish:IsShown())
+    finish.onClick(finish)
+    check("which asks first", asked ~= nil and asked.text:find("End this run?", 1, true) and endedRuns == 0)
+    asked.yes()
+    check("and ends the run on yes", endedRuns == 1)
+
+    local panel = finish:GetParent():GetParent()
+    while panel and not rawget(panel, "opts") do panel = panel:GetParent() end
+    check("the panel is a tracker panel", panel ~= nil)
+    check("it can be dragged while Lock Window is off", not panel.opts.locked())
+    S.Set("runLocked", true)
+    check("and not while it is on", panel.opts.locked())
+    S.Set("runLocked", false)
+
+    S.Set("runCompact", true)
+    check("the compact panel leaves End This Run out", not finish:IsShown())
+    S.Set("runCompact", false)
+    state.env.NaowhForever_ToggleRunPanel()
+    check("the key binding again hides it", not J.RunPanel.IsShown())
+
+    Runs.On, Runs.Open, Runs.Inside, Runs.End = on, open, inside, ended
+    Parts.ProgressLine = progressLine
+    _G.SetPortraitTextureFromCreatureDisplayID = portraits
+end
+
 print(("test-dungeon-journal: %d checks passed"):format(checks))

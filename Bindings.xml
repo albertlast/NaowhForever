@@ -16,6 +16,7 @@
     <Binding name="NAOWHFOREVER_GROUPINSPECT" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_ToggleGroupInspect()</Binding>
     <Binding name="NAOWHFOREVER_COMPLETO" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_ToggleCompleto()</Binding>
     <Binding name="NAOWHFOREVER_BOSSLOOT" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_BossLoot()</Binding>
+    <Binding name="NAOWHFOREVER_RUNPANEL" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_ToggleRunPanel()</Binding>
     <Binding name="NAOWHFOREVER_HUD" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_ToggleHudEditor()</Binding>
     <Binding name="NAOWHFOREVER_INSTANCE" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_ToggleModule("instance")</Binding>
     <Binding name="NAOWHFOREVER_DISCOVERY" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_ToggleModule("discovery")</Binding>

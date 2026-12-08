@@ -544,6 +544,44 @@ Case("deleting a run removes it", function()
     assert(#w.Runs.List() == 0 and w.Runs.Open() == nil, "gone")
 end)
 
+Case("End This Run stops the run at its last kill; the next pull starts a new one", function()
+    local w = Fixture()
+    local runs = 0
+    w.Runs.OnChange(function(kind) if kind == "run" then runs = runs + 1 end end)
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 300
+    runs = 0
+    w.Runs.End()
+    local second = w.Runs.Open()
+    assert(first.ended == first.last and w.Runs.Elapsed(first) == 120 and not first.done, "the first stops at its last kill")
+    assert(second ~= first and second.start == w.now and second.waiting and w.Runs.Elapsed(second) == 0,
+        "a new run waits for its pull")
+    assert(runs == 1 and #w.Runs.List() == 2, "the panel hears of it, and the first is kept")
+    w.now = w.now + 30
+    w.Kill(3, 45)
+    assert(w.Runs.Split(second, w.boss(3)) == 45 and not second.partial, "its clock starts at the next pull")
+    assert(w.Runs.Split(second, w.boss(1)) == nil, "the bosses before it are not in it")
+    w.Runs.End()
+    w.Runs.End()
+    assert(#w.Runs.List() == 3, "ending a run with nothing in it does not keep it")
+end)
+
+Case("End This Run confirmed after leaving the dungeon does nothing", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    local run = w.Runs.Open()
+    w.Leave()
+    w.now = w.now + 30
+    local before = w.account.journalRun.left
+    w.Runs.End()
+    assert(w.Runs.Open() == run and not run.ended and #w.Runs.List() == 1, "the run is left as it was")
+    assert(w.account.journalRun.left == before and before ~= nil, "and the kill log still says you are outside")
+end)
+
 Case("nothing is kept or listened to while the Run Panel is off", function()
     local w = Fixture({ on = false })
     w.Enter()

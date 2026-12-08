@@ -317,10 +317,13 @@ local function DeclareJournal()
         summary = OpacitySummary("runAlpha"),
         rows = {
             { key = "runCompact", label = "Compact", toggle = true, help = "Shows the run on one line." },
+            { key = "runLocked", label = "Lock Window", toggle = true, help = "The Run Panel cannot be dragged." },
             { key = "runAlpha", label = "Opacity", slider = OPACITY_RANGE, unit = "%", scale = TO_FRACTION,
               help = "How solid the Run Panel is." },
             { key = "runScale", label = "Window Scale", slider = SCALE_RANGE, unit = "%",
               scale = TO_FRACTION, help = "How big the Run Panel is." },
+            { label = "Show or Hide Run Panel", binding = "NAOWHFOREVER_RUNPANEL",
+              help = "Press it to show or hide the Run Panel in a dungeon." },
         },
     })
     page:Card({

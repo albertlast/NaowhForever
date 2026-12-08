@@ -81,6 +81,8 @@ local TEXT_NOTHING_GOT = ns.L("No loot this run.")
 local TEXT_OUTSIDE = ns.L("outside %s")
 local TEXT_OPEN = ns.L("Open in Journal")
 local TEXT_HIDE = ns.L("Hide")
+local TEXT_END = ns.L("End This Run")
+local TEXT_END_CONFIRM = ns.L("End this run? Its time stops at its last kill, and your next pull starts a new run.")
 local TEXT_NEED_WON = ns.L("Need won")
 local TEXT_AND = ns.L("%s, %s")
 local TEXT_CLICK_BOSS = ns.L("Click to open it in the Journal.")
@@ -127,6 +129,10 @@ end
 
 local function Opacity()
     return S.Get("runAlpha") or 1
+end
+
+local function Locked()
+    return S.Get("runLocked")
 end
 
 local function Paint(fs, color)
@@ -576,7 +582,11 @@ local function DrawFull(run)
     LiveStats(run)
     y = Trash(run, y)
     y = BossRows(run, y)
-    return Footer(run, y)
+    y = Footer(run, y) + BLOCK_GAP
+    panel.finish:SetPoint("TOPLEFT", 0, -y)
+    panel.finish:SetPoint("RIGHT")
+    panel.finish:Show()
+    return y + ACTION_H
 end
 
 local function Face(i)
@@ -794,6 +804,10 @@ local function OpenRun()
     if shown then J.OpenRun(shown) end
 end
 
+local function EndClicked()
+    ns.Confirm(TEXT_END_CONFIRM, Runs.End)
+end
+
 local function ToggleCompact()
     S.Set("runCompact", not S.Get("runCompact"))
 end
@@ -824,6 +838,7 @@ local function Regions()
     panel.open = Keep(ns.Button(body, TEXT_OPEN, 1, ACTION_H, OpenRun))
     ns.AccentBorder(panel.open)
     panel.hide = Keep(ns.Button(body, TEXT_HIDE, 1, ACTION_H, Closed))
+    panel.finish = Keep(ns.Button(body, TEXT_END, 1, ACTION_H, EndClicked))
     panel.cells, panel.pips = {}, {}
 end
 
@@ -833,7 +848,7 @@ local function Build()
         onTitle = OpenRun, titleTip = TEXT_TITLE_TIP, titleHint = TEXT_TITLE_HINT,
         newBody = NewBody,
         settings = { page = SETTINGS_PAGE, card = SETTINGS_CARD, tip = TEXT_SETTINGS_TIP, hint = TEXT_SETTINGS_HINT },
-        opacity = Opacity, onClose = Closed,
+        opacity = Opacity, onClose = Closed, locked = Locked,
         load = LoadPosition, save = SavePosition, place = PLACE,
     })
     panel.compact = Parts.IconButton(panel, ToggleCompact, ns.Shared.Style.ARROW, 0, TEXT_COMPACT)
@@ -895,6 +910,10 @@ function ns.ToggleRunPanel()
     if panel and panel:IsShown() then return Closed() end
     closedFor = nil
     Show(run)
+end
+
+function NaowhForever_ToggleRunPanel()
+    ns.ToggleRunPanel()
 end
 
 local function FavouritesChanged()

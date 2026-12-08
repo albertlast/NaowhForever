@@ -491,6 +491,15 @@ function Runs.Dungeon(run)
     return J.Get(run.dungeon)
 end
 
+function Runs.End()
+    if not Runs.Inside() then return end
+    local now = time()
+    pulled = nil
+    Kills.NewRun(now)
+    Begin(J.Get(open.dungeon), now, nil, true)
+    Changed("run")
+end
+
 function Runs.Delete(run)
     local mine = Mine(false)
     for i = mine and #mine or 0, 1, -1 do

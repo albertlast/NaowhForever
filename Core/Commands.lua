@@ -107,6 +107,7 @@ end
 BINDING_HEADER_NAOWHFOREVER = "Naowh Forever"
 BINDING_NAME_NAOWHFOREVER_JOURNAL = ns.L("Open Dungeon Journal")
 BINDING_NAME_NAOWHFOREVER_BOSSLOOT = ns.L("Boss Loot at Cursor")
+BINDING_NAME_NAOWHFOREVER_RUNPANEL = ns.L("Show or Hide Run Panel")
 BINDING_NAME_NAOWHFOREVER_BIS = ns.L("Open BiS List")
 BINDING_NAME_NAOWHFOREVER_GROUPINSPECT = ns.L("Open Group Inspect")
 BINDING_NAME_NAOWHFOREVER_COMPLETO = ns.L("Open Quest List")
@@ -139,6 +140,7 @@ local function SwitchedOff(name)
 end
 NaowhForever_ToggleJournal = SwitchedOff("Dungeon Journal")
 NaowhForever_BossLoot = SwitchedOff("Dungeon Journal")
+NaowhForever_ToggleRunPanel = SwitchedOff("Dungeon Journal")
 NaowhForever_ToggleBis = SwitchedOff("BiS List")
 NaowhForever_ToggleGroupInspect = SwitchedOff("Group Inspect")
 NaowhForever_ToggleCompleto = SwitchedOff("Discovery")

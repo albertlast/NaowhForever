@@ -15,7 +15,7 @@ max_line_length = false
 globals = {
     "NaowhForever", "NaowhForever_API", "NaowhForeverDB", "NaowhForeverLocaleCode",
     "NaowhForeverTranslation",
-    "NaowhForever_OnCompartmentClick", "NaowhForever_BagSpacePickUp", "NaowhForever_BossLoot", "NaowhForever_ToggleJournal", "NaowhForever_ToggleBis", "NaowhForever_ToggleCompleto",
+    "NaowhForever_OnCompartmentClick", "NaowhForever_BagSpacePickUp", "NaowhForever_BossLoot", "NaowhForever_ToggleRunPanel", "NaowhForever_ToggleJournal", "NaowhForever_ToggleBis", "NaowhForever_ToggleCompleto",
     "NaowhForever_ToggleGroupInspect", "BINDING_NAME_NAOWHFOREVER_GROUPINSPECT",
     "NaowhForever_OnCompartmentEnter", "NaowhForever_OnCompartmentLeave", "NaowhForever_ToggleHudEditor",
     "NaowhForever_ToggleModule",
@@ -27,7 +27,7 @@ globals = {
     "NaowhForever_FishingGearOff", "BINDING_NAME_NAOWHFOREVER_FISHING_GEAR",
     "NaowhForever_MarketCancelNext", "BINDING_NAME_NAOWHFOREVER_MARKET_CANCEL",
     "NaowhForever_SkipRouteStop", "BINDING_NAME_NAOWHFOREVER_SKIP_STOP",
-    "BINDING_NAME_NAOWHFOREVER_BOSSLOOT", "BINDING_NAME_NAOWHFOREVER_JOURNAL", "BINDING_NAME_NAOWHFOREVER_BIS", "BINDING_NAME_NAOWHFOREVER_COMPLETO",
+    "BINDING_NAME_NAOWHFOREVER_BOSSLOOT", "BINDING_NAME_NAOWHFOREVER_RUNPANEL", "BINDING_NAME_NAOWHFOREVER_JOURNAL", "BINDING_NAME_NAOWHFOREVER_BIS", "BINDING_NAME_NAOWHFOREVER_COMPLETO",
     "NaowhForeverTownPinMixin", "NaowhForeverZoneLinkPinMixin", "NaowhForeverUnexploredPinMixin", "NaowhForeverSkybornePinMixin", "NaowhForeverLibraryPinMixin", "NaowhForeverJourneyRoutePinMixin", "NaowhForeverSleepingBagPinMixin", "NaowhForeverAttunementPinMixin", "NaowhForeverGatheredPinMixin", "NaowhForeverEntrancePinMixin", "NaowhForeverWaypointPreviewPinMixin",
     "NaowhForeverQuestGiverPinMixin", "NaowhForeverQuestObjectivePinMixin",
     "NaowhForeverRarePinMixin",
