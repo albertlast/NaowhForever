@@ -40,7 +40,7 @@ NaowhForever_QoL/
     SpellEfficiencyReport.lua  the Mana Efficiency window (ns.OpenSpellEfficiencyReport, /nf efficiency): every rank of your mana spells
     GlobalCopy.lua      /copy, and tooltip IDs with their copy shortcut (the card is Shared/UI/CopyCard.lua)
     HideClutter.lua     UI Clutter
-    MinimapButtons.lua  Minimap Buttons: other addons' LibDBIcon minimap buttons in one flyout beside the minimap
+    MinimapButtons.lua  Minimap Buttons: other addons' minimap buttons in one flyout beside the minimap
     UnitNames.lua       Names Over Heads: guild names, guild titles, player titles, and pet, guardian and totem names
     HDR.lua             HDR: the game's HDR and Peak Brightness
     ConsoleVariables.lua  Console Variables: every console variable with its value and default in a window
@@ -245,8 +245,19 @@ NaowhForever_QoL/
   how any LibDataBroker display shows a launcher. Off again, the library's `Show` puts each one back where
   it was. Only buttons showing when gathered are taken, and only those are put back: ones their addon hides,
   by `db.hide` or with its own setting, are left alone. Gathering and putting back wait for
-  the end of combat. Other minimap buttons (Blizzard's, and addons that draw their own without LibDBIcon)
-  are left where they are: there is no registry that says which of them are safe to touch.
+  the end of combat.
+- Many addons draw their own minimap button without LibDBIcon, so it also sweeps the children of
+  `Minimap` and `MinimapBackdrop`. These have no data object to draw from, so the real button is reparented
+  into the flyout, scaled to a cell, with its round border and background textures
+  (`RINGS`: MiniMap-TrackingBorder and UI-Minimap-Background) hidden. It takes only a
+  shown, unprotected, named `Button` at least `MIN_WIDTH` wide whose name does not end in a digit (pins
+  are numbered), and only if `issecurevariable` says an addon other than ours made its global: Blizzard's
+  own frames are secure. `OnShow` and `OnDragStop` hooks put it back in its cell when its addon re-anchors it to the map. A drag
+  still lets the addon save a new map angle, and switching off restores the anchors from gathering, so that
+  angle shows only once the addon next places its button.
+  Off again, its parent, scale, anchors and textures are restored. The sweep runs at login, on entering the
+  world and on every open out of combat, so a button made late joins the next time the flyout opens; one
+  gathered or shown while the flyout is open is sorted in at once.
 - The Damage Meter Skin never hides or re-lays out the game's meter: it recolors its textures and
   fonts after the game sets them (hooksecurefunc on each entry, a scroll box callback for new
   ones), and remembers the art, the font with its flags and shadow, and the bar's atlas to give

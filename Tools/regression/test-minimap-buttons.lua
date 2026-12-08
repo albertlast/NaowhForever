@@ -3,6 +3,8 @@
 -- through the library (never moved or reparented) and kept hidden, and the flyout draws its own buttons from
 -- their data objects; protected buttons and ones their addon hides (by db.hide or by hiding it itself) are left
 -- alone, nothing is gathered or put back in combat, and switching off shows again only the buttons it took.
+-- Buttons an addon parents to the minimap itself move into the flyout, sorted in with the rest, and go back
+-- where they were when switched off; Blizzard's, pins, small frames and our own stay put.
 local NOTHING = function() end
 local combat = false
 
@@ -53,6 +55,54 @@ buttons.Alpha.dataObject.OnEnter = function() entered.Alpha = true end
 buttons.Zeta.dataObject.OnTooltipShow = function(tip) tip.text = "Zeta" end
 buttons.Zeta.dataObject.OnLeave = function() left.Zeta = true end
 
+local owners = {}
+local function LooseButton(parent, name, opts)
+    opts = opts or {}
+    local b = Widget()
+    b.name, b.parent, b.scale, b.width = name, parent, 1, opts.width or 31
+    b.anchor = { "TOPLEFT", parent, "TOPLEFT", -5, 7 }
+    b.ring = { file = 136430, shown = true }
+    function b.ring:IsObjectType(t) return t == "Texture" end
+    function b.ring:GetTextureFileID() return self.file end
+    function b.ring:IsShown() return self.shown end
+    function b.ring:Show() self.shown = true end
+    function b.ring:Hide() self.shown = false end
+    function b:GetName() return self.name end
+    function b:IsObjectType(t) return t == (opts.type or "Button") end
+    function b:IsProtected() return opts.protected end
+    function b:GetWidth() return self.width end
+    function b:GetScale() return self.scale end
+    function b:SetScale(s) self.scale = s end
+    function b:GetParent() return self.parent end
+    function b:SetParent(p) self.parent = p end
+    function b:GetRegions() return self.ring end
+    function b:GetNumPoints() return self.anchor and 1 or 0 end
+    function b:GetPoint() return unpack(self.anchor) end
+    function b:ClearAllPoints() self.anchor = nil end
+    function b:SetPoint(...) self.anchor = { ... } end
+    owners[name] = opts.owner == nil and "SomeAddon" or opts.owner
+    parent.children[#parent.children + 1] = b
+    return b
+end
+local Minimap, MinimapBackdrop = Widget(), Widget()
+for _, m in ipairs({ Minimap, MinimapBackdrop }) do
+    m.children = {}
+    function m:GetChildren() return unpack(self.children) end
+end
+local addonButton = LooseButton(Minimap, "SomeAddonMapIcon")
+local backdropButton = LooseButton(MinimapBackdrop, "Another_MinimapButton")
+local leftAlone = {
+    LooseButton(Minimap, "MiniMapTrackingButton", { owner = false }),
+    LooseButton(Minimap, "SomeAddonPin12"),
+    LooseButton(Minimap, "SomeAddonDot", { width = 12 }),
+    LooseButton(Minimap, "NaowhForeverQuestPin", { owner = "NaowhForever_Discovery" }),
+    LooseButton(Minimap, "SomeAddonSecure", { protected = true }),
+    LooseButton(Minimap, "SomeAddonFrame", { type = "Frame" }),
+    LooseButton(Minimap, "LibDBIcon10_Alpha"),
+}
+local hiddenButton = LooseButton(Minimap, "SomeAddonOff")
+hiddenButton.shown = false
+
 local libCalls = {}
 local ICON = { tooltip = Widget() }
 function ICON:GetButtonList() local t = {}; for n in pairs(buttons) do t[#t + 1] = n end; return t end
@@ -85,7 +135,12 @@ local env = setmetatable({
     LibStub = function(name) assert(name == "LibDBIcon-1.0"); return ICON end,
     CreateFrame = function() local f = Widget(); frames[#frames + 1] = f; return f end,
     InCombatLockdown = function() return combat end,
-    Minimap = Widget(),
+    Minimap = Minimap,
+    MinimapBackdrop = MinimapBackdrop,
+    issecurevariable = function(name)
+        if not owners[name] then return true end
+        return false, owners[name]
+    end,
     C_Timer = { NewTimer = function(seconds, fn)
         local t = { seconds = seconds, fn = fn }
         function t:Cancel() self.cancelled = true end
@@ -135,6 +190,18 @@ Case("gathered: shown buttons hidden through the library, never moved", function
     for _, call in ipairs(libCalls) do assert(call == "Hide Alpha" or call == "Hide Zeta", call) end
 end)
 
+Case("hand-made minimap buttons move into the flyout, scaled to a cell, rings off", function()
+    local bar = frames[3]
+    for _, b in ipairs({ addonButton, backdropButton }) do
+        assert(b.parent == bar and math.abs(b.scale - 28 / 31) < 1e-9 and not b.ring.shown, b.name)
+    end
+end)
+
+Case("Blizzard's, pins, small, our own, protected, hidden and library frames stay put", function()
+    for _, b in ipairs(leftAlone) do assert(b.parent == Minimap and b.scale == 1 and b.ring.shown, b.name) end
+    assert(hiddenButton.parent == Minimap and hiddenButton.ring.shown)
+end)
+
 Case("protected buttons and ones their addon hides are left alone", function()
     assert(buttons.Secure.shown and not buttons.Secure.hooks.OnShow and not buttons.Hidden.hooks.OnShow)
     assert(not buttons.SelfHidden.hooks.OnShow)
@@ -168,6 +235,65 @@ Case("the flyout lists the gathered buttons by name and draws their icons", func
     assert(buttons.Alpha.clicked[1] == proxies[1] and buttons.Alpha.clicked[2] == "RightButton")
 end)
 
+local function cellOf(b)
+    local a = b.anchor
+    assert(a[1] == "TOPLEFT" and a[2] == bar and a[3] == "TOPLEFT")
+    return a[4] * b.scale, a[5] * b.scale
+end
+Case("hand-made buttons sit in the grid, sorted in by name", function()
+    local x, y = cellOf(backdropButton)
+    assert(math.abs(x - 36) < 1e-9 and math.abs(y + 4) < 1e-9, x .. "," .. y)
+    x, y = cellOf(addonButton)
+    assert(math.abs(x - 100) < 1e-9 and math.abs(y + 4) < 1e-9, x .. "," .. y)
+end)
+
+Case("a hand-made button its addon re-anchors on show goes back to its cell", function()
+    addonButton:SetPoint("TOPLEFT", Minimap, "TOPLEFT", -5, 7)
+    addonButton:Show()
+    local x = cellOf(addonButton)
+    assert(math.abs(x - 100) < 1e-9)
+end)
+
+Case("a hand-made button dragged in the flyout goes back to its cell", function()
+    addonButton:SetPoint("CENTER", Minimap, "CENTER", 40, -60)
+    for _, fn in ipairs(addonButton.hooks.OnDragStop) do fn(addonButton) end
+    local x = cellOf(addonButton)
+    assert(math.abs(x - 100) < 1e-9)
+end)
+
+Case("hovering a hand-made button holds the flyout open", function()
+    for _, fn in ipairs(addonButton.hooks.OnEnter) do fn(addonButton) end
+    for _, t in ipairs(timers) do assert(t.cancelled) end
+end)
+
+Case("a hand-made button made later is gathered when the flyout opens", function()
+    local later = LooseButton(Minimap, "LateAddonMapIcon")
+    toggle.onClick()
+    assert(not bar.shown and later.parent == Minimap)
+    toggle.onClick()
+    assert(bar.shown and later.parent == bar)
+end)
+
+Case("a hand-made button shown while the flyout is open is sorted in", function()
+    addonButton:Hide()
+    toggle.onClick()
+    toggle.onClick()
+    assert(bar.shown)
+    addonButton:SetPoint("TOPLEFT", Minimap, "TOPLEFT", -5, 7)
+    addonButton:Show()
+    local x = cellOf(addonButton)
+    assert(math.abs(x - 132) < 1e-9, x)
+end)
+
+Case("opening the flyout in combat gathers nothing new", function()
+    combat = true
+    local fresh = LooseButton(Minimap, "CombatAddonMapIcon")
+    toggle.onClick()
+    toggle.onClick()
+    assert(bar.shown and fresh.parent == Minimap)
+    combat = false
+end)
+
 Case("a button's tooltip comes before its OnEnter, and leaving always hides it", function()
     local alpha, zeta = proxyOf(buttons.Alpha), proxyOf(buttons.Zeta)
     alpha.scripts.OnEnter(alpha)
@@ -198,6 +324,16 @@ Case("switched off: every gathered button shown again through the library", func
     buttons.Alpha:Hide()
     buttons.Alpha:Show()
     assert(buttons.Alpha.shown)
+end)
+
+Case("switched off: hand-made buttons go back where they were", function()
+    for _, b in ipairs({ addonButton, backdropButton }) do
+        local home = b == addonButton and Minimap or MinimapBackdrop
+        assert(b.parent == home and b.scale == 1 and b.ring.shown, b.name)
+        assert(b.anchor[2] == home and b.anchor[4] == -5 and b.anchor[5] == 7, b.name)
+        b:Show()
+        assert(b.anchor[2] == home, b.name)
+    end
 end)
 
 print(count .. " minimap-buttons checks passed")
