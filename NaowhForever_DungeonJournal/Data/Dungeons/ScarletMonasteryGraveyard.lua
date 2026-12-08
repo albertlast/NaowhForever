@@ -6,6 +6,7 @@ ns.Journal.AddDungeon("ScarletMonasteryGraveyard", {
     instance = 189,
     zone = "Tirisfal Glades", area = 85, territory = "Horde",
     entrance = { map = 1420, x = 83.9, y = 31.6 },
+    shared = { 252455, 252456, 252512, 252513, 252514, 252820, 252822 },
     wings = {
         { bosses = {
             { npc = 3983, name = "Interrogator Vishas", model = 2044, encounters = { 444 }, loot = { 7683, 7682, 274290, 252455, 252456, 252513, 252514, 252820, 252822 }, chance = { 55, 6, 0, 0, 0, 0, 0, 0, 0 } },

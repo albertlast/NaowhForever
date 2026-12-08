@@ -6,6 +6,7 @@ ns.Journal.AddDungeon("BlackfathomDeeps", {
     instance = 48,
     zone = "Ashenvale", area = 331, territory = "Contested",
     entrance = { map = 1440, x = 13.9, y = 14.3 },
+    shared = { 252455, 252456, 252512, 252513, 252514, 252515, 252820, 252822 },
     wings = {
         { bosses = {
             { npc = 4887, name = "Ghamoo-ra", model = 5027, encounters = { 2916, 2761 }, loot = { 6908, 6907, 273839, 252800, 252802 }, chance = { 57, 37, 0, 0, 0 } },

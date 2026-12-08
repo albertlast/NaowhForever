@@ -7,6 +7,7 @@ ns.Journal.AddDungeon("DrownedCity", {
     new = true,
     zone = "Stranglethorn Vale", area = 33, territory = "Contested",
     entrance = { map = 1434, x = 21.4, y = 27.9 },
+    shared = { 271718 },
     wings = {
         { bosses = {
             { npc = 270882, name = "Zul'Alai", model = 144475, encounters = { 3474 }, loot = { 274599, 274598, 274600, 271718 }, chance = { 42, 33, 25, 0 } },

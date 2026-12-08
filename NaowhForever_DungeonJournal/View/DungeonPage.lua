@@ -1,4 +1,4 @@
--- DungeonPage.lua: a dungeon's page: its header, its keys, your quests, each wing's boss cards, its trash and the folded bosses.
+-- DungeonPage.lua: a dungeon's page: its header, its keys, your quests, each wing's boss cards, its shared loot, its trash and the folded bosses.
 local ns = _G.NaowhForever
 
 local J = ns.Journal
@@ -35,6 +35,9 @@ local TEXT_UPGRADES = ns.L("%d |4upgrade:upgrades; for you")
 local TEXT_HIDE_OTHERS = "Hide Other Classes' Items"
 local TEXT_SHOW_OTHERS = "Show Other Classes' Items"
 local TEXT_TRASH = "Trash"
+local TEXT_SHARED = ns.L("Shared Loot")
+local TEXT_DROPS_FROM = ns.L("Drops from %s")
+local NAME_JOIN = ", "
 local TEXT_DONE_OF = "%d/%d"
 local TEXT_QUEST_XP = ns.L("These quests give %s XP: level %s now, %s after handing them in.")
 local LEVEL_FORMAT, LEVEL_TENTHS = "%.1f", 10
@@ -42,6 +45,7 @@ local LEVEL_FORMAT, LEVEL_TENTHS = "%.1f", 10
 local EMPTY = {}
 local chipLabels = {}
 local zoneOrder, zoneLists, closedZones = {}, {}, {}
+local sharedSets, sharedFrom = {}, {}
 
 local function OpenQuests()
     S.Set("questsOpen", not S.Get("questsOpen"))
@@ -97,6 +101,44 @@ local function OpenMap(dungeon, link)
     J.OpenDungeonMap(dungeon, link)
 end
 
+local function OpenShared()
+    S.Set("sharedLootOpen", not S.Get("sharedLootOpen"))
+end
+
+local function SharedSet(dungeon)
+    local set = sharedSets[dungeon]
+    if set then return set end
+    set = {}
+    for _, id in ipairs(dungeon.shared) do set[id] = true end
+    sharedSets[dungeon] = set
+    return set
+end
+
+local function SharedFrom(dungeon)
+    local from = sharedFrom[dungeon]
+    if from then return from end
+    from = {}
+    local set = SharedSet(dungeon)
+    for _, wing in ipairs(dungeon.wings) do
+        for _, boss in ipairs(wing.bosses) do
+            for _, id in ipairs(not boss.trash and boss.loot or EMPTY) do
+                if set[id] then from[id] = from[id] and from[id] .. NAME_JOIN .. boss.name or boss.name end
+            end
+        end
+    end
+    for id, names in pairs(from) do from[id] = TEXT_DROPS_FROM:format(names) end
+    sharedFrom[dungeon] = from
+    return from
+end
+
+local function FoldedIn(folded, loot)
+    local n = 0
+    for i = 1, folded and #loot or 0 do
+        if folded[loot[i]] then n = n + 1 end
+    end
+    return n
+end
+
 local function ChipLabel(boss, number, wing)
     local label = chipLabels[boss]
     if not label then
@@ -110,7 +152,8 @@ function ViewMixin:DrawBoss(boss, number, shown, query, x, w)
     local top = self.cursor
     local card = self:OpenCard(x, w)
     local loot, chance = boss.loot or EMPTY, boss.chance
-    local hidden = not query and #loot - shown or 0
+    local folded = self.folded
+    local hidden = not query and #loot - shown - FoldedIn(folded, loot) or 0
     local run = self.inside and (J.Kills.ThisRun(boss) and "killed" or boss == self.nextBoss and "next") or nil
     local header = self:Add("boss", boss, number, shown, hidden, run)
     header.card = card
@@ -121,7 +164,7 @@ function ViewMixin:DrawBoss(boss, number, shown, query, x, w)
     local kept, faded = 0, 0
     for i = 1, #loot do
         local id = loot[i]
-        if self:Listed(id, query) then
+        if not (folded and folded[id]) and self:Listed(id, query) then
             local item = self:AddItem(id, chance and chance[i], boss)
             if item.keep then kept = kept + 1 else faded = faded + 1 end
         end
@@ -200,15 +243,22 @@ end
 
 function ViewMixin:DrawLootSummary(dungeon)
     local items, bosses, upgrades = 0, 0, 0
+    local folded = self.folded
     for _, wing in ipairs(dungeon.wings) do
         for _, boss in ipairs(wing.bosses) do
             if not (boss.trash or boss.chest) then bosses = bosses + 1 end
             for _, id in ipairs(boss.loot or EMPTY) do
-                if self:Listed(id) then
+                if not (folded and folded[id]) and self:Listed(id) then
                     items = items + 1
                     if self:ItemUpgrade(id) then upgrades = upgrades + 1 end
                 end
             end
+        end
+    end
+    for _, id in ipairs(folded and dungeon.shared or EMPTY) do
+        if self:Listed(id) then
+            items = items + 1
+            if self:ItemUpgrade(id) then upgrades = upgrades + 1 end
         end
     end
     local rest = TEXT_SUMMARY:format(items)
@@ -406,6 +456,28 @@ function ViewMixin:DrawTrashCards()
     self.trashColumns = false
 end
 
+function ViewMixin:DrawSharedLoot(dungeon)
+    if not self.folded then return end
+    local list, shown = dungeon.shared, 0
+    for _, id in ipairs(list) do
+        if self:Listed(id) then shown = shown + 1 end
+    end
+    if shown == 0 then return end
+    local open = S.Get("sharedLootOpen")
+    self:Add("section", TEXT_SHARED, shown, open, OpenShared)
+    self:Space(SECTION_SPACE)
+    if not open then return end
+    local top = self.cursor
+    local card = self:OpenCard(0, self:GetWidth())
+    self:Space(TRASH_TOP)
+    local from = SharedFrom(dungeon)
+    for _, id in ipairs(list) do
+        if self:Listed(id) then self:AddItem(id).from = from[id] end
+    end
+    self:CloseCard(card, top)
+    self:Space(SECTION_SPACE)
+end
+
 function ViewMixin:DrawSkipped()
     local skipped = self.skipped
     if #skipped == 0 then return end
@@ -444,9 +516,11 @@ function ViewMixin:Draw(dungeon)
     self.trashShown = 0
     self.inside = Inside(dungeon)
     self.nextBoss = self.inside and NextBoss(dungeon) or nil
+    self.folded = dungeon.shared and S.Get("foldSharedLoot") and SharedSet(dungeon) or nil
     self.summary = self.lootDense and not self.onWorldMap and J.HasBosses(dungeon)
         and self:DrawLootSummary(dungeon) or nil
     self:DrawWings(dungeon)
+    self:DrawSharedLoot(dungeon)
     self:DrawTrashCards()
     self:DrawBisNote()
     self:DrawSkipped()

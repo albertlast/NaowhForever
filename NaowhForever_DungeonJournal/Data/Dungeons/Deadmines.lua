@@ -6,6 +6,7 @@ ns.Journal.AddDungeon("Deadmines", {
     instance = 36,
     zone = "Westfall", area = 40, territory = "Alliance",
     entrance = { map = 1436, x = 43.2, y = 72.4 },
+    shared = { 252779 },
     wings = {
         { bosses = {
             { npc = 644, name = "Rhahk'Zor", model = 14403, encounters = { 2741 }, loot = { 5187, 872, 273289, 252780 }, chance = { 76, 4, 0, 0 } },

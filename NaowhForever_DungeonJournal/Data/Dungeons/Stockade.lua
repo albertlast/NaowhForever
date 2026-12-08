@@ -6,6 +6,7 @@ ns.Journal.AddDungeon("Stockade", {
     instance = 34,
     zone = "Stormwind City", area = 1519, territory = "Alliance",
     entrance = { map = 1453, x = 51.0, y = 68.1 },
+    shared = { 252455, 252456, 252512, 252513, 252514, 252515, 252820, 252822 },
     wings = {
         { bosses = {
             { npc = 1696, name = "Targorr the Dread", model = 517, encounters = { 2756 }, loot = { 273804, 273805, 273806, 251380 } },

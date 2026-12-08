@@ -114,6 +114,8 @@ local S = ns.UI.ModuleSettings("journal", {
     hideUnconfirmed = false,
     showHiddenQuests = false,
     hiddenQuests = {},
+    foldSharedLoot = false,
+    sharedLootOpen = false,
     bossTipOpen = true,
     bossQuestsOpen = true,
     bossAbilitiesOpen = true,
@@ -174,6 +176,8 @@ J.OPTION_GROUPS = {
           tooltip = "Leaves off the quests no one has confirmed yet, so they never count as left to do." },
         { key = "showHiddenQuests", label = "Show Hidden Quests",
           tooltip = "Lists the quests you hid by right-clicking them, so you can unhide them." },
+        { key = "foldSharedLoot", label = "Fold Shared Loot",
+          tooltip = "Lists the random drops several bosses share once, under Shared Loot, not under each boss." },
     } },
     { title = ns.L("Dungeons Listed"), newLayout = true, options = {
         { key = "showAlliance", label = "Alliance", hides = false, other = "showHorde",

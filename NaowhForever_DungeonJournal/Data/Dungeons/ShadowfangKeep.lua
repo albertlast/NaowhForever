@@ -6,6 +6,7 @@ ns.Journal.AddDungeon("ShadowfangKeep", {
     instance = 33,
     zone = "Silverpine Forest", area = 130, territory = "Horde",
     entrance = { map = 1421, x = 45.5, y = 67.7 },
+    shared = { 251381 },
     wings = {
         { bosses = {
             { npc = 3914, name = "Rethilgore", model = 524, encounters = { 2748 }, loot = { 5254, 273456, 273457, 2985 }, chance = { 86, 0, 0, 0 } },

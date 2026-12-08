@@ -81,7 +81,7 @@ NaowhForever_DungeonJournal/
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
     View.lua           the view: per-draw answers, its events and redraws (J.View)
     Parts.lua          a fight's length, a boss's level and portrait, a row's band to its card's edges, side panels
-    DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, trash, the folded bosses
+    DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, shared loot, trash, the folded bosses
     BossPage.lua       a boss's own page: stacked (Boss Loot at Cursor) or compact (the dungeon map)
     FactionPage.lua    a faction's page and the PvP rank's, with the Marks of Honor
     PvPGuide.lua       PvP Guide on the PvP rank's page: Premier gear by slot with costs and upgrades, Field of Honor, Legacy Points, Gurubashi Arena, battleground levels
@@ -242,6 +242,9 @@ The rules, in plain words:
   chances are real. Under 10 kills, no chance is shown, and a full build reads its page
   again. A new item Wowhead finds on three or more bosses is a random drop, not any one boss's,
   and is left out unless wowsrc or a hand list places it; placed, it comes after the boss's own.
+  A new item that three or more of the Journal's bosses drop, none of them in 10% of its kills or
+  more, is shared loot: a dungeon two or more of whose bosses drop it lists it in its `shared`
+  (the leather helms and their patterns, Linken's Boots of Iron), for Fold Shared Loot.
 - **wowsrc.com** lists what each boss drops in Forever (they gave us permission to use
   their site). It wins where it disagrees: its items go in, its chance is used, and an old
   item it lists somewhere else is taken off the boss. It's also where each Trash card comes
@@ -660,6 +663,8 @@ in the pull request it opens.
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
   finished run there killed; and `journalRunPanel`, the panel's position.
+- A dungeon's `shared` (from `Tools/build/journal.py`) is the item IDs Fold Shared Loot lists once
+  for it; they stay in each boss's `loot` too.
 - Kept per character too, `journalFavourites`: item ID -> `true` for each favourite; taking one off
   removes its key.
 - Quest sharing messages, prefix `NaowhJournal`, version first: `1 A <theirs> <yours> <quest
@@ -819,6 +824,13 @@ in the pull request it opens.
 - The opacity was one setting (`windowAlpha`) before the tracker had its own: a player who set it
   keeps it on the tracker, copied once on the first login with it; the tracker's own setting, once
   set, is never written over. The Journal's windows have no opacity setting: they are always solid.
+- Fold Shared Loot (`foldSharedLoot`, off by default) lists a dungeon's `shared` items once, in a
+  Shared Loot card after its bosses, folded shut until opened (`sharedLootOpen`), instead of under
+  each boss that drops them: Forever's leather helms were six of every card in four dungeons. A
+  row there names the bosses here that drop it on its tooltip and shows no chance, as most have
+  none. A boss's own page (picked, Boss Loot at Cursor, the map), the search and the Loot Finder
+  still list them under each boss. A jump to one opens its boss's page in New Layout, else opens
+  Shared Loot at it.
 - Where It Drops lists an item's three likeliest sources and counts the rest; the Journal's own item rows
   (`journalItem`) skip it, as they already say where the item drops. The tooltip hook cannot be removed,
   so it is added the first time the setting is on and checks the setting on every tooltip.

@@ -258,6 +258,12 @@ end
 local function GoToItem(itemID, boss)
     wantedBoss = boss
     local row = itemID and view:Find("item", IsItem, itemID)
+    if not row and view.folded and view.folded[itemID] then
+        if boss and J.DungeonPane.shown then return J.DungeonPane.PickItem(boss, itemID) end
+        if not S.Get("sharedLootOpen") then S.Set("sharedLootOpen", true) end
+        wantedBoss = nil
+        row = view:Find("item", IsItem, itemID)
+    end
     if not row then return end
     view:ScrollToRow(scroll, row)
     if not row.boss then return end

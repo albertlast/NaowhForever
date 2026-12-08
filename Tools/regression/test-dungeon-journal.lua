@@ -6290,4 +6290,58 @@ do
     _G.SetPortraitTextureFromCreatureDisplayID = portraits
 end
 
+-------------------------------------------------------------------------------
+--  Fold Shared Loot: a dungeon's shared drops once, under Shared Loot, not under each boss
+-------------------------------------------------------------------------------
+do
+    local ns, state, S = fixture({ enabled = true, newLayout = false, usableOnly = false })
+    local J = ns.Journal
+    ns.Apply()
+    local HELM = 252512
+    local stockade = J.Get("Stockade")
+    check("the build lists the Stockade's shared loot", stockade.shared ~= nil and #stockade.shared > 0)
+    ns.OpenJournalWindow(stockade)
+    local view
+    for _, frame in ipairs(state.made) do
+        if rawget(frame, "skipped") and rawget(frame, "dungeon") == stockade and frame.pools.item.used > 0 then
+            view = frame
+        end
+    end
+    local function Rows(id)
+        local rows, items = {}, view.pools.item
+        for i = 1, items.used do
+            if items[i].itemID == id then rows[#rows + 1] = items[i] end
+        end
+        return rows
+    end
+    local function Section(title)
+        local sections = view.pools.section
+        for i = 1, sections.used do
+            if sections[i].text.text:find(title, 1, true) then return sections[i] end
+        end
+    end
+    local bosses = 0
+    for _, boss in ipairs(stockade.wings[1].bosses) do
+        for _, id in ipairs(not boss.trash and boss.loot or {}) do
+            if id == HELM then bosses = bosses + 1 end
+        end
+    end
+    check("off, a shared drop is listed under each boss", bosses >= 2 and #Rows(HELM) == bosses
+        and Section("SHARED LOOT") == nil)
+    S.Set("foldSharedLoot", true)
+    check("on, it is under no boss and Shared Loot is folded shut", #Rows(HELM) == 0
+        and Section("SHARED LOOT") ~= nil and not S.Get("sharedLootOpen"))
+    S.Set("sharedLootOpen", true)
+    local rows = Rows(HELM)
+    check("opened, it is listed once, naming the bosses that drop it", #rows == 1 and rows[1].boss == nil
+        and rows[1].from:find(stockade.wings[1].bosses[2].name, 1, true) ~= nil)
+    check("a boss's own items stay on its card", #Rows(stockade.wings[1].bosses[2].loot[1]) == 1)
+    S.Set("sharedLootOpen", false)
+    ns.OpenJournalWindow(stockade, nil, nil, HELM)
+    check("a jump to a shared drop opens Shared Loot at it", S.Get("sharedLootOpen") == true and #Rows(HELM) == 1)
+    S.Set("foldSharedLoot", false)
+    check("off again, it is back under each boss", #Rows(HELM) == bosses)
+    S.Set("sharedLootOpen", false)
+end
+
 print(("test-dungeon-journal: %d checks passed"):format(checks))

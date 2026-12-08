@@ -6,6 +6,7 @@ ns.Journal.AddDungeon("RazorfenKraul", {
     instance = 47,
     zone = "The Barrens", area = 17, territory = "Horde",
     entrance = { map = 1413, x = 42.2, y = 89.8 },
+    shared = { 252455, 252456, 252512, 252513, 252515, 252820, 252822 },
     wings = {
         { bosses = {
             { npc = 4424, name = "Aggem Thorncurse", model = 6097, encounters = { 2774 }, loot = { 6681, 274158, 274159, 252455, 252456, 252512, 252515, 252820, 252822, 251376 }, chance = { 53, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
