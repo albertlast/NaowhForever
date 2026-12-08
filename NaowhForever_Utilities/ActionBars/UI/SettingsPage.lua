@@ -5,7 +5,7 @@ local A = ns.ActionBars
 local S = A.Settings
 local Settings = ns.Shared.Settings
 
-local ORDER_IMPORTING, ORDER_AUTO_LOAD, ORDER_NEW_SPELLS = 10, 15, 20
+local ORDER_IMPORTING, ORDER_AUTO_LOAD, ORDER_NEW_SPELLS, ORDER_NO_BAR = 10, 15, 20, 25
 local LEVEL_RANGE = { A.C.FIRST_LOAD_LEVEL, 60, 1 }
 local AUTO_PUSH, PUSH_OFF, PUSH_ON = "AutoPushSpellToActionBar", "0", "1"
 local BARS_OFF = ns.L("Turn on Action Bars")
@@ -124,4 +124,10 @@ page:Card({
         { label = "Stop Auto Push Spells to Bars", toggle = true, get = PushStopped, set = StopPush,
           help = "Keeps newly learned spells in your spellbook instead of on your bars." },
     },
+})
+
+page:Card({
+    id = "noBarNotice", name = "Spells on No Bar", order = ORDER_NO_BAR, switch = "barCheckNotice",
+    help = "Once a login, names in chat the spells you know that are on none of your bars.",
+    search = "bar check missing spells reminder login chat",
 })

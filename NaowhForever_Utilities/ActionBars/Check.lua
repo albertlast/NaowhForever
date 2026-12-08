@@ -1,16 +1,24 @@
--- Check.lua: what the bars could do better: spells below the best rank this character knows, on the bars or named in their macros, and class spells it knows that are on no bar, stance bar or flyout (ns.ActionBars.Check).
+-- Check.lua: what the bars could do better: spells below the best rank this character knows, on the bars or named in their macros, and class spells it knows that are on no bar, stance bar or flyout, told once a login when asked (ns.ActionBars.Check).
 local ns = _G.NaowhForever
 
 local A = ns.ActionBars
+local S = A.Settings
 local C = A.C
 local Capture = A.Capture
 
 local KEEP_STORE, HIDE_STORE = "barSetRankKeep", "barSetSpellsHidden"
+local NOTICE_DELAY = 2
+local NOTICE_NAMES = 5
+local NOTICE_EVENTS = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "ACTIONBAR_SLOT_CHANGED" }
 
 local TEXT_IN_COMBAT = ns.L("Your bars can be changed out of combat.")
 local TEXT_UPGRADED = ns.L("Upgraded %d spells on your bars to your best rank.")
 local TEXT_UPGRADED_ONE = ns.L("Upgraded 1 spell on your bars to your best rank.")
 local TEXT_EDIT_MACROS = ns.L("Macros keep the rank they name: edit them to cast your best rank.")
+local TEXT_NOTICE = ns.L("Spells you know that are on no bar: %s. /nf bars lists them.")
+local TEXT_MORE_NAMES = ns.L(", and %d more")
+
+local notice, noticed, noticeTimer
 
 local function AddMacro(slot, ranks, kept, seen, list)
     local macro = C_ActionBar.GetActionText(slot)
@@ -118,4 +126,54 @@ local function Hide(list)
     A.Refresh()
 end
 
-A.Check = { Upgrades = Upgrades, Upgrade = Upgrade, Keep = Keep, Missing = Missing, Hide = Hide }
+local function NoticeOn()
+    return A.On() and S.Get("barCheckNotice") == true and not noticed
+end
+
+local function Notice()
+    noticeTimer = nil
+    if not NoticeOn() then return end
+    if InCombatLockdown() then
+        notice:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    notice:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    local list = Missing()
+    if not (list and #list > 0) then return end
+    noticed = true
+    notice:UnregisterAllEvents()
+    local names = {}
+    for i = 1, math.min(#list, NOTICE_NAMES) do names[i] = list[i].name end
+    local text = table.concat(names, ", ")
+    if #list > NOTICE_NAMES then text = text .. TEXT_MORE_NAMES:format(#list - NOTICE_NAMES) end
+    ns.Print(TEXT_NOTICE:format(text))
+end
+
+local function QueueNotice()
+    if noticeTimer then noticeTimer:Cancel() end
+    noticeTimer = C_Timer.NewTimer(NOTICE_DELAY, Notice)
+end
+
+local function Watch()
+    local on = NoticeOn()
+    if on and not notice then
+        notice = CreateFrame("Frame")
+        notice:SetScript("OnEvent", QueueNotice)
+    end
+    if not notice then return end
+    notice:UnregisterAllEvents()
+    if noticeTimer then
+        noticeTimer:Cancel()
+        noticeTimer = nil
+    end
+    if not on then return end
+    for _, event in ipairs(NOTICE_EVENTS) do notice:RegisterEvent(event) end
+end
+
+S.OnChange(function(key)
+    if key ~= "enabled" and key ~= "barCheckNotice" then return end
+    Watch()
+    if NoticeOn() then QueueNotice() end
+end)
+
+A.Check = { Upgrades = Upgrades, Upgrade = Upgrade, Keep = Keep, Missing = Missing, Hide = Hide, Watch = Watch }

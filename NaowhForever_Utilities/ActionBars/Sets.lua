@@ -276,6 +276,7 @@ local function OnEvent(_, event)
         Pending.Watch()
         WatchLogout()
         A.AutoLoad.Watch()
+        A.Check.Watch()
         if AutoImportDue() then
             A.autoWaiting = true
             Pending.events:RegisterEvent("PLAYER_ENTERING_WORLD")

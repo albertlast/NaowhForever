@@ -9909,3 +9909,6 @@ L["from level %d"] = true
 L["PvP Guide"] = true
 L["Adds Premier gear, Field of Honor, Legacy Points and battleground levels to the PvP tab."] = true
 L["Made from the rare piece above with its slot's seal; not sold on its own."] = true
+L["Spells you know that are on no bar: %s. /nf bars lists them."] = true
+L["Spells on No Bar"] = true
+L["Once a login, names in chat the spells you know that are on none of your bars."] = true

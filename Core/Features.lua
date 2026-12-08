@@ -323,6 +323,7 @@ ns.FEATURES = {
     },
     actionBars = {
         enabled = true,
+        barCheckNotice = false,
     },
     auraBuffs = {
         enabled = true,
