@@ -118,7 +118,7 @@ Settings.Page("PvP/Battlegrounds", S):Card({
 
 Settings.Page("PvP/Battlegrounds", S):Card({
     id = "timers", name = "Battleground Timers", order = 20, switch = "bgTimers",
-    help = "Bars counting down the spirit healer, the flags, entering a battleground and the battle's start.",
+    help = "Bars counting down the spirit healer, flags, captures, entering a battleground and the start.",
     rows = {
         { key = "bgTimerRez", label = "Spirit Healer", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
           help = "While you wait as a spirit, the time to the spirit healer's next resurrection." },
@@ -128,6 +128,10 @@ Settings.Page("PvP/Battlegrounds", S):Card({
           help = "When your battleground is ready, the time left to enter it." },
         { key = "bgTimerStart", label = "Battle Begins", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
           help = "The time until the gates open." },
+        { key = "bgTimerCaptures", label = "Captures", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
+          help = "The time until a base, tower or graveyard under attack is taken." },
+        { key = "bgTimerWin", label = "Win Estimate", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
+          help = "In Arathi Basin, which side wins and how soon at the current pace." },
     },
 })
 

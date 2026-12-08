@@ -1,4 +1,4 @@
--- Timers.lua: Battleground Timers, bars for the spirit healer's next wave, the flags coming back, the time left to enter a battleground and the battle's start.
+-- Timers.lua: Battleground Timers, bars for the spirit healer's next wave, the flags coming back, the time left to enter a battleground, the battle's start, captures and the likely winner.
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
@@ -9,6 +9,7 @@ local St = P.Style
 local T = ns.THEME
 local UI = ns.UI
 local Parts = ns.Shared.Parts
+local D = ns.PvPBattlegrounds
 
 local PAGE, CARD = "PvP/Battlegrounds", "PvP/Battlegrounds:timers"
 local MOVER_LABEL = "Battleground Timers"
@@ -23,15 +24,19 @@ local CAPTURES = "(%d+)/%d+"
 local CAPTURE_WIDGETS = { [1891] = "Alliance", [1892] = "Horde" }
 local FLAG_ICONS = { Alliance = 132486, Horde = 132485 }
 local REZ_ICON, QUEUE_ICON, START_ICON = 135955, 132147, 134376
+local POI_ICONS = "Interface/Minimap/POIIcons"
+local CAPTURE_RANGES = { base = { 10, 180 }, tower = { 60, 600 }, graveyard = { 60, 600 } }
 local KEYS = { enabled = true, bgTimers = true, bgTimersPos = true,
-    bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true }
+    bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true,
+    bgTimerCaptures = true, bgTimerWin = true }
 local BG_EVENTS = { "START_TIMER", "STOP_TIMER_OF_TYPE", "AREA_SPIRIT_HEALER_IN_RANGE",
-    "AREA_SPIRIT_HEALER_OUT_OF_RANGE", "PLAYER_UNGHOST", "UPDATE_UI_WIDGET" }
+    "AREA_SPIRIT_HEALER_OUT_OF_RANGE", "PLAYER_UNGHOST", "UPDATE_UI_WIDGET", "AREA_POIS_UPDATED" }
 
 local TEXT_REZ = ns.L("Spirit Healer")
 local TEXT_FLAGS = ns.L("Flags Return")
 local TEXT_QUEUE = ns.L("Enter Battleground")
 local TEXT_START = ns.L("Battle Begins")
+local TEXT_WINS = { Alliance = ns.L("Alliance Wins"), Horde = ns.L("Horde Wins") }
 
 local Readable = P.Readable
 
@@ -39,10 +44,14 @@ local rez = { setting = "bgTimerRez", label = TEXT_REZ, art = REZ_ICON }
 local flags = { setting = "bgTimerFlags", label = TEXT_FLAGS, art = FLAG_ICONS.Alliance }
 local queue = { setting = "bgTimerQueue", label = TEXT_QUEUE, art = QUEUE_ICON }
 local start = { setting = "bgTimerStart", label = TEXT_START, art = START_ICON }
-local BARS = { rez, flags, queue, start }
+local win = { setting = "bgTimerWin", label = TEXT_WINS.Alliance, art = FLAG_ICONS.Alliance }
+local BARS = { rez, flags, queue, start, win }
 
-local holder, moving, inBattleground, queueIndex
+local holder, moving, inBattleground, queueIndex, instanceID, map, winSide, winFrom
 local captures = {}
+local nodes, captureBars, rates = {}, {}, {}
+local held = { Alliance = 0, Horde = 0 }
+local last = { Alliance = {}, Horde = {} }
 local events = CreateFrame("Frame")
 
 local function Layout()
@@ -149,8 +158,126 @@ local function Captures(id)
     return tonumber(text:match(CAPTURES))
 end
 
+local function OnTick(side, value)
+    local seen = last[side]
+    if seen.value == value then return end
+    local now, bases = GetTime(), held[side]
+    if seen.pending then rates[bases] = seen.pending end
+    seen.pending = nil
+    if seen.time and bases > 0 and value > seen.value then
+        seen.pending = (value - seen.value) / (now - seen.time)
+    end
+    seen.time = seen.value and now or nil
+    seen.value = value
+end
+
+local function OnHeld(side, count)
+    if held[side] == count then return end
+    held[side] = count
+    last[side].time, last[side].pending = nil, nil
+end
+
+local function Eta(side, value, max)
+    if held[side] == 0 then return false end
+    local rate = rates[held[side]]
+    if not rate then return end
+    local since = last[side].time
+    return (max - value) / rate - (since and GetTime() - since or 0)
+end
+
+local function OnResources()
+    if not S.Get("bgTimerWin") then return end
+    local bar = C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo(map.resources)
+    if not bar then return end
+    local alliance, horde, max = bar.leftBarValue, bar.rightBarValue, bar.leftBarMax
+    if not (Readable(alliance) and Readable(horde) and Readable(max)) then return end
+    OnTick("Alliance", alliance)
+    OnTick("Horde", horde)
+    local allianceEta, hordeEta = Eta("Alliance", alliance, max), Eta("Horde", horde, max)
+    if allianceEta == nil or hordeEta == nil or not (allianceEta or hordeEta) then
+        winSide = nil
+        return Stop(win)
+    end
+    local side, eta = "Alliance", allianceEta
+    if hordeEta and (not eta or hordeEta < eta) then side, eta = "Horde", hordeEta end
+    local now = GetTime()
+    if side ~= winSide then winSide, winFrom = side, now end
+    Run(win, winFrom, now + eta - winFrom, TEXT_WINS[side], FLAG_ICONS[side])
+end
+
+local function Durations()
+    local account = ns.AccountSettings()
+    if type(account.pvpCaptureTimes) ~= "table" then account.pvpCaptureTimes = {} end
+    local times = account.pvpCaptureTimes
+    if not times[instanceID] then times[instanceID] = {} end
+    return times[instanceID]
+end
+
+local function CaptureBar(name)
+    local b = captureBars[name]
+    if b then return b end
+    b = { setting = "bgTimerCaptures" }
+    NewRow(b)
+    BARS[#BARS + 1] = b
+    captureBars[name] = b
+    return b
+end
+
+local function StartCapture(name, node)
+    local duration = Durations()[node.kind]
+    if not duration or not S.Get("bgTimerCaptures") then return end
+    local b = CaptureBar(name)
+    Run(b, node.from, duration, name, POI_ICONS)
+    b.icon:SetTexCoord(C_Minimap.GetPOITextureCoords(node.index))
+end
+
+local function OnNode(name, index)
+    local node = nodes[name]
+    if not node then
+        nodes[name] = { index = index }
+        return
+    end
+    if node.index == index then
+        node.confirmed = true
+        return
+    end
+    local was, confirmed = node.index, node.confirmed
+    node.index, node.confirmed = index, false
+    local kind = D.contested[index]
+    if kind then
+        if not D.contested[was] then node.prior = was end
+        node.kind, node.from, node.learn = kind, GetTime(), confirmed
+        return StartCapture(name, node)
+    end
+    local took = node.from and math.floor(GetTime() - node.from + 0.5)
+    local range = took and CAPTURE_RANGES[node.kind]
+    if node.learn and index ~= node.prior and took >= range[1] and took <= range[2] then
+        Durations()[node.kind] = took
+    end
+    node.from, node.learn = nil, nil
+    if captureBars[name] then Stop(captureBars[name]) end
+end
+
+local function OnPois()
+    if not map or not (S.Get("bgTimerCaptures") or S.Get("bgTimerWin")) then return end
+    local alliance, horde = 0, 0
+    for _, id in ipairs(C_AreaPoiInfo.GetAreaPOIForMap(map.uiMap)) do
+        local poi = C_AreaPoiInfo.GetAreaPOIInfo(map.uiMap, id)
+        local index = poi and poi.textureIndex
+        if Readable(index) and Readable(poi.name) then
+            OnNode(poi.name, index)
+            local side = D.held[index]
+            if side == "Alliance" then alliance = alliance + 1 elseif side == "Horde" then horde = horde + 1 end
+        end
+    end
+    OnHeld("Alliance", alliance)
+    OnHeld("Horde", horde)
+    if map.resources then OnResources() end
+end
+
 local function OnWidget(info)
     local id = info.widgetID
+    if map and id == map.resources then return OnResources() end
     local side = CAPTURE_WIDGETS[id]
     if not side then return end
     local count = Captures(id)
@@ -179,15 +306,26 @@ end
 local function OnZone()
     local _, kind = IsInInstance()
     inBattleground = kind == PVP_INSTANCE
+    instanceID = select(8, GetInstanceInfo())
+    map = inBattleground and D.maps[instanceID] or nil
     wipe(captures)
+    wipe(nodes)
+    wipe(rates)
+    wipe(last.Alliance)
+    wipe(last.Horde)
+    held.Alliance, held.Horde = 0, 0
+    winSide = nil
     Stop(rez)
     Stop(flags)
     Stop(start)
+    Stop(win)
+    for _, b in pairs(captureBars) do Stop(b) end
     for _, event in ipairs(BG_EVENTS) do
         if inBattleground then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
     if not inBattleground then return end
     for id in pairs(CAPTURE_WIDGETS) do captures[id] = Captures(id) end
+    OnPois()
 end
 
 local function OnEvent(_, event, ...)
@@ -204,6 +342,8 @@ local function OnEvent(_, event, ...)
         OnSpiritHealer()
     elseif event == "UPDATE_UI_WIDGET" then
         OnWidget(...)
+    elseif event == "AREA_POIS_UPDATED" then
+        OnPois()
     else
         Stop(rez)
     end
@@ -223,6 +363,7 @@ local function Apply()
     for _, b in ipairs(BARS) do
         if not S.Get(b.setting) then Stop(b) end
     end
+    if not (S.Get("bgTimerCaptures") or S.Get("bgTimerWin")) then wipe(nodes) end
     Place()
     holder.mover:SetShown(moving == true)
     holder:Show()

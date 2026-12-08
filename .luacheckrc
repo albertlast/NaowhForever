@@ -96,7 +96,7 @@ read_globals = {
     "GetFlyoutInfo", "GetFlyoutSlotInfo",
     "GetInstanceInfo", "GetInventoryItemDurability",
     "GetAreaSpiritHealerTime", "GetBattlefieldStatus", "GetBattlefieldPortExpiration", "GetMaxBattlefieldID",
-    "C_UIWidgetManager", "GetInventoryItemID",
+    "C_UIWidgetManager", "C_AreaPoiInfo", "GetInventoryItemID",
     "GetInventoryItemCooldown", "GetInventoryItemLink", "GetInventoryItemQuality", "GetInventoryItemTexture",
     "GetLootRollItemInfo", "GetLootRollItemLink", "GroupLootContainer", "GroupLootFrameIconFrame_OnEnter", "ResetCursor",
     "CursorUpdate", "NEED", "GREED", "PASS", "LOOT_ITEM", "LOOT_ITEM_MULTIPLE",
