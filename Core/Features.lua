@@ -202,6 +202,7 @@ ns.FEATURES = {
         newLayout = true,
         showBreadcrumbs = false,
         undermineReals = false,
+        pvpGuide = false,
     },
     statWeights = {
         enabled = false,

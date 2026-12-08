@@ -7,7 +7,8 @@ it stands, in a window of its own or filling the world map inside the dungeon. I
 tab has each faction's rewards by standing, with their prices; its PvP tab your rank this
 season, what each rank gives, what the Marks of Honor buy, and the battleground factions:
 Warsong Gulch's, Arathi Basin's, Alterac Valley's (with its insignia and Hero quests) and the
-Darkspear Islands'. Its Crafting page lists every
+Darkspear Islands'; with PvP Guide on, also the Premier PvP gear with its costs and upgrades,
+Field of Honor, Legacy Points from PvP, Gurubashi Arena and each battleground's levels. Its Crafting page lists every
 profession's recipes (gear, consumables, enchants), each with its skill and source; its Item Sets page every
 item set in Forever, with its pieces, where each comes from and its bonuses. Its Run Panel shows the run you are
 in (time, gold, XP, trash and each boss against your best run), and its Runs tab every run you
@@ -73,6 +74,8 @@ NaowhForever_DungeonJournal/
     Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
     Reals.lua          what the Undermine Trader sells for Tarnished Undermine Reals, and the faction page he is shown on, generated
+    PremierGear.lua    the Premier PvP gear each side's quartermasters sell, its Honor and Mark costs and ranks, and each rare armor piece's epic and seal, generated
+    PvP.lua            the PvP Guide's Field of Honor and Gurubashi Arena quests, Legacy challenge categories and battleground brackets, by hand
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
     View.lua           the view: per-draw answers, its events and redraws (J.View)
@@ -80,6 +83,7 @@ NaowhForever_DungeonJournal/
     DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, trash, the folded bosses
     BossPage.lua       a boss's own page: stacked (Boss Loot at Cursor) or compact (the dungeon map)
     FactionPage.lua    a faction's page and the PvP rank's, with the Marks of Honor
+    PvPGuide.lua       PvP Guide on the PvP rank's page: Premier gear by slot with costs and upgrades, Field of Honor, Legacy Points, Gurubashi Arena, battleground levels
     SearchPage.lua     a search over every dungeon, boss, item, quest reward and faction reward
     FinderPage.lua     the Loot Finder: its picks, then the loot that fits, each with its boss and dungeon
     CraftingPage.lua   the Crafting page: its picks, then the recipes that fit, each with its slot, skill and source
@@ -190,11 +194,12 @@ calls are on `ns`.
 | A setting or its default | `DungeonJournal.lua` (`UI.ModuleSettings("journal", ...)`; an on/off switch's default is in `Core/Features.lua`, `ns.FEATURES.journal`) and its card in `UI/SettingsPage.lua` |
 | The line a rank vendor shows for each rank, after a new build | `python Tools/build/rank_requirements.py` |
 | What the Undermine Trader sells for Reals | `python Tools/build/reals.py` |
+| The Premier PvP gear, its costs and upgrades, after a new build or a quartermaster change | `python Tools/build/premier_gear.py` |
 | A boss's, chest's, faction's or place's name in other languages, after a new one | `python Tools/build/game_names.py`, after `journal.py`, `factions.py` or the BiS List's data |
 
 `Data/Dungeons/*.lua`, `Data/Factions/*.lua`, `Data/Names/*.lua`, `Data/Items.lua`, `Data/ItemStats.lua`, Shared's `Data/ItemFacts.lua` and
 `Data/FactionItems.lua`, `Data/Build.lua`, `Data/QuestChains.lua`, `Data/BiSQuests.lua`, `Data/RankRequirements.lua`,
-`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua`, `Data/ItemSets.lua` and `Data/Reals.lua` are generated: change their
+`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua`, `Data/ItemSets.lua`, `Data/PremierGear.lua` and `Data/Reals.lua` are generated: change their
 source and rebuild rather than editing them, or the next build undoes the edit. Their builders
 write the one-line header and nothing else as comments.
 
@@ -674,6 +679,23 @@ in the pull request it opens.
   price; Where It Drops adds his price to an item's tooltip while Undermine Reals is on. `REAL_RGB` is
   the Real coin's brass.
 
+- PvP Guide (`pvpGuide`, off) adds its sections under the PvP rank's rewards and builds nothing while off.
+  The Premier armor is locked to one class, so My Class Only keeps your class's; the weapons and
+  accessories carry no class and are checked against what your class can use.
+- A Premier rare armor piece becomes its epic with its slot's Premier Emboldened Seal. Wowhead lists no
+  source for the epics, so `premier_gear.py` pairs them by name: the family word before the last
+  and the slot, which pairs every piece one to one (the build stops when one does not).
+- The seals' rank is not in the game's item table (its `RequiredPVPRank` is 0); it is the rank line
+  the quartermaster's Wowhead page shows, read with the prices.
+- Premier prices are Honor and Marks, not gold, so those rows pass the price column a ready-made
+  text and give it `PRICE_ROOM` more width.
+- Legacy Points from PvP are read live: the PvP Legacy challenges are the achievements in the game's
+  Ranks, Reputations and Season Journey categories (15597, 15598, 15620), and each one's points
+  come from `C_Traits.GetTraitCurrencyForAchievement`. Hidden ones are worth none and are left out.
+- Field of Honor lists weeks 1 to 5, the ones Wowhead Forever has; the Legacy challenges name
+  weeks up to 10, which join the list once their quests are known.
+- The battleground brackets and sizes are the game's `PVPDifficulty` and `BattlemasterList` rows for
+  the four battlegrounds the Journal has factions for.
 - New Layout is on by default (`newLayout` in `Core/Features.lua`); a player who turned it off
   keeps it off. Nothing it adds is built while it is off, and the window then draws the old lists.
 - Map Size (`mapSize`) grows the window wider by that share of the dungeon page's width, never

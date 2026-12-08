@@ -106,6 +106,7 @@ local S = ns.UI.ModuleSettings("journal", {
     rareAlertSoundKey = "file:gruntlinghorn",
     questHelp = true,
     showBreadcrumbs = F.showBreadcrumbs,
+    pvpGuide = F.pvpGuide,
     questsOpen = true,
     breadcrumbsOpen = false,
     showDoneQuests = false,

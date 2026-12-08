@@ -449,6 +449,7 @@ function ViewMixin:DrawRankSplit(info)
     self:Space(SECTION_SPACE)
     self:DrawSplitGrid(mainW)
     if count == 0 then self:Note(TEXT_NO_RANK_REWARDS) end
+    self:DrawPvPGuide(mainW)
     self:Column(0, width, math.max(sideBottom, self.cursor))
     self:Finish()
 end
@@ -471,5 +472,6 @@ function ViewMixin:DrawRank()
     self:DrawGrid()
     if count == 0 then self:Note(TEXT_NO_RANK_REWARDS) end
     self:DrawMarks()
+    self:DrawPvPGuide()
     self:Finish()
 end

@@ -175,6 +175,10 @@ local function NotYetTip(itemID, facts)
     GameTooltip:AddLine(J.NOT_YET, muted.r, muted.g, muted.b)
 end
 
+local function PriceString(price)
+    return type(price) == "string" and price or GetCoinTextureString(price)
+end
+
 local function NeedsLine(row)
     if not row.needs then return end
     local color = St.STANDING_RGB[row.needs]
@@ -187,7 +191,7 @@ local function ColumnLine(row)
     if not row.priced then
         GameTooltip:AddLine(ChanceLine(row.chance))
     elseif row.price then
-        GameTooltip:AddDoubleLine(TEXT_PRICE, GetCoinTextureString(row.price), muted.r, muted.g, muted.b, 1, 1, 1)
+        GameTooltip:AddDoubleLine(TEXT_PRICE, PriceString(row.price), muted.r, muted.g, muted.b, 1, 1, 1)
     else
         GameTooltip:AddDoubleLine(TEXT_PRICE, TEXT_PRICE_UNKNOWN, muted.r, muted.g, muted.b, muted.r, muted.g, muted.b)
     end
@@ -237,8 +241,10 @@ end
 local function PriceEnter(row)
     local muted = T.muted
     GameTooltip:SetText(TEXT_PRICE, 1, 1, 1)
-    if row.price then
-        GameTooltip:AddLine(GetCoinTextureString(row.price) .. TEXT_AT_QUARTERMASTER, 1, 1, 1, true)
+    if row.priceTip then
+        GameTooltip:AddLine(row.priceTip, 1, 1, 1, true)
+    elseif row.price then
+        GameTooltip:AddLine(PriceString(row.price) .. TEXT_AT_QUARTERMASTER, 1, 1, 1, true)
     else
         GameTooltip:AddLine(TEXT_NO_GOLD, muted.r, muted.g, muted.b, true)
     end
@@ -332,7 +338,7 @@ local function SetPrice(row, copper)
     row.chanceText:SetPoint("RIGHT", 0, 0)
     if copper then
         row.chanceText:SetTextColor(T.fg.r, T.fg.g, T.fg.b)
-        row.chanceText:SetText((Rep.PriceText(copper)))
+        row.chanceText:SetText(type(copper) == "string" and copper or Rep.PriceText(copper))
     else
         row.chanceText:SetTextColor(T.muted.r, T.muted.g, T.muted.b)
         row.chanceText:SetText(TEXT_NONE)
@@ -505,6 +511,7 @@ Kinds.item = {
         row.itemID, row.where = itemID, where
         row.boss, row.dungeon = nil, nil
         row.needs, row.toGo, row.exact = nil, nil, nil
+        row.priceTip = nil
         row.hover:Hide()
         row.stripe:SetShown(view.striped)
         local notYet = J.NotYet[itemID]

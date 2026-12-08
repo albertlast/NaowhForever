@@ -280,6 +280,8 @@ local function DeclareJournal()
             Toggle("showBreadcrumbs", "Breadcrumb Quests", "Lists the optional quests that lead you to a dungeon's quests."),
             Toggle("undermineReals", "Undermine Reals", "Marks bosses that still drop a Real today and lists what Reals buy.",
                 "real undermine trader currency booty bay"),
+            Toggle("pvpGuide", "PvP Guide", "Adds Premier gear, Field of Honor, Legacy Points and battleground levels to the PvP tab.",
+                "pvp honor marks premier seal field arena legacy battleground bracket"),
         },
     })
     page:Card({

@@ -132,6 +132,7 @@ function ViewMixin:DrawCard(entry, number, shown, query, x, w)
     if entry.standing then return self:DrawTier(entry, shown, query, x, w) end
     if entry.reals then return self:DrawRealsCard(entry, shown, x, w) end
     if entry.rewards then return self:DrawRankCard(entry, x, w) end
+    if entry.premier then return self:DrawPremierCard(entry, x, w) end
     if entry.trash and self.trashColumns then return self:DrawTrash(entry, shown, query, x, w) end
     return self:DrawBoss(entry, number, shown, query, x, w)
 end
@@ -393,6 +394,8 @@ function View.New(parent)
     view.repLogData = { quests = {} }
     view.repLogList, view.repLogPool = {}, {}
     view.repList, view.repPool = {}, {}
+    view.fieldList, view.fieldPool = {}, {}
+    view.arenaList, view.arenaPool = {}, {}
     view.trackCounts = {}
     view.openRecipes = {}
     view.questList, view.questPool = {}, {}

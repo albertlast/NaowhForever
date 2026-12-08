@@ -39,6 +39,7 @@ globals = {
 -- how a misspelled global, or one Forever does not have, gets caught.
 read_globals = {
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
+    "GetAchievementInfo", "GetCategoryNumAchievements",
     "C_PlayerInfo", "GetLocale", "Screenshot", "AbbreviateLargeNumbers", "AbbreviateNumbers",
     "SetOverrideBinding", "SetOverrideBindingClick", "ClearOverrideBindings",
     "CLASS_SORT_ORDER", "CreateAbbreviateConfig",
