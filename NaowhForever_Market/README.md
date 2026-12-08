@@ -680,10 +680,15 @@ NaowhForever_Market/
   posting all day never crowds the Ledger's rows; at most `LEDGER_POSTED_ITEMS` (1000) items are kept per character,
   the one posted longest ago going first, checked only when an item gets its first count. Posts are counted from
   this version on and are not dated, so Items' Posted is every post kept, whatever the range.
+- A sold auction's mail pays its price less the cut plus the deposit back (Blizzard's `MailFrame.lua` shows
+  `bid + deposit - consignment`). The sale row is that less the deposit (the invoice's sixth return), and the deposit
+  is its own Auction Fees row with no item, so the earned total is unchanged and the fee it paid when posted nets
+  out. A sale mail with no invoice has no deposit to read and stays one row.
 - Items, and the tooltip lines, read the Ledger's own rows (`Market.Resale`): bought is what auction house
   purchases cost (vendor purchases and what you crafted or looted never count), sold is what auction sales paid
   after the cut, and expired and cancelled are the Failed rows. All are counts of items, not auctions, since a
-  commodity auction sells a part at a time. Profit is sold times the gap between the average sell and buy price,
+  commodity auction sells a part at a time. Profit is the gap between the average sell and buy price times as many
+  as were both bought and sold (the fewer of the two), so selling what you looted or crafted adds nothing to it;
   shown only for an item both bought and sold. The sell rate is sold over sold, expired and cancelled.
   A row kept by name (an item not cached when it sold) counts for its item once the client knows the name.
 - Items follows the page's characters and range like the lists, and its name filter is theirs. Below
@@ -691,8 +696,8 @@ NaowhForever_Market/
   rows, so it keeps its own sort (`sortLedgerItems`), most profit first.
 - The tooltip's Your Buy Price, Your Sell Rate and Your Sold and Expired are off by default, like the other
   tooltip lines past the prices, and show on both styles. They add up every character's rows once, into an index
-  built again only after an auction row or a post is added (`Ledger.version`), since a tooltip is built five times
-  a second. They show what the Ledger kept even after Record Gold is turned off.
+  built again only after an auction row or a post is added or a character is forgotten (`Ledger.version`), since a
+  tooltip is built five times a second. They show what the Ledger kept even after Record Gold is turned off.
 - The first Buy page, with its Favourites and saved searches, is gone: Blizzard's own Buy tab is
   what players buy in. Its saved data (`marketFavourites`, `marketSearches`, `sortBuy`) and the old Open at
   the Auctioneer setting (`openAtAuctioneer`) are left as they were, unread; the Searches view below keeps
@@ -1710,8 +1715,9 @@ The Ledger:
 159. Buy an item and a commodity in Blizzard's auction house window: Purchases lists both with their price.
      Post an auction: its deposit shows in Other as Auction Fees.
 160. After an auction sells, take its gold from the mailbox, by its mail and by Open All: Sales lists it once,
-     with the buyer and the gold you got. Take an expired auction's item back: Failed lists it; with full bags,
-     click it: nothing is listed until it really comes out of the mail, then once.
+     with the buyer and the gold you got less the deposit, and Other lists the deposit back as Auction Fees. Take
+     an expired auction's item back: Failed lists it; with full bags, click it: nothing is listed until it really
+     comes out of the mail, then once.
      Bid on an auction under its buyout: nothing in Purchases. Outbid: the refund is not in Other. Win it: it is in
      Purchases at your bid once you take it from the mail.
 161. Summary: the gold line runs over the picked range, hovering a point shows its time and gold, the cards

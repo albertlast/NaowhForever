@@ -13,7 +13,7 @@ local C = Market.C
 
 local STORE = "marketLedger"
 local SELL_PRICE = 11
-local INVOICE_COUNT = 11
+local INVOICE_DEPOSIT, INVOICE_COUNT = 6, 11
 local FIRST_BAG = 0
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
 local JUNK = Enum.ItemQuality.Poor
@@ -194,8 +194,10 @@ local function MailMoney(index)
     if not money or money <= 0 then return end
     local invoice, name, buyer = GetInboxInvoiceInfo(index)
     if invoice == SALE_INVOICE or Subject(subject, "sold") then
+        local deposit = select(INVOICE_DEPOSIT, GetInboxInvoiceInfo(index)) or 0
         local count = select(INVOICE_COUNT, GetInboxInvoiceInfo(index))
-        Expect("auction", ItemOf(name or Subject(subject, "sold")), count or 1, money, 1, buyer, key)
+        Expect("auction", ItemOf(name or Subject(subject, "sold")), count or 1, money - deposit, 1, buyer, key)
+        if deposit > 0 then Expect("deposit", 0, 0, deposit, 1, sender, key .. "|deposit") end
     elseif Subject(subject, "outbid") then
         Expect(nil, 0, 0, money, 1, nil, key)
     else

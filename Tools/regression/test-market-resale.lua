@@ -116,6 +116,9 @@ Check("an item never bought has no buy price and no profit", Resale.BuyPrice(swo
 Check("a row kept by name counts for its item once the name is known", Resale.Of(ORE).bought == 40
     and Resale.Of(ORE).posted == 40)
 Check("an item with no auction rows has nothing", Resale.Of(12345) == nil)
+Row("auction", 4306, 1, -100)
+Row("auction", 4306, 50, 50000)
+Check("profit counts only as many sold as were bought", Resale.Profit(Resale.Of(4306)) == 1 * (1000 - 100))
 
 local list, out = {}, {}
 Resale.Items(Ledger.Characters({}), t.now + 101, out, list)

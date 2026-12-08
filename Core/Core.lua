@@ -1474,6 +1474,8 @@ function ns.ForgetCharacter(char)
         end
     end
     if ns.Characters and ns.Characters.onChange then ns.Characters.onChange() end
+    local ledger = ns.Market and ns.Market.Ledger
+    if ledger then ledger.version = ledger.version + 1 end
 end
 
 function ns.MarkSeen()

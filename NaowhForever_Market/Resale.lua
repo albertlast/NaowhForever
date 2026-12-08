@@ -89,7 +89,8 @@ end
 
 function Resale.Profit(entry)
     if entry.bought > 0 and entry.sold > 0 then
-        return entry.got - math.floor(entry.sold * entry.paid / entry.bought)
+        local n = math.min(entry.sold, entry.bought)
+        return math.floor(n * entry.got / entry.sold) - math.floor(n * entry.paid / entry.bought)
     end
 end
 

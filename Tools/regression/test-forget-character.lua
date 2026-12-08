@@ -32,7 +32,7 @@ local sv = {
 
 local changed = 0
 local ns = { AccountSettings = function() return sv.account end,
-    Characters = { onChange = function() changed = changed + 1 end } }
+    Characters = { onChange = function() changed = changed + 1 end }, Market = { Ledger = { version = 4 } } }
 local chunk = assert(loadstring(core:sub(first, last - 1)))
 local MY_GUID = "Player-3-0000CCCC"
 setfenv(chunk, setmetatable({ ns = ns, DB = function() return sv end, UnitGUID = function() return MY_GUID end },
@@ -52,6 +52,7 @@ check("every other character kept", sv.charActive[KEPT] == "Raid" and sv.charAct
     and sv.account.bisActive[KEPT] == 4 and sv.account.alts["Realm 7-Alliance"].Kreyn)
 check("other account data untouched", sv.account.scrapItems[6948] and sv.account.windowScale == 100)
 check("an open Characters window is told", changed == 1)
+check("the Ledger's tooltip index is built again", ns.Market.Ledger.version == 5)
 
 sv.charGuid[KEPT] = nil
 ns.ForgetCharacter(KEPT)

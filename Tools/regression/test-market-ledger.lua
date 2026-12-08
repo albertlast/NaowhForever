@@ -52,7 +52,7 @@ end
 env.GetInboxInvoiceInfo = function(i)
     local v = inbox[i].invoice
     if not v then return end
-    return v.kind, v.name, v.buyer, v.bid or 0, v.buyout or 0, 0, 0, 0, 0, 0, v.count
+    return v.kind, v.name, v.buyer, v.bid or 0, v.buyout or 0, v.deposit or 0, 0, 0, 0, 0, v.count
 end
 env.GetInboxItemLink = function(i, a) local item = inbox[i].items and inbox[i].items[a] return item and "item:" .. item.id end
 env.GetInboxItem = function(i, a) local item = inbox[i].items[a] return "Item", item.id, 1, item.count end
@@ -266,6 +266,16 @@ inbox[5] = { sender = "Alt", subject = "gold", money = 100, days = 3 }
 env.AutoLootMailItem(5)
 Gold(100)
 Check("gold from a player is Mail with who sent it", Last().kind == "mail" and Last().who == "Alt")
+inbox[8] = { sender = "Auction House", subject = "Auction successful: Item 2589", money = 1050, days = 29,
+    invoice = { kind = "seller", name = "Item 2589", buyer = "Bidder", bid = 1000, deposit = 100, count = 1 } }
+before = Rows()
+env.TakeInboxMoney(8)
+Gold(1050)
+Check("a sale is what it paid less the deposit its mail refunds", Rows() == before + 2
+    and Last(1).kind == "auction" and Last(1).amount == 950 and Last(1).who == "Bidder")
+Check("the refunded deposit is its own Auction Fees row, so the gold still adds up", Last().kind == "deposit"
+    and Last().item == 0 and Last().amount == 100 and Ledger.View("deposit", 100) == "other")
+inbox[8] = nil
 Gold(-30)
 Check("gold spent at the mailbox is postage", Last().kind == "postage")
 env.SendMail("Alt", "gold", "")
@@ -295,7 +305,7 @@ Check("further apart each is kept", #data.goldAt == samples + 2 and data.gold[#d
 local chars = Ledger.Characters({})
 Check("the account's characters are listed", #chars == 1 and chars[1].guid == "Player-1")
 local sum = Ledger.Summary(chars, 0)
-Check("sales add up vendor and auction sales", sum.sales == 50 + 5 + 14 + 100 + 950 + 950 + 40)
+Check("sales add up vendor and auction sales", sum.sales == 50 + 5 + 14 + 100 + 950 + 950 + 40 + 950)
 Check("purchases add up what was bought", sum.purchases == 40 + 75 + 500 + 1234 + 500 + 100)
 Check("the top sale is the item that earned most", sum.topSale == "Linen Cloth")
 Check("the top purchase too", sum.topPurchase == 2770)
@@ -308,7 +318,7 @@ Check("a view's rows are numbers", #out == 3 and type(out[1]) == "number")
 local d, i = Ledger.Row(chars, out[1])
 Check("and read back to their character and row", d == data and d.kind[i] == "cancelled")
 Ledger.Collect(out, chars, "sales", 0, function(rd, ri) return rd.item[ri] == 2589 end)
-Check("a match narrows a view", #out == 4)
+Check("a match narrows a view", #out == 5)
 Ledger.Collect(out, chars, "sales", t.now + 1)
 Check("rows before the range are left out", #out == 0)
 
