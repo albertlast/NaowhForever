@@ -103,6 +103,7 @@
     <Script file="Loot\Mail.lua"/>
     <Script file="Loot\Characters.lua"/>
     <Script file="Loot\CharactersWindow.lua"/>
+    <Script file="Loot\TaskList.lua"/>
     <Script file="Interface\TownMailboxes.lua"/>
     <Script file="Interface\TownSpiritHealers.lua"/>
     <Script file="Interface\TownTravel.lua"/>

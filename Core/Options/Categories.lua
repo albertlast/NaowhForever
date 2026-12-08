@@ -107,7 +107,8 @@ local CATEGORIES = {
       subtitle = "Looting, junk, vendors and mail.",
       pages = {
           { name = "Loot", cards = { "QoL/Loot & Items:lootFeed", "QoL/Loot & Items:lootRolls", "QoL/Loot & Items:lootRollBars", "QoL/Loot & Items:lootTrade",
-              "QoL/Loot & Items:characters", "QoL/Loot & Items:Open Characters", "QoL/Interface:undermineReal" } },
+              "QoL/Loot & Items:characters", "QoL/Loot & Items:Open Characters", "QoL/Loot & Items:taskList",
+              "QoL/Interface:undermineReal" } },
           { name = "Bags & Junk", cards = { "QoL/Loot & Items:bagCleanup", "QoL/Loot & Items:bagSpace",
               "QoL/Loot & Items:destroyCheapest", "QoL/Loot & Items:scrapMarker",
               "QoL/Loot & Items:Open Junk List", "QoL/Loot & Items:bankMarker" } },

@@ -17,7 +17,7 @@ local TEXT_OWNED = ns.L("Total owned")
 local TEXT_FORGET_TITLE = ns.L("Forget a character")
 local TEXT_NONE = ns.L("No characters recorded yet.")
 local TEXT_FORGET = ns.L("Forget %s on %s? It comes back the next time you log in on it with a Mail & Alts option on.")
-local APPLY_KEYS = { enabled = true, altCounts = true, mailAlts = true, mailExpiry = true, lootFeed = true,
+local APPLY_KEYS = { enabled = true, altCounts = true, mailAlts = true, mailExpiry = true, taskList = true, lootFeed = true,
     lootFeedBank = true, watchList = true }
 
 local realmKey, me, bankOpen, mailPending
@@ -28,7 +28,7 @@ local function CountsOn()
 end
 
 local function RosterOn()
-    return S.Get("enabled") and (S.Get("altCounts") or S.Get("mailAlts") or S.Get("mailExpiry"))
+    return S.Get("enabled") and (S.Get("altCounts") or S.Get("mailAlts") or S.Get("mailExpiry") or S.Get("taskList"))
 end
 
 local function BankOn()
@@ -160,6 +160,7 @@ local function ScanMail()
     end
     local c = Me()
     c.mail, c.mailCount, c.mailExpires = items, total or shown, soonest
+    if ns.TaskListRefresh then ns.TaskListRefresh() end
 end
 
 local function OnEvent(_, event, arg)

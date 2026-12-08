@@ -36,7 +36,7 @@ local Characters = {}
 ns.Characters = Characters
 
 local function On()
-    return S.Get("enabled") and S.Get("characters")
+    return S.Get("enabled") and (S.Get("characters") or S.Get("taskList"))
 end
 
 local function Mine()
@@ -157,6 +157,7 @@ local function Flush()
     end
     wipe(pending)
     if Characters.onChange then Characters.onChange() end
+    if ns.TaskListRefresh then ns.TaskListRefresh() end
 end
 
 local function OnEvent(_, event)
@@ -237,6 +238,6 @@ function Characters.ForgetGUID(guid)
 end
 
 S.OnChange(function(key)
-    if key == "enabled" or key == "characters" then Apply() end
+    if key == "enabled" or key == "characters" or key == "taskList" then Apply() end
 end)
 ns.OnApply(Apply)
