@@ -7,6 +7,9 @@ local Kills = J.Kills
 
 local ZONE_EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS" }
 local UNIT_EVENTS = { "PARTY_KILL", "PLAYER_TARGET_CHANGED", "NAME_PLATE_UNIT_ADDED" }
+-- Dire Maul's wings join up inside one instance, so a later mob can mean you walked into another wing.
+local JOINED = { [429] = true }
+local INSTANCE_ID = 8
 
 local frame
 local shown
@@ -32,7 +35,7 @@ local function Saw(guid)
     if not guid or issecretvalue(guid) then return end
     local npc = J.NpcID(guid)
     if not (npc and J.SawNpc(npc)) then return end
-    sure = true
+    sure = not JOINED[select(INSTANCE_ID, GetInstanceInfo())]
     Check()
 end
 

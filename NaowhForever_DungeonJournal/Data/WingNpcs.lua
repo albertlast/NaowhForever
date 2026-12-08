@@ -1,4 +1,4 @@
--- WingNpcs.lua: the bosses and trash that live in only one wing of Scarlet Monastery, by NPC ID, by hand.
+-- WingNpcs.lua: the bosses and trash that live in only one wing of Scarlet Monastery, and Dire Maul's bosses by wing, by NPC ID, by hand.
 local J = _G.NaowhForever.Journal
 
 J.WingNpcs = {
@@ -35,4 +35,25 @@ J.WingNpcs = {
     [4301] = "ScarletMonasteryCathedral",
     [4302] = "ScarletMonasteryCathedral",
     [4303] = "ScarletMonasteryCathedral",
+    [11489] = "DireMaulWest",
+    [11488] = "DireMaulWest",
+    [11487] = "DireMaulWest",
+    [11496] = "DireMaulWest",
+    [11486] = "DireMaulWest",
+    [11467] = "DireMaulWest",
+    [14506] = "DireMaulWest",
+    [14690] = "DireMaulWest",
+    [14354] = "DireMaulEast",
+    [11490] = "DireMaulEast",
+    [13280] = "DireMaulEast",
+    [14327] = "DireMaulEast",
+    [11492] = "DireMaulEast",
+    [16097] = "DireMaulEast",
+    [14326] = "DireMaulNorth",
+    [14322] = "DireMaulNorth",
+    [14321] = "DireMaulNorth",
+    [14323] = "DireMaulNorth",
+    [14325] = "DireMaulNorth",
+    [11501] = "DireMaulNorth",
+    [14324] = "DireMaulNorth",
 }
