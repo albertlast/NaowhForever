@@ -9,6 +9,7 @@ local MAX_LINES = 3
 local TEXT_DROPS = ns.L("Drops from %s")
 local TEXT_MORE = ns.L("and %d more")
 local TEXT_TRASH = ns.L("Trash")
+local TEXT_REALS = ns.L("Sold for %d Tarnished Undermine Reals by the Undermine Trader")
 local PLACE = "%s, %s"
 local CHANCE = " (%d%%)"
 
@@ -46,9 +47,11 @@ local function OnItemTooltip(tooltip, data)
     local owner = tooltip:GetOwner()
     if owner and owner.journalItem then return end
     if not sources then Index() end
+    local muted = T.muted
+    local reals = J.Reals.On() and J.Reals.Cost(id)
+    if reals then tooltip:AddLine(TEXT_REALS:format(reals), muted.r, muted.g, muted.b) end
     local list = sources[id]
     if not list then return end
-    local muted = T.muted
     for i = 1, math.min(#list, MAX_LINES) do
         local source = list[i]
         local text = TEXT_DROPS:format(source.where)

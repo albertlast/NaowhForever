@@ -278,6 +278,8 @@ local function DeclareJournal()
                 "set tier bonus pieces armor pvp"),
             Toggle("questHelp", "Quest Help", "Warns before a quest is lost, and shows what quests and summons need."),
             Toggle("showBreadcrumbs", "Breadcrumb Quests", "Lists the optional quests that lead you to a dungeon's quests."),
+            Toggle("undermineReals", "Undermine Reals", "Marks bosses that still drop a Real today and lists what Reals buy.",
+                "real undermine trader currency booty bay"),
         },
     })
     page:Card({

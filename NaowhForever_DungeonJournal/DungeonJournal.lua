@@ -85,6 +85,7 @@ local S = ns.UI.ModuleSettings("journal", {
     itemSets = F.itemSets,
     newLayout = F.newLayout,
     runPanel = F.runPanel,
+    undermineReals = F.undermineReals,
     runCompact = false,
     runAlpha = 1,
     runScale = 1,

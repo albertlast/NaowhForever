@@ -69,6 +69,7 @@ local TEXT_OF = ns.L("%d / %d")
 local TEXT_NEXT = ns.L("Next")
 local TEXT_BIS = ns.L("BiS")
 local TEXT_QUEST = ns.L("Quest")
+local TEXT_REAL = ns.L("Real")
 local TEXT_GOT = ns.L("Got %s")
 local TEXT_FOOT = ns.L("%s Deaths %s   %s Outside %s   %s Need won %s of %s")
 local TEXT_NEW_BEST = ns.L("New best, %s faster")
@@ -406,6 +407,7 @@ local function SetTags(row, run, boss, killed)
     else
         if MissingBis(boss) then count = AddTag(row, count, TEXT_BIS, St.BIS_RGB) end
         if QuestFor(boss) then count = AddTag(row, count, TEXT_QUEST, St.CARRIED_RGB) end
+        if J.Reals.Today(boss) then count = AddTag(row, count, TEXT_REAL, St.REAL_RGB) end
     end
     for i = count + 1, #row.pills do row.pills[i]:Hide() end
     return count > 0

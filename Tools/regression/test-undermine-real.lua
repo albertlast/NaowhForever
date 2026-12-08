@@ -20,7 +20,11 @@ local ns = {
 }
 function ns.OnApply() end
 local mine = {}
-ns.Shared.CharacterData = function() return mine end
+local stored
+ns.Shared.CharacterData = function(_, create)
+    if create then stored = mine end
+    return stored
+end
 
 local now, untilReset = 1000, 3600
 local env = setmetatable({
@@ -67,6 +71,7 @@ for encounter, npc in pairs(UR.BOSSES) do
     check("encounter " .. encounter .. " is NPC " .. npc .. " in the journal", journal[encounter] == npc)
 end
 
+check("asking about a kill saves nothing for the character", UR.KilledToday(234) == false and stored == nil)
 check("an unlisted encounter is ignored", UR.Killed(1, "Nobody") == false and UR.Name() == nil)
 
 check("a listed boss's first kill of the day starts the reminder", UR.Killed(234, "Fineous Darkvire") == true)
@@ -80,6 +85,10 @@ check("a second kill the same day does not start it", UR.Killed(234, "Fineous Da
 now = now + untilReset
 check("after the daily reset the boss counts again", UR.Killed(234, "Fineous Darkvire") == true)
 check("an old day's kills are dropped", next(mine.got) == 234 and mine.got[234] == now + untilReset)
+check("a boss killed today is reported killed", UR.KilledToday(234) == true and UR.KilledToday(232) == false)
+now = now + untilReset
+check("and not after the next reset", UR.KilledToday(234) == false)
+now = now - untilReset
 
 check("looting another boss leaves the reminder", UR.Looted(npcs[9017] and 9017 or 0) == false and UR.Name() ~= nil)
 check("looting the boss ends it", UR.Looted(UR.BOSSES[234]) == true and UR.Name() == nil)

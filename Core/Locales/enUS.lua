@@ -9655,3 +9655,12 @@ L["Forget a character you deleted or no longer play, and everything saved for it
 L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = true
 L["/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"] = true
 L["departs %s"] = true
+L["REAL"] = true
+L["Drops a Tarnished Undermine Real today"] = true
+L["Real"] = true
+L["Undermine Trader"] = true
+L["You have %d of %d Tarnished Undermine Reals"] = true
+L["%d Reals"] = true
+L["Sold for %d Tarnished Undermine Reals by the Undermine Trader"] = true
+L["Undermine Reals"] = true
+L["Marks bosses that still drop a Real today and lists what Reals buy."] = true

@@ -12,6 +12,7 @@ local S = J.Settings
 local Loot = J.Loot
 local Quests = J.Quests
 local Rep = J.Reputation
+local Reals = J.Reals
 local ViewMixin = J.View.Mixin
 local St = J.Style
 local QUEST = J.C.QUEST
@@ -72,6 +73,9 @@ local TEXT_NO_REWARDS = ns.L("WoW Forever's build %s has no rewards for it yet: 
 local TEXT_NOTHING_HERE = ns.L("Nothing here for you: of its rewards, %s. Turn %s off in Filters to see them.")
 local TEXT_THAT_FILTER, TEXT_THOSE_FILTERS = ns.L("that filter"), ns.L("those filters")
 local TEXT_LIST = ", "
+local TEXT_REALS_TRADER = ns.L("Undermine Trader")
+local TEXT_REALS_HAVE = ns.L("You have %d of %d Tarnished Undermine Reals")
+local TEXT_REALS_COST = ns.L("%d Reals")
 
 local EMPTY = {}
 
@@ -180,6 +184,32 @@ function ViewMixin:DrawRankCard(entry, x, w)
     return self:CloseCard(card, top)
 end
 
+function ViewMixin:DrawRealsCard(entry, shown, x, w)
+    local top = self.cursor
+    local card = self:OpenCard(x, w)
+    local have = Reals.Count()
+    local right = have < entry.reals and Rep.ToGoText(entry.reals - have, true) or nil
+    self:Add("tier", TEXT_REALS_COST:format(entry.reals), ns.THEME.fg, have >= entry.reals, right, shown)
+    self:Space(BOSS_LOOT_GAP)
+    self.column = NO_COLUMN
+    for _, id in ipairs(entry.items) do
+        if self:Listed(id) then self:AddItem(id, nil, nil) end
+    end
+    self.column = nil
+    return self:CloseCard(card, top)
+end
+
+function ViewMixin:DrawReals(width)
+    local total = self:GatherTiers(Reals.Stock())
+    local have, cap, icon = Reals.Count()
+    self.watchReals = true
+    self:Space(SECTION_SPACE)
+    self:Section(TEXT_REALS_TRADER, total)
+    self:Space(SECTION_SPACE)
+    self:Add("line", icon, TEXT_REALS_HAVE:format(have, cap))
+    if width then self:DrawSplitGrid(width) else self:DrawGrid() end
+end
+
 function ViewMixin:GatherTiers(faction)
     local tiers, total = faction.tiers, 0
     for i = 1, #tiers do
@@ -228,6 +258,7 @@ function ViewMixin:DrawFactionSplit(faction, reaction)
     self:Space(SECTION_SPACE)
     self:DrawSplitGrid(mainW)
     if total == 0 then self:Note(self:HiddenWhy(faction)) end
+    if faction.key == Reals.Faction() and Reals.On() then self:DrawReals(mainW) end
     self:DrawBisNote()
     self:Column(0, width, math.max(sideBottom, self.cursor))
     self:Finish()
@@ -252,6 +283,7 @@ function ViewMixin:DrawFaction(faction)
     self:Space(SECTION_SPACE)
     self:DrawGrid()
     if total == 0 then self:Note(self:HiddenWhy(faction)) end
+    if faction.key == Reals.Faction() and Reals.On() then self:DrawReals() end
     self:DrawBisNote()
     self:Finish()
 end

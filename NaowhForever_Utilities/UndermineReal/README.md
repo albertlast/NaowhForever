@@ -23,6 +23,7 @@ NaowhForever_Utilities/UndermineReal/
 - `ENCOUNTER_END` with `success` starts it, and only a boss's first kill since the daily reset does: a boss's kill is stored on the character until `C_DateAndTime.GetSecondsUntilDailyReset()` passes, so killing it again the same day does not blink.
 - It ends when the boss's corpse is opened: `LOOT_OPENED` is read for `GetLootSourceInfo` GUIDs, and the NPC ID in the GUID is compared with the boss's. A click on the icon, or leaving the instance, also ends it.
 - Events are registered only while the module is on.
+- The Dungeon Journal's Undermine Reals reads `UR.BOSSES` and `UR.KilledToday` to mark the bosses that still drop a Real today.
 - The text is "Loot Real", short so it reads at a glance. `LABEL_GAP` is 4: the space between the icon and the text on whichever side the text sits.
 
 ## Checking

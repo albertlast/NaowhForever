@@ -44,6 +44,8 @@ local TEXT_NO_LOOT = ns.L("No boss loot known yet")
 local TEXT_OPEN_BOSS = ns.L("Click to open its page")
 local TEXT_KILLED_RUN = ns.L("Killed this run")
 local TEXT_NEXT = ns.L("Next boss")
+local TEXT_REAL_TAG = ns.L("REAL")
+local TEXT_REAL_TODAY = ns.L("Drops a Tarnished Undermine Real today")
 
 local function TipEnter(button)
     button.icon:SetVertexColor(T.fg.r, T.fg.g, T.fg.b)
@@ -91,6 +93,7 @@ local function BossEnter(row)
         GameTooltip:AddLine(TEXT_NEXT, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
     end
     if row.forever then GameTooltip:AddLine(ForeverLine()) end
+    if row.real then GameTooltip:AddLine(TEXT_REAL_TODAY, St.REAL_RGB.r, St.REAL_RGB.g, St.REAL_RGB.b) end
     if row.hidden > 0 then
         GameTooltip:AddLine(TEXT_FILTERED_LINE:format(row.hidden), T.muted.r, T.muted.g, T.muted.b, true)
     end
@@ -279,6 +282,11 @@ Kinds.boss = {
         row.forever = J.IsForeverBoss(boss)
         row.name:SetText(boss.name)
         local tag = J.BossTag(boss)
+        row.real = J.Reals.Today(boss)
+        if row.real then
+            local real = J.Colored(St.REAL_RGB, TEXT_REAL_TAG)
+            tag = tag and tag .. PLACE_DOT .. real or real
+        end
         SetTag(row, boss, tag)
         row.stats:SetWidth(0)
         row.stats:SetText(new and (row.hidden > 0 and ns.Color("muted", TEXT_FILTERED:format(row.hidden)) or "")

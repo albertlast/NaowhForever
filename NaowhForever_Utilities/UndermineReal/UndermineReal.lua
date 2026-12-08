@@ -47,6 +47,12 @@ function UR.Killed(encounterID, name)
     return true
 end
 
+function UR.KilledToday(encounterID)
+    local mine = ns.Shared.CharacterData(STORE)
+    local expires = mine and mine.got and mine.got[encounterID]
+    return expires ~= nil and expires > time()
+end
+
 function UR.Looted(npcID)
     local changed = false
     for id in pairs(pending) do
