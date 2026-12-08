@@ -75,18 +75,18 @@ end
 local function DrawBuy()
     local hit = Picked()
     if Sniper.State() == "buying" or Purchase.Busy() then
-        buy:SetText(TEXT_BUYING)
+        ns.SetButtonText(buy, TEXT_BUYING)
         return St.Enable(buy, false)
     end
     if not hit then
-        buy:SetText(TEXT_NOTHING)
+        ns.SetButtonText(buy, TEXT_NOTHING)
         return St.Enable(buy, false)
     end
     if hit.cost > GetMoney() then
-        buy:SetText(TEXT_POOR)
+        ns.SetButtonText(buy, TEXT_POOR)
         return St.Enable(buy, false)
     end
-    buy:SetText(TEXT_BUY:format(Items.Name(hit.itemID) or "", hit.count, Parts.Coins(hit.cost)))
+    ns.SetButtonText(buy, TEXT_BUY:format(Items.Name(hit.itemID) or "", hit.count, Parts.Coins(hit.cost)))
     St.Enable(buy, true)
 end
 
