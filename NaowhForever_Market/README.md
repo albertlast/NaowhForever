@@ -250,6 +250,8 @@ NaowhForever_Market/
   it and picks that item on the panel's Sell page; Blizzard's own Sell tab takes it too. Blizzard's tab
   locks the item with `C_Item.LockItem`, and Sell passes over locked slots, so the hook unlocks it.
   Blizzard's auction house code never reads that lock.
+  With the Sell tab showing, Blizzard's bag click sends empty slots to `SetPostItem` too, so the hook passes
+  over a location with no item in it.
 - A left-click on an Up Next row, with the panel showing, goes to `SetPostItem` the same way, so Blizzard's Sell tab
   shows the item and its listings beside the panel (Robin asked for this), and a click on the same row again searches
   both again. Blizzard's tab sends its own search inside `SetPostItem`, before the hook; The Market's follows on

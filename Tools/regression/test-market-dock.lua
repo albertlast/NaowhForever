@@ -224,7 +224,10 @@ Load("NaowhForever_Market/UI/Dock.lua", {
     AuctionHouseFrameDisplayMode = MODES,
     C_AddOns = { IsAddOnLoaded = function() return true end },
     C_AuctionHouse = { CloseAuctionHouse = function() closes = closes + 1 end },
-    C_Item = { UnlockItem = function(location) location.locked = false end },
+    C_Item = {
+        UnlockItem = function(location) location.locked = false end,
+        DoesItemExist = function(location) return not location.empty end,
+    },
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
     LibStub = function() return lib end,
     CreateFrame = function()
@@ -317,10 +320,15 @@ pickTab("buy")
 pickTab("mine")
 check("My Auctions takes Sell's place", Pages.mine.shown and not Pages.sell.shown)
 
-local location = {}
+local function Slot(empty) return { empty = empty, IsValid = function() return true end } end
+local location = Slot()
 ah:SetPostItem(location)
 check("right-clicking a bag item picks it on Sell", Pages.sell.shown and Pages.sell.picked == location)
 check("and unlocks it, so Sell can post it", not location.locked)
+local picked = location
+location = Slot(true)
+ah:SetPostItem(location)
+check("a click on an empty bag slot is left alone", Pages.sell.picked == picked and location.locked)
 
 row.click("prices")
 check("Price Graph docks The Market's window right of Blizzard's on its page", docking and docking.to == ah
@@ -344,7 +352,7 @@ docking = nil
 check("the window's X brings the panel back too", Dock.Shown() and row.picked == nil)
 
 row.click("farm")
-location = {}
+location = Slot()
 ah:SetPostItem(location)
 check("right-clicking a bag item while a page is docked brings the panel back on Sell with it",
     not window.shown and Dock.Shown() and Pages.sell.shown and Pages.sell.picked == location and not location.locked)
@@ -355,7 +363,7 @@ check("and stops its page", not Pages.sell.shown)
 check("with no button to bring it back", buttons == 0)
 check("Professions' panels go back beside Blizzard's window", ns.MarketAuctionWindow() == nil)
 check("the tabs under Blizzard's window stay", row.shown)
-location = {}
+location = Slot()
 ah:SetPostItem(location)
 check("a closed panel is not opened by a bag item", not Dock.Shown() and location.locked)
 row.click("prices")
@@ -435,7 +443,7 @@ check("and the panel and the tabs under Blizzard's window stay away", not Dock.S
 check("Professions' panels sit beside the window", ns.MarketAuctionWindow() == window)
 check("bag items and Farm's Sell count it as at the auction house", Dock.AtAuction())
 check("nothing sits above Blizzard's window", buttons == 0)
-location = {}
+location = Slot()
 ah:SetPostItem(location)
 check("right-clicking a bag item opens the window's Sell with it", opened == "sell"
     and Pages.sell.picked == location and not location.locked)
