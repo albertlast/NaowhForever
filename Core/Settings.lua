@@ -205,7 +205,7 @@ local S = UI.ModuleSettings("qol", {
     scrapMarkerModifier = "alt", scrapMarkerProtect = true, scrapMarkerSave = false,
     bankMarker = F.bankMarker, bankMarkerMode = "ask", bankMarkerScope = "account", bankMarkerSave = false,
     bankGroups = F.bankGroups, bankGroupsScope = "char",
-    scrapRuleWear = false, scrapRuleOld = false, scrapRuleLevels = 10,
+    scrapRuleGrey = true, scrapRuleWear = false, scrapRuleOld = false, scrapRuleLevels = 10,
     townCapitalsOnly = true, townSpiritHealers = true, townZoneLinks = true,
     townMap = F.townMap, townClass = true, townProfession = true, townFlight = true, townInn = true,
     townBank = true, townStable = false, townRepair = true,

@@ -96,6 +96,7 @@ local ITEMS = {
     [212] = { "Silver Bar", 7, 0, "", 2, 0, 15000 },
     [213] = { "Copper Ore", 7, 0, "", 1, 0, 1 },
     [214] = { "Broken Fang", 15, 0, "", 0, 0, 3 },
+    [215] = { "Torn Letter", 12, 0, "", 0, 0, 4 },
 }
 local LINKS = {}
 for id, item in pairs(ITEMS) do LINKS[id] = "[" .. item[1] .. "]" end
@@ -103,7 +104,7 @@ local QUALITY = { [0] = { hex = "|cff9d9d9d", r = 0.6, g = 0.6, b = 0.6 }, [1] =
     [2] = { hex = "|cff1eff00", r = 0.1, g = 1, b = 0 }, [3] = { hex = "|cff0070dd", r = 0, g = 0.4, b = 0.9 } }
 
 local DEFAULTS = { scrapMarkerModifier = "alt", enabled = true, scrapMarker = false, scrapMarkerVendor = "sell", scrapMarkerScope = "account",
-    scrapMarkerShow = true, scrapMarkerProtect = true, scrapMarkerSave = true, scrapRuleWear = false, scrapRuleOld = false,
+    scrapMarkerShow = true, scrapMarkerProtect = true, scrapMarkerSave = true, scrapRuleGrey = false, scrapRuleWear = false, scrapRuleOld = false,
     scrapRuleLevels = 10 }
 local state = {
     values = {}, listeners = {}, overlays = {}, refreshed = 0, account = {}, printed = {}, postCalls = 0,
@@ -683,6 +684,30 @@ check("nothing left: it stops", #state.sold == 6 and #timers == 0)
 check("one line of what it sold", Printed() == "Sold 6 junk items for 184c.")
 check("unmarked and unsellable items stay", state.bags[0][2] == 202 and state.bags[0][5] == 205
     and state.bags[1][3] == 205)
+
+-- Grey Items: an unmarked grey with a sell price sells; one on the keep list stays.
+wipe(state.sold)
+state.bags[0] = { 214, 205, 202, 204, 215 }
+state.bags[1] = {}
+Fire("MERCHANT_SHOW")
+RunTimers()
+check("Grey Items off: an unmarked grey stays", #state.sold == 0 and state.bags[0][1] == 214)
+Set("scrapRuleGrey", true)
+Fire("MERCHANT_SHOW")
+RunTimers()
+RunTimers()
+check("Grey Items on: the unmarked grey sells, and only it", #state.sold == 1 and state.sold[1] == 214
+    and state.bags[0][2] == 205 and state.bags[0][3] == 202 and state.bags[0][4] == 204)
+check("a grey quest item with a sell price stays", state.bags[0][5] == 215)
+wipe(state.sold)
+state.bags[0] = { 214 }
+state.account.scrapKeep = { [214] = true }
+Fire("MERCHANT_SHOW")
+RunTimers()
+check("a grey on the keep list stays", #state.sold == 0 and state.bags[0][1] == 214)
+state.account.scrapKeep = nil
+Set("scrapRuleGrey", false)
+wipe(state.sold)
 
 local function Refill()
     state.bags[0] = { 201, 201, 201, 201, 201, 201, 201, 201, 201, 201 }

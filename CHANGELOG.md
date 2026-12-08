@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+- Junk Marker: grey items now sell at the vendor without marking them first. A new Grey Items rule,
+  on by default, counts every grey item with a sell price as junk; Alt-click one to keep it
+  (/nf > QoL > Loot & Items > Junk Marker > Rules).
+
 ## 1.9.1
 
 ### Added

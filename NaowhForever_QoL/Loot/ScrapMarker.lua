@@ -59,7 +59,7 @@ local NEVER_RULED = { [""] = true, INVTYPE_BODY = true, INVTYPE_TABARD = true, I
     INVTYPE_QUIVER = true, INVTYPE_NON_EQUIP_IGNORE = true }
 local QUEST_GEAR = { [5092] = true, [5093] = true, [5094] = true }
 
-local RULE_WEAR, RULE_OLD = ns.L("Can't wear"), ns.L("Outlevelled")
+local RULE_WEAR, RULE_OLD, RULE_GREY = ns.L("Can't wear"), ns.L("Outlevelled"), ns.L("Grey")
 local TIPS = {
     sell = { ns.L("Junk: sold at the next vendor"), ns.L("Junk by rule: sold at the next vendor") },
     ask = { ns.L("Junk: offered at the next vendor"), ns.L("Junk by rule: offered at the next vendor") },
@@ -211,9 +211,13 @@ local function CanWear(classID, sub)
 end
 
 local function RuleMatch(id)
-    local wear, old = S.Get("scrapRuleWear"), S.Get("scrapRuleOld")
-    if not (wear or old) or Kept()[id] or QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) then return nil end
+    local wear, old, grey = S.Get("scrapRuleWear"), S.Get("scrapRuleOld"), S.Get("scrapRuleGrey")
+    if not (wear or old or grey) or Kept()[id] or QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) then return nil end
     local _, _, _, equipLoc, _, classID, sub = GetItemInfoInstant(id)
+    if grey and classID ~= QUEST_CLASS and classID ~= KEY_CLASS then
+        local name, _, quality, _, _, _, _, _, _, _, price = GetItemInfo(id)
+        if name and quality == POOR and price and price > 0 and not Protection(id) then return RULE_GREY end
+    end
     if (classID ~= WEAPON and classID ~= ARMOR) or NEVER_RULED[equipLoc or ""] then return nil end
     local name, _, quality, itemLevel, minLevel, _, _, _, _, _, price = GetItemInfo(id)
     if not name or not price or price == 0 or Protection(id) then return nil end
@@ -811,6 +815,8 @@ Shared.Settings.Page("QoL/Loot & Items", S):Card({
         { key = "scrapMarkerSave", label = "Save Marks", toggle = true,
           help = "Keep a mark after the item leaves your bags, so the next one you loot is junk too." },
         Group("Rules"),
+        { key = "scrapRuleGrey", label = "Grey Items", toggle = true,
+          help = "Every grey item with a sell price counts as junk." },
         { key = "scrapRuleWear", label = "Gear You Can't Wear", toggle = true,
           help = "Armour and weapons your class can never use count as junk." },
         { key = "scrapRuleOld", label = "Old Common Gear", toggle = true,
