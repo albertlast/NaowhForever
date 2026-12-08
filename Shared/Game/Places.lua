@@ -25,6 +25,8 @@ local function Load()
     if not world then return end
     for _, zone in ipairs(C_Map.GetMapChildrenInfo(world.mapID, Enum.UIMapType.Zone, true) or NONE) do
         zones[zone.name] = zones[zone.name] or zone.mapID
+        local lower = zone.name:lower()
+        zones[lower] = zones[lower] or zone.mapID
     end
 end
 
@@ -35,7 +37,7 @@ Places.SameMap = SameMap
 
 function Places.Zone(name)
     if not zones then Load() end
-    return zones[name]
+    return zones[name] or zones[name:lower()]
 end
 
 function Places.ShowMap(map)

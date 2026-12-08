@@ -11356,3 +11356,5 @@ L["Game windows are back to their usual size; each goes back to its usual place 
 L["EllesmereUI's Shifter is on and already moves these windows."] = "EllesmereUI的Shifter已开启，已经在移动这些窗口。"
 L["Type /nf windows reset to put the game's windows back in their usual place and size."] = "输入 /nf windows reset 将游戏窗口恢复到原来的位置和大小。"
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset：将游戏窗口恢复到原来的位置和大小"
+L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [区域或 #地图ID] <x> <y> [名称]，或 /nf way here：设置路径点（也可用 /way）"
+L["No zone called %s."] = "没有名为 %s 的区域。"

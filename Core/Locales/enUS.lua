@@ -9507,7 +9507,6 @@ L["Drop an item here to keep it stocked"] = true
 L["How many to keep in your bags."] = true
 L["Who Zones"] = true
 L["Adds the zone after a subzone in Who results, such as Lakeshire (Redridge Mountains)."] = true
-L["/nf way <x> <y> [name]: a waypoint at those coordinates on your current map"] = true
 L["You are not on a map that takes waypoints."] = true
 L["Consumable Timers"] = true
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = true
@@ -9950,3 +9949,5 @@ L["Game windows are back to their usual size; each goes back to its usual place 
 L["EllesmereUI's Shifter is on and already moves these windows."] = true
 L["Type /nf windows reset to put the game's windows back in their usual place and size."] = true
 L["/nf windows reset: the game's windows back in their usual place and size"] = true
+L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = true
+L["No zone called %s."] = true

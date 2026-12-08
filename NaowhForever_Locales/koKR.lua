@@ -11354,3 +11354,5 @@ L["Game windows are back to their usual size; each goes back to its usual place 
 L["EllesmereUI's Shifter is on and already moves these windows."] = "EllesmereUI의 Shifter가 켜져 있어 이미 이 창들을 옮깁니다."
 L["Type /nf windows reset to put the game's windows back in their usual place and size."] = "/nf windows reset을 입력하면 게임 창이 원래 위치와 크기로 돌아갑니다."
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset: 게임 창을 원래 위치와 크기로"
+L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [지역 또는 #지도ID] <x> <y> [이름], 또는 /nf way here: 웨이포인트 (/way도 가능)"
+L["No zone called %s."] = "%s(이)라는 지역이 없습니다."

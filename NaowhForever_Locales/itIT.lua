@@ -11354,3 +11354,5 @@ L["Game windows are back to their usual size; each goes back to its usual place 
 L["EllesmereUI's Shifter is on and already moves these windows."] = "Lo Shifter di EllesmereUI è attivo e sposta già queste finestre."
 L["Type /nf windows reset to put the game's windows back in their usual place and size."] = "Digita /nf windows reset per riportare le finestre di gioco alla posizione e dimensione abituali."
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset: riporta le finestre di gioco a posizione e dimensione abituali"
+L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [zona o #IDmappa] <x> <y> [nome], o /nf way here: un waypoint (anche /way)"
+L["No zone called %s."] = "Nessuna zona chiamata %s."

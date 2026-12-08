@@ -496,6 +496,12 @@ Waypoints
   outside a dungeon or raid to inside one, so it is done wherever you walked in. Every game
   waypoint placed since, a Journeys step included, drops it, and a waypoint set since by hand is
   left alone. A Journeys route or TomTom's arrow does not carry it.
+- `/nf way` takes a zone's name (any case, from `Places.Zone`, which knows the zones of the world you
+  are in) or a `#mapID` before the coordinates, or `here` for where you stand. Several `/way` lines in
+  one message become one route, and one bad line places none of them.
+- `/way` is ours only when no other addon has it at `PLAYER_LOGIN`, once every addon that loads at login
+  has registered its commands. The check reads both `SlashCmdList` and `hash_SlashCmdList`: the chat box
+  moves each command into the hash the first time anything is typed, and empties the list it came from.
 
 Senders
 - Forever names are a first name and a surname and are not unique, so a message's sender is

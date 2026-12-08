@@ -9,7 +9,7 @@ local function Read(path)
 end
 
 local function Fixture(badges)
-    local s = { printed = {}, opened = {}, barArgs = {}, abArgs = {}, toggled = 0, unlock = false }
+    local s = { printed = {}, opened = {}, barArgs = {}, abArgs = {}, toggled = 0, unlock = false, frames = {} }
     local ns = {
         UI = {},
         FEATURE_BADGES = badges, BADGES_LIVE = 1,
@@ -28,6 +28,15 @@ local function Fixture(badges)
     local env = setmetatable({
         NaowhForever = ns,
         SlashCmdList = {},
+        hash_SlashCmdList = {},
+        CreateFrame = function()
+            local f = { events = {} }
+            function f:RegisterEvent(e) self.events[e] = true end
+            function f:UnregisterAllEvents() self.events = {} end
+            function f:SetScript(_, fn) self.onEvent = fn end
+            s.frames[#s.frames + 1] = f
+            return f
+        end,
         print = function(msg) s.printed[#s.printed + 1] = msg end,
         strtrim = function(t) return (t:gsub("^%s+", ""):gsub("%s+$", "")) end,
     }, { __index = _G })
@@ -41,6 +50,11 @@ local function Fixture(badges)
     ns.Options.OpenModule = function(mod) s.opened[#s.opened + 1] = mod.command or mod.name end
     Load("Core/Commands.lua")
     s.ns, s.env = ns, env
+    function s.fire(event)
+        for _, f in ipairs(s.frames) do
+            if f.events[event] then f.onEvent(f, event) end
+        end
+    end
     return s
 end
 
@@ -133,6 +147,87 @@ do
     map = nil
     nf("way 10 10")
     check("no map here says so", #placed == 3 and s.printed[#s.printed]:find("not on a map", 1, true))
+end
+
+-- Zone names (any case) and #mapIDs, here, x,y with no space, and several /way lines in one go.
+do
+    local s = Fixture(0)
+    local placed, routes = {}, {}
+    s.ns.PlaceWaypoint = function(title, map, x, y) placed[#placed + 1] = { title, map, x, y } end
+    s.ns.PlaceWaypointRoute = function(title, stops) routes[#routes + 1] = { title = title, stops = stops } end
+    local shared = {}
+    local placesEnv = setmetatable({ _G = { NaowhForever = { Shared = shared } }, Enum = { UIMapType = { Zone = 3 } },
+        C_Map = {
+            GetBestMapForUnit = function() return 1429 end,
+            GetMapInfo = function(map)
+                return ({ [1429] = { mapID = 1429, parentMapID = 1415 }, [1415] = { mapID = 1415, parentMapID = 947 },
+                    [947] = { mapID = 947, parentMapID = 0 } })[map]
+            end,
+            GetMapChildrenInfo = function()
+                return { { mapID = 1429, name = "Elwynn Forest" }, { mapID = 1453, name = "Stormwind City" } }
+            end,
+        } }, { __index = _G })
+    for _, path in ipairs({ "Shared/Data/SameMaps.lua", "Shared/Game/Places.lua" }) do
+        local chunk = assert(loadfile(path))
+        setfenv(chunk, placesEnv)
+        chunk()
+    end
+    s.ns.Shared = shared
+    s.env.C_Map = {
+        GetBestMapForUnit = function() return 1426 end,
+        GetPlayerMapPosition = function() return { x = 0.4125, y = 0.655 } end,
+        GetMapInfo = function(map) if map == 1453 then return { mapID = map } end end,
+    }
+    local nf = s.env.SlashCmdList.NAOWHFOREVER
+    nf("way Elwynn Forest 45.2 67.8 Goldshire")
+    check("a zone's name before the numbers puts it on that zone", placed[1][1] == "Goldshire" and placed[1][2] == 1429
+        and placed[1][3] == 45.2 and placed[1][4] == 67.8)
+    nf("way stormwind city 50 50")
+    check("in any case", placed[2][2] == 1453 and placed[2][1] == "Waypoint")
+    nf("way #1453 40 60 Bank")
+    check("a #mapID works too", placed[3][2] == 1453 and placed[3][1] == "Bank" and placed[3][3] == 40)
+    nf("way 45.2,67.8")
+    check("x,y with no space is two numbers", placed[4][2] == 1426 and placed[4][3] == 45.2 and placed[4][4] == 67.8)
+    nf("way here")
+    check("here is where you stand", placed[5][2] == 1426 and math.abs(placed[5][3] - 41.25) < 0.001
+        and math.abs(placed[5][4] - 65.5) < 0.001 and placed[5][1] == "Waypoint")
+    nf("way HERE My Camp")
+    check("with its name", placed[6][1] == "My Camp")
+    local before = #s.printed
+    nf("way #99999 40 60")
+    nf("way Nowhere Land 40 60")
+    check("an unknown map or zone says so and places nothing", #placed == 6 and #s.printed == before + 2
+        and s.printed[before + 1] == "No zone called #99999." and s.printed[before + 2] == "No zone called Nowhere Land.")
+    nf("way 10 20 Camp /way Elwynn Forest 30 40 Mine\n/way 50 60")
+    local route = routes[1]
+    check("several /way lines at once are one route", #placed == 6 and route and #route.stops == 3
+        and route.stops[1][1] == "Camp" and route.stops[2][2] == 1429 and route.stops[2][1] == "Mine"
+        and route.stops[3][3] == 50 and route.stops[3][2] == 1426)
+    nf("way 10 20 /way 999 1")
+    check("one bad line places none of them", #routes == 1 and #placed == 6
+        and s.printed[#s.printed]:find("/nf way", 1, true))
+end
+
+-- /way is ours only when no other addon has it by login.
+do
+    local s = Fixture(0)
+    check("nothing is taken before login", s.env.SLASH_NAOWHFOREVERWAY1 == nil)
+    s.fire("PLAYER_LOGIN")
+    check("then /way is ours", s.env.SLASH_NAOWHFOREVERWAY1 == "/way" and s.env.SlashCmdList.NAOWHFOREVERWAY ~= nil)
+    local placed
+    s.ns.PlaceWaypoint = function(title, map, x, y) placed = { title, map, x, y } end
+    s.env.C_Map = { GetBestMapForUnit = function() return 1429 end }
+    s.env.SlashCmdList.NAOWHFOREVERWAY("45 67")
+    check("and places the waypoint as /nf way does", placed and placed[2] == 1429 and placed[3] == 45 and placed[4] == 67)
+    local t = Fixture(0)
+    t.env.SLASH_OTHERWAY1, t.env.SLASH_OTHERWAY2 = "/tt", "/WAY"
+    t.env.SlashCmdList.OTHERWAY = function() end
+    t.fire("PLAYER_LOGIN")
+    check("another addon's /way is left alone", t.env.SlashCmdList.NAOWHFOREVERWAY == nil and t.env.SLASH_NAOWHFOREVERWAY1 == nil)
+    local u = Fixture(0)
+    u.env.hash_SlashCmdList["/WAY"] = function() end
+    u.fire("PLAYER_LOGIN")
+    check("even once the chat box has filed it away", u.env.SlashCmdList.NAOWHFOREVERWAY == nil)
 end
 
 do

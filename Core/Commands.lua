@@ -29,10 +29,14 @@ local TEXT_HELP_TITLE = ns.L("Commands:")
 local TEXT_HELP_MODULE = ns.L("%s%s: opens %s")
 local TEXT_HELP_ALIAS = ns.L("%s%s or %s%s: opens %s")
 local TEXT_HELP_BADGES = ns.L("/nf badges id: your badge claim code")
-local TEXT_WAY_USAGE = ns.L("/nf way <x> <y> [name]: a waypoint at those coordinates on your current map")
+local TEXT_WAY_USAGE = ns.L("/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)")
 local TEXT_WAY_NO_MAP = ns.L("You are not on a map that takes waypoints.")
+local TEXT_WAY_NO_ZONE = ns.L("No zone called %s.")
 local TEXT_WAYPOINT = ns.L("Waypoint")
 local MAX_COORD = 100
+local WAY_SLASH, WAY_KEY = "/way", "NAOWHFOREVERWAY"
+local WAY_SPLIT = "%s*/[Ww][Aa][Yy]%s+"
+local WAY_HERE = "here"
 local HELP_LINES = {
     ns.L("/nf: opens the settings"),
     "/nf help: this list",
@@ -96,13 +100,72 @@ local function PrintHelp()
     if ns.FEATURE_BADGES == ns.BADGES_LIVE then print(TEXT_HELP_BADGES) end
 end
 
-local function WayCommand(text)
+local function Coords(text)
     local x, y, title = text:match("^(%d+[.,]?%d*),?%s+(%d+[.,]?%d*)%s*(.-)$")
+    if not x then x, y, title = text:match("^(%d+%.?%d*),(%d+%.?%d*)%s*(.-)$") end
     x, y = tonumber(((x or ""):gsub(",", "."))), tonumber(((y or ""):gsub(",", ".")))
-    if not x or x > MAX_COORD or y > MAX_COORD then return ns.Print(TEXT_WAY_USAGE) end
-    local map = C_Map.GetBestMapForUnit("player")
-    if not map then return ns.Print(TEXT_WAY_NO_MAP) end
-    ns.PlaceWaypoint(title ~= "" and title or TEXT_WAYPOINT, map, x, y)
+    if not x or x > MAX_COORD or y > MAX_COORD then return nil end
+    return x, y, title
+end
+
+local function WayStop(line)
+    local word, rest = line:match("^(%S+)%s*(.-)$")
+    if word:lower() == WAY_HERE then
+        local map = C_Map.GetBestMapForUnit("player")
+        local pos = map and C_Map.GetPlayerMapPosition(map, "player")
+        if not pos then return nil, TEXT_WAY_NO_MAP end
+        return { rest ~= "" and rest or TEXT_WAYPOINT, map, pos.x * MAX_COORD, pos.y * MAX_COORD }
+    end
+    local map
+    local id, after = line:match("^#(%d+)%s+(.*)$")
+    if id then
+        map, line = tonumber(id), after
+        if not C_Map.GetMapInfo(map) then return nil, TEXT_WAY_NO_ZONE:format("#" .. id) end
+    else
+        local zone, coords = line:match("^(%D-)%s*(%d.*)$")
+        if zone and zone ~= "" then
+            map, line = ns.Shared.Places.Zone(zone), coords
+            if not map then return nil, TEXT_WAY_NO_ZONE:format(zone) end
+        end
+    end
+    local x, y, title = Coords(line)
+    if not x then return nil, TEXT_WAY_USAGE end
+    map = map or C_Map.GetBestMapForUnit("player")
+    if not map then return nil, TEXT_WAY_NO_MAP end
+    return { title ~= "" and title or TEXT_WAYPOINT, map, x, y }
+end
+
+local function WayCommand(text)
+    local stops = {}
+    for line in (text:gsub(WAY_SPLIT, "\n") .. "\n"):gmatch("%s*(.-)%s*\n") do
+        if line ~= "" then
+            local stop, problem = WayStop(line)
+            if not stop then return ns.Print(problem) end
+            stops[#stops + 1] = stop
+        end
+    end
+    if #stops == 0 then return ns.Print(TEXT_WAY_USAGE) end
+    if #stops == 1 then return ns.PlaceWaypoint(unpack(stops[1])) end
+    ns.PlaceWaypointRoute(TEXT_WAYPOINT, stops)
+end
+
+local function WayTaken()
+    if hash_SlashCmdList[WAY_SLASH:upper()] then return true end
+    for key in pairs(SlashCmdList) do
+        local i = 1
+        while _G["SLASH_" .. key .. i] do
+            if _G["SLASH_" .. key .. i]:lower() == WAY_SLASH then return true end
+            i = i + 1
+        end
+    end
+    return false
+end
+
+local function AddWay(self)
+    self:UnregisterAllEvents()
+    if WayTaken() then return end
+    _G["SLASH_" .. WAY_KEY .. "1"] = WAY_SLASH
+    SlashCmdList[WAY_KEY] = WayCommand
 end
 
 BINDING_HEADER_NAOWHFOREVER = "Naowh Forever"
@@ -149,6 +212,10 @@ NaowhForever_BagSpacePickUp = SwitchedOff("Quality of Life")
 NaowhForever_FishingGearOff = SwitchedOff("Quality of Life")
 NaowhForever_MarketCancelNext = SwitchedOff("The Market")
 NaowhForever_ToggleTraining = SwitchedOff("Training Planner")
+
+local wayWatch = CreateFrame("Frame")
+wayWatch:RegisterEvent("PLAYER_LOGIN")
+wayWatch:SetScript("OnEvent", AddWay)
 
 SLASH_NAOWHFOREVERQUESTLIST1 = "/nfquests"
 SLASH_NAOWHFOREVERQUESTLIST2 = "/nfcompleto"
