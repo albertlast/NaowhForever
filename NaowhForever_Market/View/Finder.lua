@@ -103,7 +103,7 @@ end
 local function RowClicked(row, button)
     if button == "RightButton" then return row.finder.onRight(row.itemID, row.index) end
     if IsModifiedClick() then
-        local _, link = C_Item.GetItemInfo(row.itemID)
+        local _, link = C_Item.GetItemInfo(row.link or row.itemID)
         if link then HandleModifiedItemClick(link) end
         return
     end
@@ -117,7 +117,11 @@ local function RowEnter(row)
     row.hover:Show()
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
-    GameTooltip:SetItemByID(row.itemID)
+    if row.link then
+        GameTooltip:SetHyperlink(row.link)
+    else
+        GameTooltip:SetItemByID(row.itemID)
+    end
     GameTooltip:Show()
 end
 
@@ -174,13 +178,15 @@ local function DrawRows(finder)
     for i, id in ipairs(found) do
         local row = rows[i] or NewRow(finder)
         rows[i] = row
-        row.itemID, row.index = id, i
+        local variant, link
+        if finder.variant then variant, link = finder.variant(id) end
+        row.itemID, row.index, row.link = id, i, link
         row.stripe:SetShown(i % 2 == 0)
         row.picked:SetShown(id == finder.picked and (not one or at == i))
         row.icon.texture:SetTexture(C_Item.GetItemIconByID(id))
         local color = Items.QualityColor(id) or T.fg
         row.name:SetTextColor(color.r, color.g, color.b)
-        row.name:SetText(finder.names[id] or Items.Name(id))
+        row.name:SetText(variant or finder.names[id] or Items.Name(id))
         local scan = Finder.Scan(id)
         local note = side and side(i)
         row.price:SetText(note or scan and Parts.Coins(scan) or "")

@@ -29,13 +29,13 @@ local function SeeBrowse(results)
             local whole = key.itemSuffix == 0
             ns.AuctionSeen(key.itemID, price, whole and result.totalQuantity or nil, whole)
             local name = not whole and SuffixName(key)
-            if name then ns.AuctionSeenSuffix(key.itemID, name, price, true) end
+            if name then ns.AuctionSeenSuffix(key.itemID, name, price, true, key) end
         end
     end
     ns.AuctionSeenDone()
 end
 
-local function SeeRows(itemID, count, Info, arg, field, whole, full, name)
+local function SeeRows(itemID, count, Info, arg, field, whole, full, name, key)
     local shown = math.min(count, SEEN_ROWS)
     local lowest, last, quantity, rising = nil, nil, 0, true
     for i = 1, shown do
@@ -52,7 +52,7 @@ local function SeeRows(itemID, count, Info, arg, field, whole, full, name)
     local all = full and shown == count
     local exact = all or rising and lowest < last
     ns.AuctionSeen(itemID, lowest, all and quantity or nil, whole and exact)
-    if name then ns.AuctionSeenSuffix(itemID, name, lowest, exact) end
+    if name then ns.AuctionSeenSuffix(itemID, name, lowest, exact, key) end
     ns.AuctionSeenDone()
 end
 
@@ -80,7 +80,7 @@ local function OnEvent(_, event, arg)
             arg, "unitPrice", true, C_AuctionHouse.HasFullCommoditySearchResults(arg))
     elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
         SeeRows(arg.itemID, C_AuctionHouse.GetNumItemSearchResults(arg), C_AuctionHouse.GetItemSearchResultInfo,
-            arg, "buyoutAmount", arg.itemSuffix == 0, C_AuctionHouse.HasFullItemSearchResults(arg), SuffixName(arg))
+            arg, "buyoutAmount", arg.itemSuffix == 0, C_AuctionHouse.HasFullItemSearchResults(arg), SuffixName(arg), arg)
     elseif postID then
         ns.AuctionSeen(postID, postPrice)
         ns.AuctionSeenDone()

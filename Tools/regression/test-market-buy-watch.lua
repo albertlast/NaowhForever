@@ -158,6 +158,7 @@ ns.Market = {
         Order = function(a, b) return upgradeGains[a] > upgradeGains[b] end,
         ByLevel = function(a, b) return upgradeLevels[a] > upgradeLevels[b] end,
         Price = function(id) return prices[id] end,
+        Variant = function() end,
         Find = function() finds = finds + 1 return upgradesWhy end },
     Sniper = { On = function() return false end },
     Orders = { costs = orderCosts, goods = orderGoods, have = orderHave, need = orderNeed, rewards = orderRewards,

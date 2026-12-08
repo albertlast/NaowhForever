@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: The Market's Cheap Upgrades. Only gear in your scans at or under your
 -- price is weighed, never above your level; pieces not cached yet are asked for once; no scan or no weights say so;
 -- the list orders by the biggest upgrade, then the cheapest, or by required level, highest first; and pieces
--- arriving redraw once, not once each; a piece's price is the one tooltips show, TSM's when TSM Prices is on.
+-- arriving redraw once, not once each; a piece's price is the one tooltips show, TSM's when TSM Prices is on; and an
+-- item with "of the" versions is weighed one version at a time, keeping the best one at or under your price.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -14,10 +15,15 @@ local cached = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6]
 local GAIN = { [1] = 2.5, [2] = 4, [3] = 9, [4] = 4, [6] = 1 }
 local weighed, loadedAsks, timers = {}, {}, {}
 local weights = { str = 1 }
+local suffixes, LINK_GAIN = {}, {}
 
 local ns = {
     AuctionPriceList = function() return prices end,
     AuctionPrice = function(id) return addon[id] or prices[id] end,
+    AuctionSuffixes = function(id)
+        local found = suffixes[id]
+        if found then return found[1], found[2] end
+    end,
     Shared = { Items = {
         SlotsFor = function(id) return GEAR[id] and { 1 } or nil end,
         OnLoaded = function(ids, fn) loadedAsks[#loadedAsks + 1] = { ids = ids, fn = fn } end,
@@ -33,8 +39,9 @@ ns.StatWeights = {
     Power = function() return 100 end,
     Level = function() return 20 end,
     BestGain = function(id, link, w, power)
-        weighed[#weighed + 1] = id
-        assert(link == nil and w == weights and power == 100)
+        weighed[#weighed + 1] = link or id
+        assert(w == weights and power == 100)
+        if link then return LINK_GAIN[link] end
         return GAIN[id]
     end,
 }
@@ -112,6 +119,29 @@ Upgrades.Find(onLoaded)
 check("past an hour-old scan, TSM's price over yours leaves a piece out", Upgrades.gains[2] == nil)
 check("and TSM's price is the one shown", Upgrades.Price(4) == 150 and Upgrades.Price(1) == 500)
 addon = {}
+
+GEAR[9], cached[9], required[9], prices[9] = true, true, 10, 200
+suffixes[9] = {
+    { ["Tunic of the Bear"] = 200, ["Tunic of the Monkey"] = 600, ["Tunic of the Owl"] = 300,
+        ["Tunic of the Tiger"] = 1200, ["Tunic of the Wolf"] = 250 },
+    { ["Tunic of the Bear"] = "item:9::::::1", ["Tunic of the Monkey"] = "item:9::::::2",
+        ["Tunic of the Owl"] = "item:9::::::3", ["Tunic of the Tiger"] = "item:9::::::4" },
+}
+LINK_GAIN = { ["item:9::::::2"] = 6, ["item:9::::::3"] = 6, ["item:9::::::4"] = 20 }
+weighed = {}
+Upgrades.Find(onLoaded)
+check("a version's own gain and price are shown", Upgrades.gains[9] == 6 and Upgrades.Price(9) == 300)
+local variant, link = Upgrades.Variant(9)
+check("of two equal versions the cheaper one is kept", variant == "Tunic of the Owl" and link == "item:9::::::3")
+local plain = true
+for _, what in ipairs(weighed) do if what == 9 then plain = false end end
+check("the item without its version is never weighed", plain)
+check("a plain item has no version", Upgrades.Variant(4) == nil)
+settings.upgradesMax = 100
+Upgrades.Find(onLoaded)
+check("no version at or under your price leaves the item out", Upgrades.gains[9] == nil and Upgrades.Variant(9) == nil)
+settings.upgradesMax = 1000
+GEAR[9], prices[9], suffixes[9] = nil, nil, nil
 
 weights = nil
 check("no weights says so", Upgrades.Find(onLoaded) == "weights" and next(Upgrades.gains) == nil)

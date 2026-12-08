@@ -83,6 +83,7 @@ local function Setup(opts)
             GetItemSearchResultInfo = function(key, i) return items[key.itemID][i] end,
             HasFullItemSearchResults = function() return full end,
             GetItemKeyInfo = function(key) return key.name and { itemName = key.name } or nil end,
+            GetItemKeySampleLink = function() end,
             PostItem = Noop,
             PostCommodity = Noop,
         },

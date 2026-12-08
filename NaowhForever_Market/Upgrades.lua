@@ -11,7 +11,7 @@ local REQUIRED_LEVEL = 5
 local WARM_CHUNK = 200
 local LOADED_DELAY = 0.5
 
-local gains, levels, prices, asked = {}, {}, {}, {}
+local gains, levels, prices, variants, links, asked = {}, {}, {}, {}, {}, {}
 local notify, pending
 
 local Upgrades = { gains = gains, levels = levels }
@@ -71,10 +71,29 @@ function Upgrades.Price(id)
     return prices[id]
 end
 
+function Upgrades.Variant(id)
+    return variants[id], links[id]
+end
+
+local function BestVariant(id, names, suffixLinks, most, SW, weights, power)
+    for name, price in pairs(names) do
+        local link = suffixLinks[name]
+        if link and price <= most then
+            local gain = SW.BestGain(id, link, weights, power)
+            local best = gains[id]
+            if gain and (not best or gain > best or gain == best and price < prices[id]) then
+                gains[id], prices[id], variants[id], links[id] = gain, price, name, link
+            end
+        end
+    end
+end
+
 function Upgrades.Find(onLoaded)
     wipe(gains)
     wipe(levels)
     wipe(prices)
+    wipe(variants)
+    wipe(links)
     notify = onLoaded
     local listed = ns.AuctionPriceList and ns.AuctionPriceList()
     if not listed then return "scan" end
@@ -94,9 +113,14 @@ function Upgrades.Find(onLoaded)
             else
                 local required = select(REQUIRED_LEVEL, GetItemInfo(id)) or 0
                 if required <= level then
-                    gains[id] = SW.BestGain(id, nil, weights, power)
+                    local names, suffixLinks
+                    if ns.AuctionSuffixes then names, suffixLinks = ns.AuctionSuffixes(id) end
+                    if names then
+                        BestVariant(id, names, suffixLinks, most, SW, weights, power)
+                    else
+                        gains[id], prices[id] = SW.BestGain(id, nil, weights, power), price
+                    end
                     levels[id] = required
-                    prices[id] = price
                 end
             end
         end

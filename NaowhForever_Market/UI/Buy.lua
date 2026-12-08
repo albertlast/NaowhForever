@@ -395,6 +395,12 @@ local function Picked(itemID)
     if name then Market.Searches.Run({ text = name }) end
 end
 
+local function PickedUpgrade(itemID)
+    local variant = Upgrades.Variant(itemID)
+    if variant and Market.Window.Covering() then return Market.Browse.PickItem(itemID, nil, nil, variant) end
+    Picked(itemID)
+end
+
 function ns.MarketSearchItem(itemID)
     if Market.Window.Covering() then Market.Window.Open("buy") end
     Picked(itemID)
@@ -416,7 +422,7 @@ local function BuildUpgrades()
     label:SetText(TEXT_UP_TO)
     if ns.StatWeights then ns.StatWeights.PlanButton(box):SetPoint("LEFT", label, "RIGHT", GAP, 0) end
     upgrades = Finder.New(column, WIDTH, nil, Page.Draw)
-    upgrades.box, upgrades.side, upgrades.onPick = box, GainNote, Picked
+    upgrades.box, upgrades.side, upgrades.onPick, upgrades.variant = box, GainNote, PickedUpgrade, Upgrades.Variant
     upgrades.money = Parts.MoneyBox(box, MaxChanged)
     upgrades.money:SetPoint("TOPLEFT", 0, -MONEY_LABEL_H)
     local sortLabel = ns.Font(box, St.SMALL_SIZE, nil, T.muted)

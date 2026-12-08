@@ -105,6 +105,7 @@ local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, 
             GetNumReplicateItems = function() return total end,
             GetReplicateItemLink = function(i) return links[i] end,
             GetItemKeyInfo = function(key) return key.name and { itemName = key.name } or nil end,
+            GetItemKeySampleLink = function() end,
             GetReplicateItemInfo = function(i)
                 local listing = listings[i]
                 if listing then
@@ -1088,21 +1089,27 @@ Check("a suffix the scan did not see, or a link without one, takes the item's pr
 Check("only a suffix link has a suffix price", t.ns.AuctionSuffixPrice(BELT, BEAR) == 900
     and t.ns.AuctionSuffixPrice(BELT, PLAIN) == nil and t.ns.AuctionSuffixPrice(BELT, EAGLE) == nil)
 Check("non-gear keeps no suffix table", t.House("Realm-Alliance").suffixes[10] == nil)
+local _, suffixLinks = t.ns.AuctionSuffixes(BELT)
+Check("each variant keeps its item link to be weighed", suffixLinks["Belt of the Monkey"] == "item:501::::::8::60"
+    and suffixLinks["Belt of the Bear"]:find("^item:501::::::7:") ~= nil)
 lines = t.Tooltip(BELT, BEAR)
 Check("the tooltip shows the hovered variant's price", lines[1].right:find("^900c") ~= nil)
 lines = t.Tooltip(BELT, MONKEY)
 Check("and another variant's own", lines[1].right:find("^400c") ~= nil)
-t.ns.AuctionSeenSuffix(BELT, "Belt of the Bear", 950)
+local BEAR_KEY, EAGLE_KEY = { itemID = BELT, itemSuffix = 7 }, { itemID = BELT, itemSuffix = 9 }
+t.ns.AuctionSeenSuffix(BELT, "Belt of the Bear", 950, nil, BEAR_KEY)
 t.ns.AuctionSeenDone()
 Check("a higher sighting of one variant does not raise it", t.ns.AuctionPrice(BELT, BEAR) == 900)
 t.Advance(60)
-t.ns.AuctionSeenSuffix(BELT, "Belt of the Bear", 950, true)
+t.ns.AuctionSeenSuffix(BELT, "Belt of the Bear", 950, true, BEAR_KEY)
 t.ns.AuctionSeenDone()
 Check("a sighting of the whole variant replaces it, dated on its own", t.ns.AuctionPrice(BELT, BEAR) == 950
     and select(2, t.ns.AuctionPrice(BELT, BEAR)) == t.Now() and t.ns.AuctionScanTime() == t.Now() - 60)
-t.ns.AuctionSeenSuffix(BELT, "Belt of the Eagle", 700)
+t.ns.AuctionSeenSuffix(BELT, "Belt of the Eagle", 700, nil, EAGLE_KEY)
 t.ns.AuctionSeenDone()
 Check("and a variant seen first is kept", t.ns.AuctionPrice(BELT, EAGLE) == 700)
+_, suffixLinks = t.ns.AuctionSuffixes(BELT)
+Check("with a link made from its key", suffixLinks["Belt of the Eagle"] == "item:501::::::9")
 t.Listing(4, nil, 0, 0)
 t.Listing(5, nil, 0, 0)
 t.Listing(6, nil, 0, 0)

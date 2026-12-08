@@ -168,7 +168,7 @@ local function DrawPicked()
     if not on then return end
     local name, color = KeyLook(picked.itemKey)
     nameText:SetTextColor(color.r, color.g, color.b)
-    nameText:SetText(name)
+    nameText:SetText(picked.variant or name)
     listPane:SetHeight(listPane:Paint(picked))
     chart:Paint(picked.itemID)
 end
@@ -326,19 +326,19 @@ local function Build()
     events:SetScript("OnEvent", OnEvent)
 end
 
-function Browse.Pick(itemKey, owner, who)
-    if not SameKey(picked.itemKey, itemKey) or picked.owner ~= owner then
+function Browse.Pick(itemKey, owner, who, variant)
+    if not SameKey(picked.itemKey, itemKey) or picked.owner ~= owner or picked.variant ~= variant then
         listPane:Close()
         wipe(picked)
         picked.key, picked.itemKey, picked.itemID, picked.link = itemKey.itemID, itemKey, itemKey.itemID, itemKey.itemID
-        picked.owner, picked.who = owner, who
+        picked.owner, picked.who, picked.variant = owner, who, variant
         Want()
     end
     Browse.Draw()
 end
 
-function Browse.PickItem(itemID, owner, who)
-    Browse.Pick(C_AuctionHouse.MakeItemKey(itemID), owner, who)
+function Browse.PickItem(itemID, owner, who, variant)
+    Browse.Pick(C_AuctionHouse.MakeItemKey(itemID), owner, who, variant)
 end
 
 function Browse.Attach(page, column, bought)

@@ -81,6 +81,8 @@ local CLASS_INDEX = 6
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
 local LINK_SUFFIX = "item:%-?%d+:%-?%d*:%-?%d*:%-?%d*:%-?%d*:%-?%d*:(%-?%d*)"
 local LINK_NAME = "|h%[(.-)%]|h"
+local LINK_ITEM = "item:[%-%d:]+"
+local KEY_LINK = "item:%d::::::%d"
 local NO_SUFFIX = "0"
 
 local button, scanning, scanGen = nil, nil, 0
@@ -259,6 +261,21 @@ local function KeepSuffix(suffixes, itemID, name, price)
     if not names[name] or price < names[name] then names[name] = price end
 end
 
+local function KeepLink(itemID, name, link)
+    local house = House(true)
+    house.suffixLinks = house.suffixLinks or {}
+    local links = house.suffixLinks[itemID]
+    if not links then
+        links = {}
+        house.suffixLinks[itemID] = links
+    end
+    links[name] = link:match(LINK_ITEM)
+end
+
+local function KeyLink(key)
+    return C_AuctionHouse.GetItemKeySampleLink(key) or KEY_LINK:format(key.itemID, key.itemSuffix)
+end
+
 local function TsmLoaded()
     return TSM_API ~= nil
 end
@@ -322,6 +339,13 @@ end
 function ns.AuctionSuffixPrice(itemID, link)
     local name = itemID and link and SuffixName(link)
     if name then return SuffixLookup(itemID, name) end
+end
+
+function ns.AuctionSuffixes(itemID)
+    local house = House(false)
+    local names = house and house.suffixes and house.suffixes[itemID]
+    local links = names and house.suffixLinks and house.suffixLinks[itemID]
+    if links then return names, links end
 end
 
 function ns.AuctionPrice(itemID, link)
@@ -422,7 +446,8 @@ function ns.AuctionSeen(itemID, price, listed, exact)
     seenIDs[seenCount] = itemID
 end
 
-function ns.AuctionSeenSuffix(itemID, name, price, exact)
+function ns.AuctionSeenSuffix(itemID, name, price, exact, key)
+    KeepLink(itemID, name, KeyLink(key))
     local house = SeenHouse()
     house.suffixes, house.suffixSeen = house.suffixes or {}, house.suffixSeen or {}
     local names, dates = house.suffixes[itemID], house.suffixSeen[itemID]
@@ -534,7 +559,9 @@ local function ReadListing(prices, listed, suffixes, amounts, i)
     if not GEAR[select(CLASS_INDEX, C_Item.GetItemInfoInstant(itemID))] then return end
     local link = C_AuctionHouse.GetReplicateItemLink(i)
     local name = link and SuffixName(link)
-    if name then KeepSuffix(suffixes, itemID, name, each) end
+    if not name then return end
+    KeepSuffix(suffixes, itemID, name, each)
+    KeepLink(itemID, name, link)
 end
 
 -- Weighted by quantity: the price of the middle one of everything listed.
@@ -585,7 +612,9 @@ local function ReadRow(prices, listed, suffixes, _, i, rows)
     listed[itemID] = (listed[itemID] or 0) + row.totalQuantity
     if key.itemSuffix == 0 then return end
     local info = C_AuctionHouse.GetItemKeyInfo(key)
-    if info then KeepSuffix(suffixes, itemID, info.itemName, price) end
+    if not info then return end
+    KeepSuffix(suffixes, itemID, info.itemName, price)
+    KeepLink(itemID, info.itemName, KeyLink(key))
 end
 
 local function ReadAll(total, ReadOne, rows)

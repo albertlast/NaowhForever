@@ -7,6 +7,7 @@ local C = Market.C
 local COMMODITY_SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
 local ITEM_SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Buyout, reverseSort = false },
     { sortOrder = Enum.AuctionHouseSortOrder.Bid, reverseSort = false } }
+local LINK_NAME = "|h%[(.-)%]|h"
 local EVENTS = { "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
     "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_FAVORITES_UPDATED" }
 
@@ -45,12 +46,18 @@ local function ReadCommodities(itemID)
     return n
 end
 
+local function Wanted(result)
+    if not wanted.variant then return true end
+    local link = result.itemLink
+    return link ~= nil and link:match(LINK_NAME) == wanted.variant
+end
+
 local function ReadItems(itemKey)
     local n = 0
     for i = 1, math.min(C_AuctionHouse.GetNumItemSearchResults(itemKey), C.MAX_ROWS) do
         local result = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
         local price = result and result.buyoutAmount
-        if price then
+        if price and Wanted(result) then
             local own = result.containsOwnerItem and result.quantity or 0
             local other = not result.containsOwnerItem and result.auctionID or nil
             local mine = result.containsOwnerItem and result.auctionID or nil
@@ -150,7 +157,7 @@ function Listings.Want(entry)
     wanted.itemID = entry and entry.itemID
     if not entry then return end
     wanted.commodity, wanted.link, wanted.bag, wanted.slot = entry.commodity, entry.link, entry.bag, entry.slot
-    wanted.itemKey, wanted.favouriteKey = entry.itemKey, nil
+    wanted.itemKey, wanted.favouriteKey, wanted.variant = entry.itemKey, nil, entry.variant
     Send()
 end
 
