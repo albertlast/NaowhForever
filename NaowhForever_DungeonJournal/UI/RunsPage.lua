@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local T = ns.THEME
 local J = ns.Journal
 local Runs = J.Runs
+local RunShare = J.RunShare
 local Loot = J.Loot
 local Team = J.Team
 local Parts = ns.Shared.Parts
@@ -12,6 +13,8 @@ local St = J.Style
 
 local LIST_W = 300
 local TOP_H, PICKER_W, PICKER_LEVEL = 26, 200, 3
+local IMPORT_W = 110
+local IMPORT_LETTERS = 4000
 local GAP, PAD = 8, 10
 local GROUP_H, RUN_H = 22, 40
 local TITLE_SIZE, META_SIZE, LABEL_SIZE, VALUE_SIZE, TEXT_SIZE, SMALL_SIZE = 18, 12, St.TINY_SIZE, 18, 13, 11
@@ -62,6 +65,14 @@ local TEXT_NEED_COUNT = ns.L("%d won, %d lost")
 local TEXT_GOLD_HOUR = ns.L("Gold per hour")
 local TEXT_XP_HOUR = ns.L("XP per hour")
 local TEXT_DELETE = ns.L("Delete this run")
+local TEXT_COMPARE = ns.L("Compare Against This Run")
+local TEXT_STOP_COMPARING = ns.L("Stop Comparing Against It")
+local TEXT_EXPORT = ns.L("Export This Run")
+local TEXT_EXPORT_TITLE = ns.L("Run of %s")
+local TEXT_IMPORT = ns.L("Import Run")
+local TEXT_IMPORT_TITLE = ns.L("Paste a run someone shared")
+local TEXT_COMPARED = ns.L("Compared")
+local TEXT_FROM = ns.L("From %s")
 local TEXT_DELETE_ASK = ns.L("Delete this run of %s?")
 local TEXT_BIS = ns.L("BiS")
 local TEXT_NONE = "-"
@@ -104,9 +115,13 @@ local function Time(seconds)
     return seconds and VP.FightLength(seconds) or TEXT_NONE
 end
 
+local function IsBest(run)
+    return not run.from and Runs.IsBest(run)
+end
+
 local function Shown(run)
     if not J.Get(run.dungeon) then return false end
-    if filter == BEST then return Runs.IsBest(run) end
+    if filter == BEST then return IsBest(run) end
     return filter == ALL or run.dungeon == filter
 end
 
@@ -125,6 +140,14 @@ local function Ordered()
     local mine = Runs.List()
     for i = 1, mine and #mine or 0 do
         local run = mine[i]
+        if Shown(run) then
+            order[#order + 1] = run
+            if run.start > (latest[run.dungeon] or 0) then latest[run.dungeon] = run.start end
+        end
+    end
+    local imported = RunShare.On() and RunShare.Imported()
+    for i = 1, imported and #imported or 0 do
+        local run = imported[i]
         if Shown(run) then
             order[#order + 1] = run
             if run.start > (latest[run.dungeon] or 0) then latest[run.dungeon] = run.start end
@@ -157,7 +180,7 @@ local function DeleteRun(run)
     local dungeon = J.Get(run.dungeon)
     ns.Confirm(TEXT_DELETE_ASK:format(dungeon and dungeon.name or run.dungeon), function()
         if picked == run then picked = nil end
-        Runs.Delete(run)
+        if not RunShare.Delete(run) then Runs.Delete(run) end
         RunsPage.Refresh()
     end)
 end
@@ -166,6 +189,15 @@ local function RunClicked(row, button)
     local run = row.run
     if button == "RightButton" then
         ns.ContextMenu(row, function(_, root)
+            if RunShare.On() then
+                local compared = RunShare.Comparison(run.dungeon) == run
+                root:CreateButton(compared and TEXT_STOP_COMPARING or TEXT_COMPARE, function() RunShare.Compare(run) end)
+                if next(run.kills) then
+                    root:CreateButton(TEXT_EXPORT, function()
+                        ns.ShowCopyBox(TEXT_EXPORT_TITLE:format(J.Get(run.dungeon).name), RunShare.Export(run))
+                    end)
+                end
+            end
             root:CreateButton(TEXT_DELETE, function() DeleteRun(run) end)
         end)
         return
@@ -237,7 +269,9 @@ local function FillRun(row, run)
     elseif not run.done then
         n = SetBadge(row, n, TEXT_NOT_FINISHED, T.muted)
     end
-    if Runs.IsBest(run) then n = SetBadge(row, n, TEXT_BEST, St.HAVE_RGB) end
+    if IsBest(run) then n = SetBadge(row, n, TEXT_BEST, St.HAVE_RGB) end
+    if run.from then n = SetBadge(row, n, TEXT_FROM:format(run.from), T.accentSoft) end
+    if RunShare.On() and RunShare.Comparison(run.dungeon) == run then n = SetBadge(row, n, TEXT_COMPARED, T.accent) end
     for i = n + 1, #row.badges do row.badges[i]:Hide() end
     row.sel:SetShown(run == picked)
     row.edge:SetShown(run == picked)
@@ -518,7 +552,7 @@ local function DrawDetail()
     title:SetText(dungeon.name)
     local meta = Text(META_SIZE, T.muted)
     meta:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -LINE_GAP * 2)
-    meta:SetText(TEXT_META:format(date(DATE, run.start), Members(run)))
+    meta:SetText(run.from and TEXT_FROM:format(run.from) or TEXT_META:format(date(DATE, run.start), Members(run)))
     local y = TITLE_SIZE + META_SIZE + LINE_GAP * 2 + BLOCK_GAP
     local cardW = (w - CARD_GAP * (CARDS - 1)) / CARDS
     Card(1, TEXT_TIME, Time(run.done), TEXT_BEST_AVG:format(Time(summary.best), Time(summary.time)), y, cardW)
@@ -569,8 +603,17 @@ function Pick(run)
     detail:SetVerticalScroll(0)
 end
 
+local function ImportRun()
+    ns.PromptText(TEXT_IMPORT_TITLE, "", IMPORT_LETTERS, function(text)
+        local run = RunShare.Import(text)
+        if run then Pick(run) end
+    end)
+end
+
 function RunsPage.Build(parent)
     frame = CreateFrame("Frame", nil, parent)
+    frame.import = ns.Button(frame, TEXT_IMPORT, IMPORT_W, TOP_H, ImportRun)
+    frame.import:SetPoint("TOPLEFT", 0, 0)
     Values()
     picker = ns.UI.BuildDropdownControl(frame, PICKER_W, parent:GetFrameLevel() + PICKER_LEVEL, values, valueOrder,
         Filter, SetFilter)
@@ -611,6 +654,8 @@ function RunsPage.Refresh()
     if not (frame and frame:IsShown()) then return end
     Values()
     picker._refreshLabel()
+    frame.import:SetShown(RunShare.On())
+    if picked and picked.from and not RunShare.On() then picked = nil end
     if not picked then picked = Ordered()[1] end
     DrawList()
     DrawDetail()
@@ -629,3 +674,4 @@ local function OnRuns(kind)
 end
 
 Runs.OnChange(OnRuns)
+RunShare.OnChange(RunsPage.Refresh)

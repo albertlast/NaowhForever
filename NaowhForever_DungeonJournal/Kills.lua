@@ -28,7 +28,7 @@ local byEncounter, dungeonOf
 local spare = {}
 local pulled = {}
 local lines, linePool = {}, {}
-local killListeners, runListeners = {}, {}
+local killListeners, runListeners, resetListeners = {}, {}, {}
 local resetPattern
 local EMPTY = {}
 local frame
@@ -182,6 +182,15 @@ function Kills.OnRun(fn)
     runListeners[#runListeners + 1] = fn
 end
 
+function Kills.OnReset(fn)
+    resetListeners[#resetListeners + 1] = fn
+end
+
+function Kills.Reset()
+    local run = J.CharacterData(RUN_KEY)
+    if run and run.left then run.map, run.at, run.left = nil, nil, nil end
+end
+
 function Kills.NewRun(at)
     local run = J.CharacterData(RUN_KEY, true)
     if run then run.at, run.left = at, nil end
@@ -311,8 +320,8 @@ local function OnReset(text)
         resetPattern = "^" .. INSTANCE_RESET_SUCCESS:gsub(MAGIC, "%%%1"):gsub(NAME, ".+") .. "$"
     end
     if not text:match(resetPattern) then return end
-    local run = J.CharacterData(RUN_KEY)
-    if run and run.left then run.map, run.at, run.left = nil, nil, nil end
+    Kills.Reset()
+    for i = 1, #resetListeners do resetListeners[i]() end
 end
 
 local function OnEvent(_, event, encounterID, _, _, _, success)

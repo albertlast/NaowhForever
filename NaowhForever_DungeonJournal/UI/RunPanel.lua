@@ -5,6 +5,7 @@ local T = ns.THEME
 local J = ns.Journal
 local S = J.Settings
 local Runs = J.Runs
+local RunShare = J.RunShare
 local Loot = J.Loot
 local Quests = J.Quests
 local Team = J.Team
@@ -76,6 +77,9 @@ local TEXT_NEW_BEST = ns.L("New best, %s faster")
 local TEXT_FIRST = ns.L("First finished run")
 local TEXT_BEST_WAS = ns.L("Best %s")
 local TEXT_SPLITS = ns.L("SPLITS AGAINST YOUR BEST")
+local TEXT_VS_PICKED = ns.L("%s vs picked run")
+local TEXT_PICKED = ns.L("picked %s")
+local TEXT_SPLITS_PICKED = ns.L("SPLITS AGAINST THE PICKED RUN")
 local TEXT_YOU_GOT = ns.L("YOU GOT")
 local TEXT_NOTHING_GOT = ns.L("No loot this run.")
 local TEXT_OUTSIDE = ns.L("outside %s")
@@ -455,7 +459,7 @@ end
 
 local function FillRow(row, run, boss, next)
     local split = Runs.Split(run, boss)
-    local best = Runs.BestSplit(run.dungeon, boss, run)
+    local best = RunShare.Split(run.dungeon, boss, run)
     row.boss = boss
     VP.SetBossFace(row.face, boss, true)
     row.face:SetDesaturated(split ~= nil)
@@ -479,7 +483,7 @@ local function FillRow(row, run, boss, next)
         row.when:SetText(TEXT_NEXT)
         Paint(row.when, T.accentSoft)
         if best then
-            row.delta:SetText(TEXT_BEST:format(VP.FightLength(best)))
+            row.delta:SetText((RunShare.Picked(run) and TEXT_PICKED or TEXT_BEST):format(VP.FightLength(best)))
             Paint(row.delta, T.muted)
         end
     end
@@ -517,12 +521,15 @@ end
 
 local function TimeCell(run, elapsed)
     local last, at = LastKill(run)
-    local best = last and Runs.BestSplit(run.dungeon, last, run)
+    local best = last and RunShare.Split(run.dungeon, last, run)
+    local picked = RunShare.Picked(run)
     if best then
-        SetCell(1, TEXT_TIME, VP.FightLength(elapsed), TEXT_VS_BEST:format(Delta(at - best)), DeltaColor(at - best))
+        SetCell(1, TEXT_TIME, VP.FightLength(elapsed), (picked and TEXT_VS_PICKED or TEXT_VS_BEST):format(Delta(at - best)),
+            DeltaColor(at - best))
     else
-        local bestTime = Runs.BestTime(run.dungeon, nil, run)
-        SetCell(1, TEXT_TIME, VP.FightLength(elapsed), bestTime and TEXT_BEST:format(VP.FightLength(bestTime)) or nil)
+        local bestTime = RunShare.Time(run.dungeon, nil, run)
+        SetCell(1, TEXT_TIME, VP.FightLength(elapsed),
+            bestTime and (picked and TEXT_PICKED or TEXT_BEST):format(VP.FightLength(bestTime)) or nil)
     end
 end
 
@@ -682,7 +689,7 @@ local function Heading(fs, text, y)
 end
 
 local function DrawSplits(run, y)
-    local scale = math.max(run.done, Runs.BestTime(run.dungeon, run.wing, run) or 0, 1)
+    local scale = math.max(run.done, RunShare.Time(run.dungeon, run.wing, run) or 0, 1)
     local laneW = body:GetWidth() - SPLIT_NAME_W - SPLIT_DELTA_W - CELL_GAP * 2
     local n, from = 0, 0
     for _, boss in ipairs(bosses) do
@@ -690,7 +697,7 @@ local function DrawSplits(run, y)
         if at then
             n = n + 1
             local split = Split(n)
-            local best = Runs.BestSplit(run.dungeon, boss, run)
+            local best = RunShare.Split(run.dungeon, boss, run)
             split.name:SetText(boss.name)
             split.fill:ClearAllPoints()
             split.fill:SetPoint("LEFT", split.lane, "LEFT", math.min(from, at) / scale * laneW, 0)
@@ -754,7 +761,7 @@ local function DrawDone(run)
     SetCell(2, TEXT_GOLD, Money(run.copper), Rate(run.copper, run.done))
     SetCell(3, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, run.done, true))
     SetCell(4, TEXT_DEATHS, tostring(run.deaths), TEXT_OUTSIDE:format(VP.FightLength(run.out)))
-    y = Heading(panel.splitsHead, TEXT_SPLITS, y)
+    y = Heading(panel.splitsHead, RunShare.Picked(run) and TEXT_SPLITS_PICKED or TEXT_SPLITS, y)
     y = DrawSplits(run, y)
     y = Heading(panel.lootHead, TEXT_YOU_GOT, y)
     y = DrawLoot(run, y)
@@ -894,7 +901,7 @@ local function OnSettingChanged(key)
         panel:Paint()
     elseif key == "runScale" then
         panel:SetScale(Scale())
-    elseif (key == "runCompact" or key == "favourites") and shown and panel:IsShown() then
+    elseif (key == "runCompact" or key == "favourites" or key == "runSharing") and shown and panel:IsShown() then
         Draw(shown)
     end
 end
@@ -916,10 +923,11 @@ function NaowhForever_ToggleRunPanel()
     ns.ToggleRunPanel()
 end
 
-local function FavouritesChanged()
+local function PanelChanged()
     if panel and panel:IsShown() and shown then Draw(shown) end
 end
 
 Runs.OnChange(OnRuns)
+RunShare.OnChange(PanelChanged)
 S.OnChange(OnSettingChanged)
-hooksecurefunc(Favourites, "Toggle", FavouritesChanged)
+hooksecurefunc(Favourites, "Toggle", PanelChanged)

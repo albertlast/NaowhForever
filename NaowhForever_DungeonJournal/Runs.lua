@@ -500,6 +500,13 @@ function Runs.End()
     Changed("run")
 end
 
+function Runs.FollowPull(dungeonKey, at)
+    if not open or open.ended or open.done or open.dungeon ~= dungeonKey or next(open.kills) then return false end
+    if not open.waiting and at >= open.pulled then return false end
+    Pull(at)
+    return true
+end
+
 function Runs.Delete(run)
     local mine = Mine(false)
     for i = mine and #mine or 0, 1, -1 do

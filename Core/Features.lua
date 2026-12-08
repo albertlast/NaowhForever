@@ -214,6 +214,8 @@ ns.FEATURES = {
         pvpGuide = false,
         partyQuests = false,
         pickUpRoute = false,
+        runSharing = false,
+        runSync = false,
     },
     statWeights = {
         enabled = false,

@@ -119,6 +119,8 @@
     <Script file="Reals.lua"/>
     <Script file="Looted.lua"/>
     <Script file="Runs.lua"/>
+    <Script file="RunShare.lua"/>
+    <Script file="RunSync.lua"/>
     <Script file="Favourites.lua"/>
     <Script file="Sharing.lua"/>
     <Script file="ShareQuests.lua"/>

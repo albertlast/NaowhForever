@@ -326,6 +326,12 @@ local function DeclareJournal()
               scale = TO_FRACTION, help = "How big the Run Panel is." },
             { label = "Show or Hide Run Panel", binding = "NAOWHFOREVER_RUNPANEL",
               help = "Press it to show or hide the Run Panel in a dungeon." },
+            { key = "runSharing", label = "Run Sharing", toggle = true,
+              help = "Export and import runs, and pick the run the Run Panel compares against, on the Runs tab.",
+              search = "export import string share compare against picked run" },
+            { key = "runSync", label = "Follow the Group Leader's Run", toggle = true,
+              help = "Your run starts with the group leader's first pull and ends when they reset the dungeon.",
+              search = "sync group leader start reset timer" },
         },
     })
     page:Card({

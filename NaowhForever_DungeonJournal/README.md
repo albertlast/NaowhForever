@@ -41,6 +41,8 @@ NaowhForever_DungeonJournal/
   Reals.lua            Undermine Reals: which bosses still drop one today, the trader's prices by cost, your count (J.Reals)
   Looted.lua           what this character has looted in the Journal's dungeons, with whom, the rolls (J.Looted)
   Runs.lua             this character's runs: time, splits, gold, XP, trash, deaths, loot and Need rolls, and the bests they set (J.Runs)
+  RunShare.lua         Run Sharing: a run as a string and back, the runs imported, and the run each dungeon is compared against (J.RunShare)
+  RunSync.lua          Follow the Group Leader's Run: the leader's first pull and reset, sent to the group and taken by each member's run (J.RunSync)
   Favourites.lua       this character's favourite items, where each drops, and the line naming them in a dungeon (J.Favourites)
   Sharing.lua          asking a group member with Naowh Forever to share a quest, and answering (J.Sharing)
   ShareQuests.lua      Share All: a dungeon's quests in your log shared, one at a time, with the members who need them
@@ -1136,6 +1138,21 @@ in the pull request it opens.
   A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
   inside one.
 - Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
+- Run Sharing (`runSharing`, off by default) writes a run as `!NRUN1!` and the deflated, printable
+  serialized run: its dungeon, start, time, wing, each boss's split, and the coin, XP, trash and deaths;
+  not its loot, rolls or group. Reading one back keeps only a dungeon the Journal has, splits of its own
+  bosses, and times from 0 to 4 hours, within `LIMITS`. An imported run is kept apart from your runs
+  (`journalImported`, the last `IMPORT_KEEP` (10)), so it is never a best and never in the totals.
+- The run a dungeon is compared against (`journalCompare`) is kept by its start and who it is from, as
+  saved tables cannot point at one another. While one is picked the Run Panel's splits, its time line
+  and its splits on the summary are against that run instead of your best splits; the Runs tab's table
+  stays against your best. A run deleted, or Run Sharing turned off, puts it back on your best.
+- Follow the Group Leader's Run (`runSync`, off by default) sends the leader's first pull with
+  `GetServerTime`, and each member turns it into their own `time()`, as the two clocks differ. A member's
+  run takes it only before its first kill, and only when it is earlier than its own pull (or it has none),
+  as a split is counted from the pull at the kill. The leader's instance reset line ends each member's run
+  outside as their own reset line would; the game says it only to the one who reset. Only the party
+  leader's messages are read, and it shares the `NaowhJournal` prefix with its own version letter, `T`.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
   it (`LATE`, 120 seconds). Anything no boss there drops is kept only at Uncommon or better.
