@@ -30,6 +30,8 @@ local EDGE = Style.PANEL_EDGE
 local ACTION_W = 128
 local NOTE_GAP = 6
 local LEFT_OUT_W = 110
+local FULL_W = 100
+local BUTTON_GAP = 6
 local LEFT_OUT_TOP = Style.PANE_EDGE - (Style.BUTTON_H - Style.FONT_NAME) / 2
 local TEXT_TITLE = ns.L("Skill-up Plan")
 local TEXT_FROM = ns.L("From skill %d to your cap of %d")
@@ -63,6 +65,8 @@ local TEXT_LEAVE_OUT = ns.L("Leave Out of Plan")
 local TEXT_LEFT_OUT = ns.L("Left Out (%d)")
 local TEXT_LEFT_OUT_TITLE = ns.L("Left Out of the Plan")
 local TIP_LEFT_OUT_HELP = ns.L("Click a recipe you left out to put it back in the plan.")
+local TEXT_FULL = ns.L("Plan to 300")
+local TIP_FULL_HELP = ns.L("Opens this profession's plan through every rank to 300.")
 
 local pane, opener
 local View = {}
@@ -293,8 +297,10 @@ local function Build(mid)
     pane.sub:SetWidth(Style.PANE_INNER_W)
     pane.sub:SetJustifyH("LEFT")
     pane.leftOut = ns.Button(pane, TEXT_LEFT_OUT, LEFT_OUT_W, Style.BUTTON_H, OpenLeftOut)
-    pane.leftOut:SetPoint("TOPRIGHT", -Style.PANE_EDGE, -LEFT_OUT_TOP)
     ns.Tooltip(pane.leftOut, TEXT_LEFT_OUT_TITLE, TIP_LEFT_OUT_HELP)
+    pane.full = ns.Button(pane, TEXT_FULL, FULL_W, Style.BUTTON_H, function() ns.OpenSkillUpPlan() end)
+    pane.full:SetPoint("TOPRIGHT", -Style.PANE_EDGE, -LEFT_OUT_TOP)
+    ns.Tooltip(pane.full, TEXT_FULL, TIP_FULL_HELP)
     pane.action = ns.Button(pane, TEXT_QUEUE, ACTION_W, Style.BUTTON_H, OnAction)
     pane.action:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
     pane.action:SetMotionScriptsWhileDisabled(true)
@@ -326,6 +332,14 @@ function View.Render()
         return false
     end
     pane.sub:SetText(Subtitle(plan))
+    local full = S.Get("skillUpPlanFull") == true
+    pane.full:SetShown(full)
+    pane.leftOut:ClearAllPoints()
+    if full then
+        pane.leftOut:SetPoint("RIGHT", pane.full, "LEFT", -BUTTON_GAP, 0)
+    else
+        pane.leftOut:SetPoint("TOPRIGHT", -Style.PANE_EDGE, -LEFT_OUT_TOP)
+    end
     pane.leftOut:SetShown(#plan.leftOut > 0)
     ns.SetButtonText(pane.leftOut, TEXT_LEFT_OUT:format(#plan.leftOut))
     local shown = math.min(#plan.steps, MAX_ROWS)

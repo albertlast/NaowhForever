@@ -12,6 +12,7 @@ local ns = {
     AuctionScanTime = function() return scan end,
     Professions = {
         Settings = { Get = function(key) return settings[key] end },
+        C = { NPC_FACTION = 3, NPC_PRICE = 7 },
         Recipes = { Profession = function() return prof end },
         Prices = { NetCost = function(id, best)
             if best and bestNet[id] then return bestNet[id] end

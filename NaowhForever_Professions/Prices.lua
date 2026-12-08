@@ -191,6 +191,22 @@ local function NetCost(recipeID, enchanting)
     return net or nil
 end
 
+local function DataNetCost(spell, output)
+    local mats = P.RecipeReagents[spell]
+    if not mats then return end
+    local owned, makes, cost = R.Owned(), MakePlan(), 0
+    for i = 1, #mats, 2 do
+        if owned[mats[i]] ~= true then
+            local each = ReagentPrice(mats[i], makes)
+            if not each then return end
+            cost = cost + each * mats[i + 1]
+        end
+    end
+    local sell = SellValue(output, mats.made or 1)
+    if not sell then return nil, output end
+    return cost - sell
+end
+
 local function ROI(profit, cost)
     if type(profit) ~= "number" or type(cost) ~= "number" or cost <= 0 then return end
     return profit / cost * PERCENT
@@ -240,6 +256,7 @@ P.Prices = {
     CraftValue = CraftValue,
     RecipeProfit = RecipeProfit,
     NetCost = NetCost,
+    DataNetCost = DataNetCost,
     ROI = ROI,
     RecipeROI = RecipeROI,
     ROIThresholds = ROIThresholds,

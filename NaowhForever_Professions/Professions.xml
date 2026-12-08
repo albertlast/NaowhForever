@@ -59,6 +59,7 @@
     <Script file="UI\Window.lua"/>
     <Script file="UI\TitleButtons.lua"/>
     <Script file="UI\SkillUpPlan.lua"/>
+    <Script file="UI\SkillUpPlanWindow.lua"/>
     <Script file="UI\Trainers.lua"/>
     <Script file="UI\Takeover.lua"/>
     <Script file="UI\ShoppingAdd.lua"/>

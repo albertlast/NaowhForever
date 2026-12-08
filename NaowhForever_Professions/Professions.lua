@@ -8,6 +8,7 @@ local S = ns.UI.ModuleSettings("professions", {
     enabled = F.enabled,
     skillThresholds = F.skillThresholds, skillUpChances = F.skillUpChances, sortSkillUps = false, sortProfit = false, sortROI = false,
     skillUpPlan = F.skillUpPlan, skillUpPlanLater = false, skillUpPlanBest = false,
+    skillUpPlanFull = F.skillUpPlanFull, skillUpPlanBuy = false,
     learnedRecipeVendors = F.learnedRecipeVendors,
     learnList = F.learnList, learnTrainer = true, learnVendor = true, learnQuest = true, learnDrop = false,
     learnOtherFaction = false,

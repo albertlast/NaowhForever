@@ -46,7 +46,8 @@ NaowhForever_Professions/
   Auctions.lua         your active auction quantities, kept per character (P.Auctions)
   Filters.lua          the Filter menu's rules, kept per profession (P.Filters)
   Entries.lua          what the recipe list holds, by category and group (P.Entries)
-  SkillUpPlan.lua      the cheapest crafts from your skill to your cap, step by step (P.SkillUpPlan)
+  SkillUpPlan.lua      the cheapest crafts from your skill to your cap, or through every rank to 300,
+                       step by step (P.SkillUpPlan)
   Orders.lua           craft orders: value, tip, messages, sending (P.Orders)
   AuctionHouse.lua     the auction house open, the edge its panels sit beside, searching it, Shift- and Ctrl-click (P.AH)
   BagRoom.lua          how many crafts the bags have room for (ns.CraftBagRoom)
@@ -85,6 +86,7 @@ NaowhForever_Professions/
     Takeover.lua       showing it over Blizzard's window, docking Blizzard's tabs and cards, dragging, events
     TitleButtons.lua   the feature buttons on its title bar, lined up left of the close button (P.TitleButtons)
     SkillUpPlan.lua    the Skill-up Plan in the middle column, and its title bar button (P.SkillUpPlanView)
+    SkillUpPlanWindow.lua the Skill-up Plan to 300 window, for any crafting profession (ns.ToggleSkillUpPlan)
     Trainers.lua       the Trainers pane in the middle column: the ranks and who teaches them, and its title bar
                        button (P.TrainersView)
     ShoppingAdd.lua    Add to List under a recipe, and the button that opens the shopping list
@@ -271,6 +273,37 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - It makes the plan dearer to work out, since many more trainer recipes are tried in and out of it:
   about 9 ms at worst offline (Leatherworking from 125 to 225 with no recipe past skill 1 learned),
   against under 1 ms off. It is still worked out only on the triggers above.
+- Skill-up Plan to 300 (`skillUpPlanFull`) is off by default and adds no events, hooks or frames until its
+  window first opens (`/nf skillup <profession>`, or Plan to 300 on the Skill-up Plan). It plans from the
+  recipe data alone (`RecipeData.lua` and `RecipeReagents.lua`), so it works with the profession window shut
+  and for a profession you do not have. Its window listens to `SKILL_LINES_CHANGED`, `NEW_RECIPE_LEARNED` and
+  `PLAYER_LEVEL_UP` only while shown, through the row engine, and plans again on each.
+- It walks the same way as the plan to your cap (`Run` and `Optimise`), from your skill to the last rank's cap.
+  Where the walk reaches the cap it puts in a step for the next rank of `ranks` and carries on under the new
+  cap; in Forever's data the gates are skill 50, 125 and 200 for the main professions and 50, 125 and 225 for
+  Cooking, First Aid and Fishing. Only the secondary Artisan ranks have a `level` in the data, so the step's
+  level is `ns.ProfessionRank.Level`, the rank alert's rule: the data's, else 10, 20 and 35 for caps 150, 225
+  and 300. The client has no table of these (the rank spells have no `SpellLevels` row), so they are the game's
+  usual requirements, not read from Forever. A rank's cost is its trainer price, its book's price at a seller
+  of your faction, or nothing for a quest.
+- A recipe you know costs nothing to use; a trainer recipe costs its training and waits for its skill, as Plan
+  Recipes You Can Train Later does. A profession you do not have starts at 1 under the Apprentice cap of 75,
+  with its skill-1 recipes of `unknown` source counted as known: those are the ones the profession teaches when
+  learned (Copper Bar, Rough Blasting Powder, Light Armor Kit), which no trainer, vendor or drop lists.
+- Plan Recipes You Can Buy (`skillUpPlanBuy`, off) also plans a vendor recipe sold by a seller of your faction
+  in the data, at its price, and any recipe item the last price scan saw in at least `LISTED_ENOUGH` auctions,
+  at that price, whichever is lower. A recipe that needs reputation is bought only on the auction house. The
+  price counts once, like training, and the plan is tried without each bought recipe as it is without each
+  trainer recipe. No other source's route data is used: every step is worked out from Naowh Forever's own data
+  and your prices.
+- A craft's cost is `Prices.DataNetCost`: its reagents from the data, priced as the plan to your cap prices them,
+  less its vendor sale. An output whose sell price has not loaded leaves its step unpriced and the window waits
+  for `GET_ITEM_INFO_RECEIVED` for it, then plans again.
+- Working a plan out from 1 costs about 5 to 25 ms offline per profession with trainer recipes only, and about
+  30 to 170 ms with Plan Recipes You Can Buy on (Leatherworking, with the most vendor recipes, is the dearest).
+  So the walk keeps only the recipes in reach at each point (`Activate`: sorted by the skill each is learned
+  at, dropped once grey), rather than testing every recipe at every point. The plan to your cap shares this and
+  is unchanged.
 - The on/off switches' defaults (`enabled` and each feature's switch) are read from
   `ns.FEATURES.professions`; their options keep their own defaults in `Professions.lua`.
 - Blizzard's window stays open under ours at zero alpha: hiding it would close the trade skill (its

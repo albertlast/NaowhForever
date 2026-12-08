@@ -7,7 +7,8 @@ local Settings = ns.Shared.Settings
 local Group = Settings.Group
 
 local RECIPE_KEYS = { "recipeFinder", "rankAlert", "bagReagents", "bankReagents", "trainFavorites", "favoritesOnTop",
-    "skillThresholds", "skillUpChances", "skillUpPlan", "skillUpPlanLater", "skillUpPlanBest", "learnedRecipeVendors", "learnList" }
+    "skillThresholds", "skillUpChances", "skillUpPlan", "skillUpPlanLater", "skillUpPlanBest", "skillUpPlanFull", "skillUpPlanBuy", "learnedRecipeVendors",
+    "learnList" }
 local GATHER_LIFT = 8
 local GATHER_STAGE_H = 130
 local CRAFT_STAGE_H = 100
@@ -86,6 +87,10 @@ end
 
 local function FavoriteSearchOn()
     return On() and S.Get("searchFavoritesAH") == true
+end
+
+local function FullPlanOn()
+    return On() and S.Get("skillUpPlanFull") == true
 end
 
 local function ShoppingOn()
@@ -214,6 +219,11 @@ page:Card({
         { key = "skillUpPlanBest", label = "Plan by Best Sale Price", toggle = true, needs = PlanValueOn,
           why = "Needs Skill-up Plan",
           help = "Values each craft at the best of its auction, disenchant and vendor prices." },
+        { key = "skillUpPlanFull", label = "Skill-up Plan to 300", toggle = true, needs = On, why = TEXT_OFF,
+          help = "Plans any crafting profession through every rank to 300, its window open or not." },
+        { key = "skillUpPlanBuy", label = "Plan Recipes You Can Buy", toggle = true, needs = FullPlanOn,
+          why = "Needs Skill-up Plan to 300",
+          help = "Also plans recipes sold by vendors or on the auction house, at their price." },
         { key = "recipeFinder", label = "Unlearned Recipes", toggle = true, needs = On, why = TEXT_OFF,
           help = "Lists the recipes you have not learned yet below your own. Click one to see the skill it "
               .. "needs, what it costs and where it comes from: the nearest trainers, the vendor selling its "
