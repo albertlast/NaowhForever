@@ -8001,6 +8001,7 @@ L["Travel Form"] = true
 L["Aquatic Form"] = true
 L["Moonkin Form"] = true
 L["Caster Form"] = true
+L["Caster"] = true
 L["Also shows it when you are not shapeshifted."] = true
 L["Only in Combat"] = true
 L["Format"] = true

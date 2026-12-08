@@ -5993,6 +5993,12 @@ do
     state.setNames = { [DEFIAS] = "Defias-Leder" }
     check("the client's name in its language", Sets.Name(defias) == "Defias-Leder")
     state.setNames = nil
+    local roles = {}
+    for _, set in ipairs(J.ItemSets) do
+        if set.name == "Feralheart Raiment" then roles[set.role] = set end
+    end
+    check("Forever's Tier 0.5 lists a set for each role, named with it", roles.tank and roles.healer and roles.caster
+        and roles.melee and Sets.Name(roles.tank) == "Feralheart Raiment (Tank)")
 
     ns.Apply()
     ns.OpenJournalWindow(J.Get("Deadmines"))

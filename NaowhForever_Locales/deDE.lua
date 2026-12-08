@@ -11376,3 +11376,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "Diese Q
 L["Fold Shared Loot"] = "Geteilte Beute zusammenfassen"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "Listet die Zufallsbeute, die mehrere Bosse teilen, einmal unter Geteilte Beute statt unter jedem Boss."
 L["Shared Loot"] = "Geteilte Beute"
+L["Caster"] = "Zauberwirker"

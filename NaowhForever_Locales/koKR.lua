@@ -11376,3 +11376,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "이 퀘
 L["Fold Shared Loot"] = "공유 전리품 묶기"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "여러 우두머리가 공유하는 무작위 전리품을 우두머리마다 표시하지 않고 공유 전리품 아래에 한 번만 표시합니다."
 L["Shared Loot"] = "공유 전리품"
+L["Caster"] = "주문시전자"

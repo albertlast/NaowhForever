@@ -11376,3 +11376,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "Queste 
 L["Fold Shared Loot"] = "Raggruppa bottino condiviso"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "Elenca una sola volta, in Bottino condiviso, i drop casuali che più boss condividono, invece che sotto ogni boss."
 L["Shared Loot"] = "Bottino condiviso"
+L["Caster"] = "Incantatore"

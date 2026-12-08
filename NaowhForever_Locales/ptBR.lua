@@ -11376,3 +11376,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "Estas m
 L["Fold Shared Loot"] = "Agrupar saque compartilhado"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "Lista uma só vez, em Saque compartilhado, os itens aleatórios que vários chefes compartilham, em vez de sob cada chefe."
 L["Shared Loot"] = "Saque compartilhado"
+L["Caster"] = "Conjurador"

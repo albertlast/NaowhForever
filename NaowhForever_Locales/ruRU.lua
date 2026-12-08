@@ -11376,3 +11376,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "Эти 
 L["Fold Shared Loot"] = "Сворачивать общую добычу"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "Показывает случайную добычу, общую для нескольких боссов, один раз в разделе «Общая добыча», а не под каждым боссом."
 L["Shared Loot"] = "Общая добыча"
+L["Caster"] = "Заклинатель"

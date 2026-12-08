@@ -11378,3 +11378,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "这些�
 L["Fold Shared Loot"] = "合并共享掉落"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "将多个首领共享的随机掉落只在“共享掉落”下列出一次，而不是在每个首领下重复列出。"
 L["Shared Loot"] = "共享掉落"
+L["Caster"] = "施法者"

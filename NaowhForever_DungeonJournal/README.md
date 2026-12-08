@@ -1283,6 +1283,8 @@ in the pull request it opens.
   first: a set made for classes is theirs, any other is for the classes whose armor at 60 it is. A
   kind no listed set has gets no pick (no raid's set is listed yet).
   A set's name is the client's (`C_Item.GetItemSetInfo`), the data's English one only if that is empty.
+  Forever remade the Tier 0.5 sets as one set ID with a block of pieces per role; each block is listed
+  as its own set, named with its role (tank, healer, caster or melee: the stat every piece of it has).
 - Beside the world map, inside a dungeon, the game's quest log folds away through its own
   setting (`questLogOpen`, which the map reads each time it opens): set on entering and put back
   on leaving, kept for the account meanwhile so a logout inside keeps it, never in combat. The

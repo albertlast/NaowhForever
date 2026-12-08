@@ -12,6 +12,8 @@ local ALL_CLASSES = 0
 local KIND_PICK = { vendor = "other", world = "other" }
 local TEXT_COUNT = "%d/%d"
 local TEXT_BONUS = "(%d) "
+local TEXT_ROLE = "%s (%s)"
+local ROLE_NAME = { tank = ns.L("Tank"), healer = ns.L("Healer"), caster = ns.L("Caster"), melee = ns.L("Melee") }
 local TEXT_SOURCE = { dungeon = ns.L("Drop"), raid = ns.L("Drop"), world = ns.L("Drop"), vendor = ns.L("Vendor"),
     quest = ns.L("Quest"), crafted = ns.L("Crafted"), pvp = ns.L("PvP") }
 local TEXT_TRASH = ns.L("Trash")
@@ -159,7 +161,9 @@ end
 
 function Sets.Name(set)
     local name = GetItemSetInfo(set.id)
-    return name and name ~= "" and name or set.name
+    name = name and name ~= "" and name or set.name
+    if set.role then return TEXT_ROLE:format(name, ROLE_NAME[set.role]) end
+    return name
 end
 
 function Sets.Count(set)

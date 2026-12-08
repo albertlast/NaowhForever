@@ -11386,3 +11386,4 @@ L["These quests give %s XP: level %s now, %s after handing them in."] = "Ces qu�
 L["Fold Shared Loot"] = "Regrouper le butin partagé"
 L["Lists the random drops several bosses share once, under Shared Loot, not under each boss."] = "Affiche une seule fois, sous Butin partagé, les objets aléatoires que plusieurs boss partagent, au lieu de sous chaque boss."
 L["Shared Loot"] = "Butin partagé"
+L["Caster"] = "Lanceur de sorts"
