@@ -64,6 +64,7 @@ NaowhForever_QoL/
     TownMap.lua         the town pins on the world map and minimap, and the Map Options and Map Pins cards on the Map & Pins tab, /naowh townaudit (ns.TownAudit)
     MapPinsPanel.lua    the Town Pins button on the world map and its drawer of which town pins show
     MapSize.lua         Map Window: the windowed world map scaled by a corner grip, moved by its title bar
+    MoveWindows.lua     Game Windows: the game's windows dragged by their title bar and sized with Ctrl and the wheel
     MapOverlays.lua     each zone map's explorable areas (ns.MapOverlays), generated
     Unexplored.xml      the unexplored pin template, then Unexplored.lua
     Unexplored.lua      Unexplored Areas on the world map
@@ -1894,6 +1895,16 @@ NaowhForever_QoL/
 - With QoL off, the hooks return straight away and the map is left where the game, or another map mover, puts it. Turning QoL off puts the scale and the game's spot back once (`applied`). Turned on with the map open, the spot it is in is noted as `home` first.
 - Works in combat: Forever's world map has no secure frames (nothing in Blizzard_WorldMap or Blizzard_MapCanvas inherits a secure template, and the game itself resizes it in combat), so a full screen map opened in a fight is drawn at the game's size straight away.
 - Stands down while `ns.GamepadOwnsPanels()`: the map is left where the game puts it and the grip and handle are hidden. The gamepad UI focuses the map inside `ShowUIPanel`, after its OnShow, and builds its footer bindings from there; our scale and anchor in that OnShow tainted that path, which tainted Blizzard's binding-group counter (`nextBindingGroupId`) for the rest of the session, so every gamepad binding change was blocked in combat.
+
+### Game Windows
+- Off by default (`moveWindows`). Character, Spellbook & Talents (`PlayerSpellsFrame`), Merchant, combined Bags, Mail, Trainer, the quest and gossip dialogs, Friends, Bank, Dressing Room and Macros (`WINDOWS`). The world map and its quest log are the Map Window's, the Professions window the Professions module's and the auction house the Market's, so they are left out.
+- A strip of ours over each title bar, short of the close button (`CLOSE_ROOM`; `room` for the spellbook's maximize button) and, on the bags, after the portrait button (`PORTRAIT_ROOM`) so its settings dropdown stays clickable, takes the drag and, with Ctrl held, the mouse wheel. The strip only takes the wheel while Ctrl is down over it (`MODIFIER_STATE_CHANGED` while hovered), so a wheel without Ctrl still reaches the window. The game's frames get no scripts: they are moved with `StartMoving`, sized with `SetScale`, and `SetUserPlaced(false)` keeps the game's layout cache out of it, as the Character Panel's mover does.
+- The spot is kept per account (`blizzardWindows`: the top left corner in UIParent units and the scale), as the game puts its panels back on every show and whenever another opens or closes: the spot is put back after `ShowUIPanel`, `HideUIPanel`, `UpdateUIPanelPositions`, and `UpdateContainerFrameAnchors` for the bags, which also set their own scale. Sizing keeps the top left corner where it was.
+- A window the game marks protected is left alone, never given a strip, so nothing here moves or sizes a secure frame, in combat or out. Load-on-demand windows (spellbook, trainer, macros) get their strip when their addon loads.
+- The character window is the Character Panel's to move while that panel is on, so its strip is hidden then.
+- EllesmereUI's Shifter moves and sizes every one of these windows. While it is on (`EllesmereUIDB.shifterEnabled`, as the Map Window checks) this stands down entirely, so the two never fight over a window.
+- Stands down while `ns.GamepadOwnsPanels()`, for the reason the Map Window does.
+- Turned off, the hooks stay (they cannot be removed) but return at once, the strips hide and moved windows go back to their usual size, except the bags (`ownScale`), whose size the game's container layout sets again next time it runs; each goes back to its usual place the next time the game lays it out. `/nf windows reset` and the card's Reset forget every spot.
 
 ### Restock
 - `FAMILIES` are the class spells that use a vendor reagent on Forever, from its SpellReagents data (build 1.60.1.69913). Each family lists its ranks from lowest; the highest rank you know sets the reagent, so a rank 2 Prayer of Fortitude asks for Sacred Candles, not Holy Candles.

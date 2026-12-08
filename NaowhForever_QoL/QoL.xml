@@ -113,6 +113,7 @@
     <Script file="Interface\ZoneExits.lua"/>
     <Include file="Interface\TownMap.xml"/>
     <Script file="Interface\MapSize.lua"/>
+    <Script file="Interface\MoveWindows.lua"/>
     <Script file="Interface\MapOverlays.lua"/>
     <Include file="Interface\Unexplored.xml"/>
     <Script file="Interface\QuestAreaTint.lua"/>

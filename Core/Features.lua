@@ -19,6 +19,7 @@ ns.FEATURES = {
         enabled = true,
         stealthReminder = false,
         coTank = true,
+        moveWindows = false,
         deleteConfirm = false,
         lootConfirm = false,
         lockboxSkill = false,
