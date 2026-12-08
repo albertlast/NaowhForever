@@ -175,6 +175,11 @@ local function ProgressLines(entry)
     end
 end
 
+local function ObjectiveLine(entry)
+    local text = not entry.inLog and Quests.Text(entry.quest)
+    if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
+end
+
 local function Fact(label, text)
     GameTooltip:AddLine(ns.Color("muted", label .. TEXT_SPACER) .. text, 1, 1, 1, true)
 end
@@ -345,6 +350,7 @@ local function QuestCard(row, entry)
     SkillLine(entry)
     WarningLines(entry)
     ProgressLines(entry)
+    ObjectiveLine(entry)
     GameTooltip:AddLine(TEXT_BLANK)
     DetailLines(entry)
     View.QuestPanel.AddRewardLines(entry)
@@ -408,7 +414,7 @@ local function QuestMouseUp(row, button)
     elseif row:GetParent().questInline then
         local view, entry = row:GetParent(), row.entry
         if not (entry.loggedID or Quests.Chain(entry.quest) or View.QuestPanel.HasRewards(entry)
-            or Quests.MinRep(entry.quest)) then return end
+            or Quests.MinRep(entry.quest) or Quests.Text(entry.quest)) then return end
         view.openQuest = view.openQuest ~= entry.quest and entry.quest or nil
         view:Redraw()
     elseif row.entry.loggedID then

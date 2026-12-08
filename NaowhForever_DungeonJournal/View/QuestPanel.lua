@@ -105,6 +105,13 @@ local function DrawObjectives(id)
     view:Space(SECTION_SPACE)
 end
 
+local function DrawText(text)
+    if not text then return end
+    view:Section(TEXT_OBJECTIVES)
+    view:Note(text)
+    view:Space(SECTION_SPACE)
+end
+
 local function DrawItems(id)
     local items = S.Get("questHelp") and J.QuestItems[id]
     if not items then return end
@@ -299,6 +306,7 @@ function QuestPanel.DrawInto(target, entry)
         DrawRewards(choices, rewards, xp, money, entry.quest)
     else
         DrawRep(entry.quest)
+        DrawText(Quests.Text(entry.quest))
         local known = KnownRewards(entry.quest)
         if known then DrawRewards(known.choose or EMPTY, known.get or EMPTY, 0, 0, entry.quest) end
     end

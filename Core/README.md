@@ -107,7 +107,8 @@ At 1, `Badges.lua` adds Naowh's Patreon to the link icons (`ns.LINKS`), after th
 
 Data that loads on first read
 - `ns.LoadOnFirstUse(t, key, addon, fallback)` keeps a module's big data in its own load-on-demand addon
-  (`NaowhForever_ProfessionsData`, `NaowhForever_BiSData`, `NaowhForever_MarketData`) until the first read
+  (`NaowhForever_ProfessionsData`, `NaowhForever_BiSData`, `NaowhForever_MarketData`,
+  `NaowhForever_DungeonJournalText`) until the first read
   of `t[key]`. That read loads the addon and every other field the same addon registered.
 - The hook is an `__index` on the owning table (`ns`, `P`, `Market`), not a stand-in table: the modules
   walk their data with `pairs`, and Lua 5.1 has no `__pairs`, so a stand-in would walk empty. The hook comes off once nothing on that table is left to load.

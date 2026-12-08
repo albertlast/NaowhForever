@@ -202,6 +202,7 @@ local function fixture(settings, noBis, language)
     local ns = { LOCALE = language and language.code or "enUS",
         L = language and language.L or dofile("Tools/regression/locale_stub.lua").L,
         Upper = string.upper, Lower = string.lower, FitPixels = function(_, fit) fit(1) end,
+        LoadOnFirstUse = function(t, key, _, fallback) t[key] = fallback end,
         MEDIA = dofile("Tools/regression/core_media.lua"),
         THEME = setmetatable({}, { __index = function() return WHITE end }),
         UI = { ModuleSettings = function(_, defaults) state.defaults = defaults; return S end,

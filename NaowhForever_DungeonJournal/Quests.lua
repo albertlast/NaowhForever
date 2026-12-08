@@ -397,6 +397,10 @@ function Q.MinLevel(quest)
     return J.QuestMinLevel[quest[ID]]
 end
 
+function Q.Text(quest)
+    return J.QuestText[quest[ID]]
+end
+
 function Q.MinRep(quest)
     return J.QuestMinRep[quest[ID]]
 end

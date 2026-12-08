@@ -1068,4 +1068,49 @@ Case("every quest tip is on a listed quest or a step of one's chain", function()
     assert(tips > 0 and J.QuestTips[2201]:find("last boss", 1, true), "Find the Gems' tip")
 end)
 
+Case("a quest's objective is its shipped text, and a quest with none has none", function()
+    local Q, byID, _, J = Fixture()
+    J.QuestText = { [600] = "Bring 5 things to someone." }
+    assert(Q.Text(byID[600]) == "Bring 5 things to someone.", "shipped objective")
+    assert(Q.Text(byID[500]) == nil, "no objective shipped")
+end)
+
+Case("the shipped quest objectives cover every listed quest, each language replacing English only when picked", function()
+    local LANGUAGES = { "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }
+    local function Load(locale)
+        local J = {}
+        local env = setmetatable({ _G = { NaowhForever = { LOCALE = locale, Journal = J } } }, { __index = _G })
+        for _, path in ipairs({ "NaowhForever_DungeonJournal/Data/Quests.lua", "NaowhForever_DungeonJournal/Data/QuestHelp.lua" }) do
+            local chunk = assert(loadfile(path))
+            setfenv(chunk, env)
+            pcall(chunk)
+        end
+        local chunk = assert(loadfile("NaowhForever_DungeonJournalText/enUS.lua"))
+        setfenv(chunk, env)
+        chunk()
+        local english = J.QuestText
+        for _, code in ipairs(LANGUAGES) do
+            chunk = assert(loadfile("NaowhForever_DungeonJournalText/" .. code .. ".lua"))
+            setfenv(chunk, env)
+            chunk()
+        end
+        return J, english
+    end
+    local J, english = Load("enUS")
+    assert(J.QuestText == english, "an English player keeps the English text")
+    for _, dungeon in ipairs(J.QuestData) do
+        for _, quest in ipairs(dungeon.quests) do
+            local text = english[quest[1]]
+            assert(type(text) == "string" and text ~= "", "no objective for " .. quest[1])
+        end
+    end
+    assert(english[2040]:find("Gnoam Sprecklesprocket", 1, true), "Underground Assault's objective")
+    for _, code in ipairs(LANGUAGES) do
+        local picked = Load(code)
+        assert(picked.QuestText ~= english, code .. " replaces the English text")
+        for id in pairs(english) do assert(picked.QuestText[id], code .. " has no text for " .. id) end
+    end
+    assert(Load("deDE").QuestText[2040]:find("Todesminen", 1, true), "Underground Assault in German")
+end)
+
 print(("test-journal-quests: %d cases passed"):format(count))

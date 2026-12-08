@@ -12,6 +12,7 @@ move-folders:
   NaowhForever/NaowhForever_BiS: NaowhForever_BiS
   NaowhForever/NaowhForever_BiSData: NaowhForever_BiSData
   NaowhForever/NaowhForever_DungeonJournal: NaowhForever_DungeonJournal
+  NaowhForever/NaowhForever_DungeonJournalText: NaowhForever_DungeonJournalText
   NaowhForever/NaowhForever_Discovery: NaowhForever_Discovery
   NaowhForever/NaowhForever_DiscoveryData: NaowhForever_DiscoveryData
   NaowhForever/NaowhForever_Utilities: NaowhForever_Utilities

@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: |cff0091edNaowh|r Forever: Dungeon Journal Text
+## Notes: Each dungeon quest's objective in every language, loaded when the Dungeon Journal first shows one.
+## Author: Naowh
+## Version: 1.8.3
+## Dependencies: NaowhForever, NaowhForever_DungeonJournal
+## LoadOnDemand: 1
+## Group: NaowhForever
+## IconTexture: Interface\AddOns\NaowhForever\Core\Media\LogoAddon.tga
+
+DungeonJournalText.xml

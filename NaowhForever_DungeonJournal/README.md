@@ -180,7 +180,7 @@ calls are on `ns`.
 | The Loot Finder's picks, what each matches, its order | `Finder.lua`; an item's slot and stats are the game's ItemSparse, written by `python Tools/build/journal.py` |
 | A quest's state, the list's order, where its waypoint goes | `Quests.lua` |
 | Which Group Finder search Find Group opens | `ActivityOf` in `View/DungeonHeader.lua`; activities are matched to dungeons in `NaowhForever_Utilities/GroupFinder/Listings.lua` |
-| A dungeon quest | `Data/Quests.lua`, then `python Tools/build/quest_chains.py` for its chain, `python Tools/build/quest_help.py` for what closes it and the items it asks for, and `python Tools/build/quest_rewards.py` for its rewards |
+| A dungeon quest | `Data/Quests.lua`, then `python Tools/build/quest_chains.py` for its chain, `python Tools/build/quest_help.py` for what closes it and the items it asks for, `python Tools/build/quest_rewards.py` for its rewards, and `python Tools/build/quest_text.py` for its objective |
 | What calls a boss (Quest Help) | `J.Summons` in `Data/Keys.lua`, keyed by the boss's NPC ID |
 | A faction, its zone or the dungeons it is earned in | `Tools/data/journal_factions.json`, then `python Tools/build/factions.py` |
 | What a standing means, prices in short, the PvP rank | `Reputation.lua` |
@@ -863,6 +863,9 @@ in the pull request it opens.
   chain menu, Shift-click still links the key. The step you are on is the one after the last handed in, as for prerequisites.
 - Forever gives a quest link (`GetQuestLink`) only for a quest in your log, even after
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
+- A quest not in your log shows its objective on its hover card and in its details, from
+  `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
+  language Naowh Forever is using: the client has no text for a quest it has not been sent.
 - The quest panel's item counts are your bags' (`C_Item.GetItemCount`) against the page's count.
 - The next prerequisite is the one after the last step done: a later step done means the ones
   before it are, even a lead-in the game never flags as completed. Wowhead's Series often starts
