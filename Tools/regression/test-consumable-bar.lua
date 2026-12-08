@@ -372,14 +372,18 @@ local function fixture(settings, noMacros, class)
         ActionBarButtonEventsFrame = { frames = s.actionButtons },
         GetActionInfo = function(slot) local a = s.actions[slot]; if a then return a[1], a[2] end end,
         IsMouseButtonDown = function() return s.mouseDown end,
-        GetWeaponEnchantInfo = function()
-            local e = s.enchant
-            return e.main ~= nil, e.main, 0, 1, e.off ~= nil, e.off, 0, 2
-        end,
+        Enum = { ItemEnchantType = { Temporary = 1, Imbue = 2 } },
         C_Secrets = { ShouldAurasBeSecret = function() return s.secretAuras end },
         C_UnitAuras = { GetPlayerAuraBySpellID = function(id) s.auraReads = s.auraReads + 1; return s.auras[id] end },
         C_Timer = { After = function(delay, fn) s.timers[#s.timers + 1] = { at = s.now + delay, fn = fn } end },
         C_Item = { GetItemInfoInstant = function(id) local k = KNOWN[id]; if k then return id, nil, nil, nil, k[1], k[2], k[4] end end,
+            -- The imbue is listed first, so reading only the first entry would miss a stone.
+            GetWeaponEnchantInfo = function(slot)
+                local e = s.enchant
+                local temporary, imbue = e[slot == 0 and 'main' or 'off'], e[slot == 0 and 'mainImbue' or 'offImbue']
+                return { { hasEnchant = imbue ~= nil, enchantType = 2, timeLeft = imbue or 0 },
+                    { hasEnchant = temporary ~= nil, enchantType = 1, timeLeft = temporary or 0 } }
+            end,
             GetItemIconByID = function(id) return KNOWN[id] and KNOWN[id][1] end,
             GetItemNameByID = function(id) return 'Item' .. id end,
             GetItemSpell = function(id)
@@ -413,7 +417,7 @@ local function fixture(settings, noMacros, class)
     -- The feature switches, the shared parts the bar is built on, then the addon's files in its
     -- XML's order.
     local paths = { 'Core/Features.lua', 'Shared/Game/Consumables.lua', 'Shared/Game/ActionKeys.lua',
-        'Shared/UI/ItemBar.lua', 'Shared/UI/Anchor.lua' }
+        'Shared/UI/ItemBar.lua', 'Shared/UI/Anchor.lua', 'NaowhForever_Combat/AuraBuffs/Data/BuffReminders.lua' }
     local xml = assert(io.open('NaowhForever_Combat/ConsumableBar/ConsumableBar.xml', 'rb'))
     for file in xml:read('*a'):gmatch('<Script file="([^"]+)"') do
         paths[#paths + 1] = 'NaowhForever_Combat/ConsumableBar/' .. file:gsub('\\', '/')
@@ -666,6 +670,10 @@ do
     s.advance(1801)
     check('it comes back when the buff runs out', elixir.shown)
 
+    s.enchant.mainImbue = 1800 * 1000
+    s.fire('UNIT_INVENTORY_CHANGED', 'player')
+    check('an imbue such as Windfury does not hide a sharpening stone', stone.shown)
+    s.enchant.mainImbue = nil
     s.enchant.main = 1800 * 1000
     s.fire('UNIT_INVENTORY_CHANGED', 'player')
     check('a sharpening stone hides while the weapon is enchanted', not stone.shown)

@@ -50,6 +50,10 @@ NaowhForever_Combat/ConsumableBar/
   global cooldown.
 - A weapon enhancement goes straight on a weapon (`ItemBar.SetWeapon`): a click on the hand its
   Tracks choice names (the main hand unless it tracks the off hand), a right-click on the other.
+- Poisons and warlock stones are imbues; sharpening stones and oils are temporary enchants. A weapon
+  can hold one of each, so Hide After Use reads the enchant of the item's own type, not the first one
+  listed. Which items are imbues comes from Aura Buffs' data (`ns.BuffReminderData`), which loads
+  after the bar, so it is read on first use, never at load.
 - Hide After Use reads auras and weapon enchants out of combat only, and never a secret value: a
   value handed back secret keeps what was shown. Food's use spell is the eating; what it leaves is
   Well Fed, read from Shared's lists (`ns.FOOD_SPELLS`, `ns.WELL_FED`), so it works with Aura Buffs
