@@ -134,7 +134,7 @@ read_globals = {
     "LOCALIZED_CLASS_NAMES_MALE", "LootFrame", "LootSlot", "LootSlotHasItem",
     "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_SELF", "LOOT_SLOT_ITEM",
     "LOOT_ITEM_SELF_MULTIPLE", "MainMenuBarVehicleLeaveButton", "MapCanvasDataProviderMixin", "MapCanvasPinMixin", "FlightMap_FlightPointPinMixin",
-    "GetMinimapShape", "GetPlayerFacing", "Minimap",
+    "GetMinimapShape", "GetPlayerFacing", "Minimap", "MinimapBackdrop",
     "C_MapExplorationInfo", "CreateTexturePool",
     "MAX_PARTY_MEMBERS", "MAX_RAID_MEMBERS", "InputIconTextureSetUtility", "InputIconTextureState", "Menu", "MenuResponse", "MenuUtil", "MenuVariants",
     "MerchantFrame", "MERCHANT_ITEMS_PER_PAGE", "Mixin", "MovieFrame", "NumTaxiNodes",
