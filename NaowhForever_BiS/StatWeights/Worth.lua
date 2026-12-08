@@ -39,6 +39,7 @@ local HIT_RATING, SPELL_HIT_RATING = "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_HIT_
 
 local statsOf, cached = {}, 0
 local hitGear, hitNow = { [HIT] = 0, [SPELL_HIT] = 0 }, { [HIT] = 0, [SPELL_HIT] = 0 }
+local hitWorn = {}
 local lastMain, lastOff
 local lastPower = setmetatable({}, { __mode = "k" })
 local partners = setmetatable({}, { __mode = "k" })
@@ -165,6 +166,20 @@ local function ReadHit()
         hitNow[HIT], hitNow[SPELL_HIT] = planned.plan.hit or 0, planned.plan.spellHit or 0
     else
         hitNow[HIT], hitNow[SPELL_HIT] = SW.OwnHit()
+    end
+end
+
+function SW.WeighAgainst(gear)
+    Items.PlanFor(gear)
+    for _, kind in ipairs(HIT_KINDS) do
+        if gear then
+            hitWorn[kind] = hitNow[kind]
+            local hit = 0
+            for _, slot in ipairs(GEAR_SLOTS) do hit = hit + WornHit(slot, kind) end
+            hitNow[kind] = hitNow[kind] + hit - hitGear[kind]
+        else
+            hitNow[kind] = hitWorn[kind]
+        end
     end
 end
 

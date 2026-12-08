@@ -30,6 +30,7 @@ local TEXT_EQUIPPED = ns.L("Equipped")
 local TEXT_HELM, TEXT_CLOAK = ns.L("Helm"), ns.L("Cloak")
 local TEXT_LEAVE, TEXT_SHOW, TEXT_HIDE = ns.L("Leave As It Is"), ns.L("Show"), ns.L("Hide")
 local TEXT_FROM_BANK = ns.L("Get From Bank")
+local TEXT_SPEC, TEXT_NO_SPEC = ns.L("Spec"), ns.L("None")
 local LOOK_PARTS = { { "helm", TEXT_HELM }, { "cloak", TEXT_CLOAK } }
 local LOOK_CHOICES = { { "leave", TEXT_LEAVE }, { "show", TEXT_SHOW }, { "hide", TEXT_HIDE } }
 local LOOK_VALUE = { show = true, hide = false }
@@ -42,8 +43,25 @@ local function LookChoice(name, part)
     return show and "show" or "hide"
 end
 
+local function SpecMenu(root, set)
+    local SW = ns.StatWeights
+    if not SW then return end
+    root:CreateTitle(TEXT_SPEC)
+    root:CreateRadio(TEXT_NO_SPEC, function() return G.GetSpec(set.name) == nil end, function()
+        G.SetSpec(set.name, nil)
+        view:Redraw()
+    end)
+    for _, spec in ipairs(SW.ClassSpecs()) do
+        root:CreateRadio(spec.name, function() return G.GetSpec(set.name) == spec.key end, function()
+            G.SetSpec(set.name, spec.key)
+            view:Redraw()
+        end)
+    end
+end
+
 local function MoreMenu(set, owner)
     ns.ContextMenu(owner, function(_, root)
+        SpecMenu(root, set)
         for _, part in ipairs(LOOK_PARTS) do
             root:CreateTitle(part[2])
             for _, choice in ipairs(LOOK_CHOICES) do
@@ -72,7 +90,7 @@ local ACTION_TIPS = {
     Rename = ns.L("Renames the set; Wear While Mounted and Resting follow it."),
     Icon = ns.L("Picks a new icon for the set."),
     Delete = ns.L("Deletes the set. Asks first."),
-    More = ns.L("Shows or hides your helm and cloak with this set, or takes its items out of the bank."),
+    More = ns.L("Picks the set's spec, shows or hides your helm and cloak with it, or takes its items from the bank."),
 }
 
 local TEXT_ITEM, TEXT_ITEMS = ns.L("%d item"), ns.L("%d items")
@@ -122,10 +140,16 @@ local function NewSet(parent)
     return row
 end
 
+local function SpecName(set)
+    local key = G.GetSpec(set.name)
+    local spec = key and ns.StatWeights and ns.StatWeights.Spec(key)
+    return spec and St.PLACE_DOT .. spec.name or ""
+end
+
 local function Status(set)
     if set.lost > 0 then return TEXT_MISSING:format(set.lost), MISSING_RGB end
-    if set.equipped then return TEXT_EQUIPPED, St.HAVE_RGB end
-    return Count(set.items, TEXT_ITEM, TEXT_ITEMS), T.muted
+    if set.equipped then return TEXT_EQUIPPED .. SpecName(set), St.HAVE_RGB end
+    return Count(set.items, TEXT_ITEM, TEXT_ITEMS) .. SpecName(set), T.muted
 end
 
 local function SetSet(row, set, stripe)

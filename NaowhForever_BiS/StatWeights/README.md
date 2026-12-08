@@ -174,6 +174,14 @@ StatWeights/
   headroom twice. The BiS List (and the card with it) redraws on `TRAIT_CONFIG_UPDATED` and `ACTIVE_TALENT_GROUP_CHANGED`, since talent hit
   moves the cap's headroom; the card is repainted on every redraw, and the model dressed again only
   when your gear or picks change.
+- A spec with a gear set (picked in the Gear Sets window's More menu) is weighed against that set on the
+  tooltip, not against what you wear: "+12% upgrade (dot) Holy against Healing". The set's line shows even
+  with All Specs on Tooltips off. A set you wear is what you wear, so it changes nothing. The set's
+  items stand in for what you wear only while that line is worked out (`Items.PlanFor`, as Plan for Other
+  Characters does), and only for your own character; your power is still read from what you wear. Your hit for
+  the cap moves by the set's hit less what you wear (`SW.WeighAgainst`). The set
+  keeps item IDs, so an item of it that is not worn is weighed without its random suffix. Upgrade Marks and
+  the BiS List stay on what you wear. Needs Gear & Trinkets on.
 - The comparison tooltips beside an item's (what you wear) have no `GetItem` on this client: those go
   by the ID. An item's own link is read where there is one, for its random stats.
 - A profile is a set of changes, as the weights always were: the one in use stays in `statWeights`, so
@@ -256,4 +264,4 @@ StatWeights/
 - `lua Tools/regression/test-stat-weights.lua`: the defaults (every spec, its anchor, ranges,
   ratings), your changes and new defaults, weight profiles, Pawn scales out and in, sharing, the gain math, the hit cap, a pair against a two-hander
   and its one read of your bags, the tooltip line and its
-  hook only once on, the window, Healer Mana, a healer's measured export and Mana Upgrades.
+  hook only once on, a spec's line against its gear set, the window, Healer Mana, a healer's measured export and Mana Upgrades.

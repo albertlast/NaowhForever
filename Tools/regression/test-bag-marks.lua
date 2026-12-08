@@ -45,6 +45,9 @@ local METHODS = {
     ClearAllPoints = function(f) for k in pairs(f.points) do f.points[k] = nil end end,
     CreateTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
+    SetScript = function(f, _, fn) f.onEvent = fn end,
+    RegisterEvent = function(f, event) f.events[event] = true end,
+    UnregisterAllEvents = function(f) for k in pairs(f.events) do f.events[k] = nil end end,
 }
 local META = { __index = function(_, key)
     if METHODS[key] then return METHODS[key] end
@@ -52,7 +55,7 @@ local META = { __index = function(_, key)
 end }
 function Frame(parent)
     made = made + 1
-    return setmetatable({ parent = parent, points = {} }, META)
+    return setmetatable({ parent = parent, points = {}, events = {} }, META)
 end
 
 local WHITE = { r = 1, g = 1, b = 1 }
@@ -188,6 +191,10 @@ local env = setmetatable({
     UIParent = Frame(),
     CreateColor = function() return {} end,
     GetTime = function() return state.now or 0 end,
+    C_EquipmentSet = {
+        GetEquipmentSetIDs = function() state.setReads = (state.setReads or 0) + 1; return { 1 } end,
+        GetItemIDs = function() return state.setItems end,
+    },
 }, { __index = _G })
 env._G = env
 env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
@@ -432,5 +439,39 @@ check("on again: EllesmereUI's hook taken again, its bags repainted, Baganator r
 widget.onUpdate(bHelmHold, { itemID = 101, itemLink = "link1" })
 check("on again: Baganator's slot paints", bHelmSet.shown == true and bHelmSet.level.text == 30)
 check("on again: Bagnon's open bags repainted", nHelmSet.shown == true and nHelmSet.level.text == 30)
+
+-------------------------------------------------------------------------------
+--  Gear Set Marks: a hanger on what is in one of your gear sets, off by default
+-------------------------------------------------------------------------------
+state.setItems = { [1] = 0, [5] = 102 }
+local setWatch
+local function SetWatch()
+    for _, f in ipairs(state.madeFrames or {}) do if f.onEvent and f.events.EQUIPMENT_SETS_CHANGED then return f end end
+end
+bagFrame:UpdateItems()
+check("Gear Set Marks off: no hanger, the sets never read", chest.gearMark == nil and state.setReads == nil)
+local create = env.CreateFrame
+env.CreateFrame = function(...)
+    local f = create(...)
+    state.madeFrames = state.madeFrames or {}
+    state.madeFrames[#state.madeFrames + 1] = f
+    return f
+end
+S.Set("bisSetMarks", true)
+bagFrame:UpdateItems()
+check("on: a hanger on the chest in a set, none on the helm", chest.gearMark and chest.gearMark.shown == true
+    and (helm.gearMark == nil or helm.gearMark.shown == false))
+check("the sets read once, not once a slot", state.setReads == 1)
+setWatch = SetWatch()
+check("it listens for the sets changing", setWatch ~= nil)
+state.setItems = { [1] = 101 }
+setWatch.onEvent(setWatch, "EQUIPMENT_SETS_CHANGED")
+check("a set saved again: the marks follow it", helm.gearMark and helm.gearMark.shown == true
+    and chest.gearMark.shown == false and state.setReads == 2)
+check("under Forever's mark when that shows", helm.gearMark.points.TOPLEFT == helm.forever)
+S.Set("bisSetMarks", false)
+bagFrame:UpdateItems()
+check("off again: the hangers hide and the sets are not listened for", helm.gearMark.shown == false
+    and next(setWatch.events) == nil)
 
 print(("test-bag-marks: %d checks passed"):format(checks))

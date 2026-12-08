@@ -882,4 +882,46 @@ do
         Saved(g) == nil and (g.account.gearReturnFrom or {})["Me-Realm"] == nil)
 end
 
+do
+    local g = Fixture()
+    g.settings.gearSpecs = { Main = "holy-priest", Raid = "shadow-priest" }
+    g.setItems[SETS.Main] = { [1] = 100, [5] = 0, [16] = 300 }
+    g.worn = { [1] = 100, [5] = 200, [16] = 400 }
+    local gear, name = g.G.SpecGear("holy-priest", {})
+    check("a spec's set gives its items, the worn copy's link where it is worn",
+        name == "Main" and gear[1] == 100 and gear[16] == "item:300")
+    check("a slot the set leaves empty is empty", gear[5] == nil)
+    check("a spec with no set gives nothing", g.G.SpecGear("discipline-priest", {}) == nil)
+    g.equipped = SETS.Main
+    check("a spec whose set is worn gives nothing, since what is worn is the set",
+        g.G.SpecGear("holy-priest", {}) == nil)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearSpecs = { Main = "holy-priest" }
+    local picked
+    g.ns.StatWeights = {
+        Planned = function() return g.planned end,
+        PickedSpec = function() return picked end,
+        PickSpec = function(key) picked = key end,
+        ClassSpecs = function() return { { key = "holy-priest" }, { key = "shadow-priest" } } end,
+    }
+    g.G.WeighBySet(SETS.Main)
+    check("putting on a set with a spec changes nothing while the setting is off", picked == nil)
+    g.settings.gearSetSpec = true
+    g.planned = true
+    g.G.WeighBySet(SETS.Main)
+    check("nor while gear is planned for another character", picked == nil)
+    g.planned = nil
+    g.G.WeighBySet(SETS.Raid)
+    check("a set without a spec changes nothing", picked == nil)
+    g.G.WeighBySet(SETS.Main)
+    check("a set with a spec makes it the spec gear is weighed by", picked == "holy-priest")
+    g.settings.gearSpecs.Main = "arms-warrior"
+    picked = nil
+    g.G.WeighBySet(SETS.Main)
+    check("a spec of another class is never picked", picked == nil)
+end
+
 print(("PASS gear swaps: %d checks"):format(checks))

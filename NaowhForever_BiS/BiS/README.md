@@ -252,6 +252,11 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
 - The toast's star is on a frame of its own above the icon (`STAR_LIFT` levels, over the icon's
   corner badge too): the icon is a frame, so a texture on the alert would sit under it. Live toasts
   stack under a holder you move in Unlock Mode; nothing is made before the first.
+- Gear Set Marks (`bisSetMarks`, off) put a hanger on bag items whose item ID is in one of your equipment
+  sets, read from the client's equipment manager, so a set from the character sheet counts without Gear &
+  Trinkets. The IDs are read once, on the first paint, and again after `EQUIPMENT_SETS_CHANGED`, which is
+  listened to only while the marks are on. A second copy of an item in a set is marked too: the sets keep
+  IDs, not which copy.
 - Bag Marks: ours is a frame over each bag button, kept in our own table (nothing stored on theirs),
   painted after the bag paints the slot. Off, nothing is hooked or made; turned off after being on,
   ours hide and EllesmereUI's overlay hook is let go. Baganator gets the same marks through the
@@ -327,6 +332,6 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   in the sim's order (off-grid and replaced nodes left out), professions, and waiting out combat.
 - `lua Tools/regression/test-bis-spec-marks.lua`: Other Specs on Tooltips: off by default, the specs
   and their ranks, your own spec left out, wrapping, no garbage on a second hover.
-- `lua Tools/regression/test-bag-marks.lua`: Bag Marks in the game's bags, EllesmereUI's, Baganator's and Bagnon's.
+- `lua Tools/regression/test-bag-marks.lua`: Bag Marks in the game's bags, EllesmereUI's, Baganator's and Bagnon's, and Gear Set Marks.
 - `lua Tools/regression/test-dungeon-journal.lua`: also the Quests page, the quests that
   reward your picks, by zone, for your side, class and race.

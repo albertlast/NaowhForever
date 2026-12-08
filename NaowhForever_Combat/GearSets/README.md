@@ -121,6 +121,12 @@ NaowhForever_Combat/GearSets/
 - The window listens only while it is open.
 - A set's helm and cloak (`gearLooks`, by set name like the swaps: Leave As It Is, Show or Hide) are
   shown or hidden on `EQUIPMENT_SWAP_FINISHED`, so a set put on from the character sheet gets them too.
+- A set's spec (`gearSpecs`, by set name like the looks; More > Spec) tells Stat Weights to weigh that
+  spec's tooltip line against the set (`G.SpecGear`), so it needs the BiS List loaded to offer the specs.
+  With Weigh by the Set's Spec (`gearSetSpec`, off) a set put on with a spec picks it as the spec Stat
+  Weights uses, on `EQUIPMENT_SWAP_FINISHED`, so a set put on from the character sheet does it too. It picks
+  nothing while gear is planned for another character, and never a spec of another class (the looks and
+  specs are kept per profile, which several classes can share).
 - Get From Bank takes out only what the set still needs: one of each item for each slot it is not worn
   in, less what is already in the bags. It needs the bank open and usable (`C_Bank.CanUseBank`), as the
   Bank Marker does, and moves each item with a use on it, the game's own right-click.
@@ -143,7 +149,7 @@ NaowhForever_Combat/GearSets/
 
 - `lua Tools/regression/test-gear-swaps.lua`: the automatic swaps, putting back what you wore until it
   is on, combat, death and casts, a swap the server refused, a quick dismount, Click Again to Take Off
-  and `/nfgear`.
+  and `/nfgear`, a set's spec gear and Weigh by the Set's Spec.
 - `lua Tools/regression/test-trinket-queue.lua`: the Trinket Queue, the Trinket Ready Alert and picks
   made in combat.
 - `lua Tools/regression/test-robin-final.lua`: the trinket bar (secure buttons, the picker, combat

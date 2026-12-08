@@ -176,6 +176,10 @@ function ns.RenameGearSet(setID, name)
         local looks = CopyTable(S.Get("gearLooks"))
         looks[newName], looks[name] = looks[name], nil
         S.Set("gearLooks", looks)
+        if G.GetSpec(name) then
+            G.SetSpec(newName, G.GetSpec(name))
+            G.SetSpec(name, nil)
+        end
     end)
 end
 
@@ -193,5 +197,6 @@ function ns.DeleteGearSet(setID, name)
             looks[name] = nil
             S.Set("gearLooks", looks)
         end
+        if G.GetSpec(name) then G.SetSpec(name, nil) end
     end)
 end

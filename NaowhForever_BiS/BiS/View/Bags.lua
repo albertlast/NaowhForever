@@ -21,7 +21,7 @@ local PLAIN_QUALITY = 1
 local PLAIN_LEVEL_RGB = { r = 1, g = 0.82, b = 0 }
 local BIND_GAP = 1
 local FOREVER_KIND = B.C.FOREVER_KIND
-local SETTINGS = { enabled = true, bis = true, bisBagMarks = true }
+local SETTINGS = { enabled = true, bis = true, bisBagMarks = true, bisSetMarks = true }
 
 local sets = {}
 local ellesmere = {}
@@ -30,6 +30,7 @@ local bagnon = {}
 local baganator, bagnonHooked
 local installed, registered = false, false
 local weights, power, readAt
+local setItems, setWatch
 
 local function On()
     return B.On() and S.Get("bisBagMarks") == true
@@ -55,6 +56,19 @@ local function Weights()
     return weights, power
 end
 
+local function InSet(id)
+    if not S.Get("bisSetMarks") then return false end
+    if not setItems then
+        setItems = {}
+        for _, setID in ipairs(C_EquipmentSet.GetEquipmentSetIDs()) do
+            for _, item in pairs(C_EquipmentSet.GetItemIDs(setID)) do
+                if item > 0 then setItems[item] = true end
+            end
+        end
+    end
+    return setItems[id] == true
+end
+
 local function PaintLevel(set, id)
     local quality = GetItemQualityByID(id)
     local c = quality and quality > PLAIN_QUALITY and ITEM_QUALITY_COLORS[quality] or PLAIN_LEVEL_RGB
@@ -70,7 +84,8 @@ local function Paint(set, id, link)
     local gear = Items.SlotsFor(id) ~= nil
     local level = gear and GetDetailedItemLevelInfo(link or id) or nil
     local upgrade = gear and SW.BestGain(id, link, Weights()) ~= nil
-    local shown = Parts.PaintItemMarks(set, level, ns.IsBisItem(id), Parts.IsForever(FOREVER_KIND, id), upgrade)
+    local shown = Parts.PaintItemMarks(set, level, ns.IsBisItem(id), Parts.IsForever(FOREVER_KIND, id), upgrade,
+        gear and InSet(id))
     if shown then PaintLevel(set, id) end
     return shown
 end
@@ -218,9 +233,29 @@ local function Register(on)
     end
 end
 
+local function SetsChanged()
+    setItems = nil
+    if On() then Repaint() end
+end
+
+local function WatchSets(on)
+    if on and not setWatch then
+        setWatch = CreateFrame("Frame")
+        setWatch:SetScript("OnEvent", SetsChanged)
+    end
+    if not setWatch then return end
+    setItems = nil
+    if on then
+        setWatch:RegisterEvent("EQUIPMENT_SETS_CHANGED")
+    else
+        setWatch:UnregisterAllEvents()
+    end
+end
+
 local function Apply()
     local on = On()
     if on and not installed then Install() end
+    WatchSets(on and S.Get("bisSetMarks") == true)
     if not installed then return end
     Register(on)
     RegisterBaganator(on)

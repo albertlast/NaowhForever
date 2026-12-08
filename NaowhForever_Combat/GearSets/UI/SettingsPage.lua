@@ -231,6 +231,8 @@ page:Card({
           help = "Clicking a set on the Gear Set Bar in combat puts its weapons on at once." },
         { key = "gearClickOff", label = "Click Again to Take Off", toggle = true, needs = GearOn, why = GEAR_OFF,
           help = "Clicking the set you wear puts back what you had on before it." },
+        { key = "gearSetSpec", label = "Weigh by the Set's Spec", toggle = true, needs = GearOn, why = GEAR_OFF,
+          help = "Putting on a set with a spec makes Stat Weights weigh gear for that spec." },
     },
 })
 

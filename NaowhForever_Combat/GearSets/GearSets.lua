@@ -368,6 +368,46 @@ function G.ShowLooks(setID)
     if look.cloak ~= nil then ShowCloak(look.cloak) end
 end
 
+function G.GetSpec(name)
+    return S.Get("gearSpecs")[name]
+end
+
+function G.SetSpec(name, key)
+    local specs = CopyTable(S.Get("gearSpecs"))
+    specs[name] = key
+    S.Set("gearSpecs", specs)
+end
+
+function G.SpecGear(key, gear)
+    local found
+    for name, spec in pairs(S.Get("gearSpecs")) do
+        if spec == key and (not found or name < found) and SetByName(name) then found = name end
+    end
+    local setID = found and SetByName(found)
+    if not setID or IsWorn(setID) then return nil end
+    wipe(gear)
+    local ids, ignored = C_EquipmentSet.GetItemIDs(setID), C_EquipmentSet.GetIgnoredSlots(setID)
+    for slot = FIRST_SLOT, LAST_SLOT do
+        local id = ids[slot]
+        if ignored[slot] or (id and id == GetInventoryItemID("player", slot)) then
+            gear[slot] = GetInventoryItemLink("player", slot)
+        elseif id and id > 0 then
+            gear[slot] = "item:" .. id
+        end
+    end
+    return gear, found
+end
+
+function G.WeighBySet(setID)
+    local SW = ns.StatWeights
+    if not (SW and S.Get("gearSetSpec")) or SW.Planned() then return end
+    local key = G.GetSpec(C_EquipmentSet.GetEquipmentSetInfo(setID))
+    if not key or SW.PickedSpec() == key then return end
+    for _, spec in ipairs(SW.ClassSpecs()) do
+        if spec.key == key then return SW.PickSpec(key) end
+    end
+end
+
 function G.CombatMacro(setID)
     wipe(macroLines)
     local ids, ignored = C_EquipmentSet.GetItemIDs(setID), C_EquipmentSet.GetIgnoredSlots(setID)

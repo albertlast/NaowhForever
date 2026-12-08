@@ -18,6 +18,7 @@ local FONT_RANGE = { 10, 20, 1 }
 local AHEAD_RANGE = { 0, 10, 1 }
 local TO_FRACTION = St.PERCENT_SCALE
 local BIS_OFF = ns.L("Turn on the BiS List")
+local BAG_MARKS_OFF = ns.L("Needs Bag Marks")
 local NEEDS_LOOKS = { "bis", "bisToast" }
 local TEXT_HEADLINE = ns.L("Your list: %s%s")
 local TEXT_NOTHING_PICKED = ns.L("Nothing picked yet: open it and pick each slot's BiS, or import a list.")
@@ -26,6 +27,10 @@ local TEXT_RUN_NEXT = ns.L(" Run next: %s, for %d.")
 local TEXT_MARKS_BOTH, TEXT_MARKS_TIPS = ns.L("On tooltips and in your bags"), ns.L("On tooltips")
 local TEXT_MARKS_BAGS, TEXT_MARKS_NONE = ns.L("In your bags"), ns.L("Only in its window")
 local TEXT_ON_SCREEN, TEXT_IN_CHAT = ns.L(", on screen"), ns.L(", in chat")
+
+local function BagMarksOn()
+    return S.Get("bis") == true and S.Get("bisBagMarks") == true
+end
 
 local function BadgeFree()
     return S.Get("bis") and not ns.GamepadStandDown()
@@ -136,6 +141,8 @@ page:Card({
           search = "alt shift click alt+shift-click add remove item link" },
         { key = "bisBagMarks", label = "Bag Marks", toggle = true, needs = "bis", why = BIS_OFF,
           help = "Item level, your BiS, Forever's mark, and an upgrade arrow on bag items." },
+        { key = "bisSetMarks", label = "Gear Set Marks", toggle = true, needs = BagMarksOn, why = BAG_MARKS_OFF,
+          help = "A hanger on bag items that are in one of your gear sets." },
         { key = "bisTooltipSpecs", label = "Other Specs on Tooltips", toggle = true, needs = "bis", why = BIS_OFF,
           help = "Where an item ranks on every other spec's pre-raid BiS." },
     },
