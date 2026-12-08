@@ -836,4 +836,20 @@ answer = { false, nil, "new" }
 Check(Jy.Guide.ShipWait(1, 1, 0) == nil, "an untimed ship has no wait of its own")
 ns.TransportTimer = nil
 
+-- The Flight Timer's learned flight times reach the planner, with the version that says when they change.
+local learnedFn = function() end
+local seen
+Jy.Planner.Plan = function(ctx) seen = ctx; return realPlan(ctx) end
+Jy.Settings.Set("enabled", true)
+here = { x = -4821.8, y = -1155.4, c = 0 }
+ns.PlaceWaypoint(unpack(DESTINATION))
+Check(seen and seen.flightTime == nil, "without the Flight Timer, flights are timed by their length")
+Jy.Guide.Cancel()
+ns.FlightLearnedTimes = function() return learnedFn, 4 end
+ns.PlaceWaypoint(unpack(DESTINATION))
+Check(seen.flightTime == learnedFn and seen.flightVersion == 4, "with it, the planner asks it for learned times")
+Jy.Guide.Cancel()
+ns.FlightLearnedTimes = nil
+Jy.Planner.Plan = realPlan
+
 print(("journeys guide: %d checks passed"):format(checks))

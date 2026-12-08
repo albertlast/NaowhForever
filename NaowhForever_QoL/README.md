@@ -1059,7 +1059,10 @@ NaowhForever_QoL/
   learned time that short is ignored for the route data's: a player had Ironforge to Southshore
   saved as 22 seconds.
 - Learned times (`flightBaseTimes`) are saved without Frequent Flier, so characters with and
-  without it share them. The older `flightTimes` had it mixed in and is dropped.
+  without it share them. The older `flightTimes` had it mixed in and is dropped. Each is saved under
+  its flight points' names and under their numbers (`from * 10000 + to`, as the route data), so
+  Journeys (`ns.FlightLearnedTimes`) finds it in any client language; the names stay for times
+  learned before.
 - The flight master's map shows the same time the timer starts from: the learned time, else the
   route data's, only for a destination you can fly to. It is hooked the first time the setting
   is on, never before. The classic flight map's buttons share one global OnEnter; the newer
@@ -1069,8 +1072,11 @@ NaowhForever_QoL/
   go bright, so they read over the world. Background Opacity fades only the card's and its
   buttons' backgrounds and edges, never the route, the track or the text.
 - The client has no landing event and boarding lags the purchase by a moment, so a 0.5s poll runs
-  only between buying a flight and landing; the card itself redraws smoothly while shown. A
-  reload mid-flight does not know the route, so it only counts up and is not learned.
+  only between buying a flight and landing; the card itself redraws smoothly while shown.
+- The flight you board is kept per character (`flightNow`, with its start on the server clock) until
+  you land, so a reload or relog mid-flight picks its route up where it is. It is not learned: whether
+  a flight goes on while you are logged out is not known. One past its known time, or with no saved
+  flight, only counts up, as before. Logging in on the ground forgets it.
 - Landing early (ours or Blizzard's own leave button) comes down at the first stop still ahead,
   so the flight then ends there.
 - Blizzard's Request Stop is its vehicle leave button. It sits in the action bar's protected

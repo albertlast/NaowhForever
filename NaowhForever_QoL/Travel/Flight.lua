@@ -89,6 +89,7 @@ local mapHooked = false
 local settingsHooked, settingsOpen = false, false
 local pending
 local flight
+local learnedVersion = 0
 
 local function On()
     return S.Get("enabled") and S.Get("flightTimer")
@@ -110,6 +111,17 @@ local function RouteKey(from, to)
     if from and to then return from .. KEY_JOIN .. to end
 end
 
+local function Flying()
+    local account = ns.AccountSettings()
+    account.flightNow = account.flightNow or {}
+    return account.flightNow
+end
+
+local function Forget()
+    local all = ns.AccountSettings().flightNow
+    if all then all[ns.CharKey(all)] = nil end
+end
+
 local function CurrentNodeName()
     for i = 1, NumTaxiNodes() do
         if TaxiNodeGetType(i) == "CURRENT" then return TaxiNodeName(i) end
@@ -122,9 +134,9 @@ local function SpeedMultiplier()
     return node and node.activeRank > 0 and FREQUENT_FLIER_SPEED or 1
 end
 
-local function Learned(from, to, estimate)
-    local key = RouteKey(from, to)
-    local seconds = key and Times()[key]
+local function Learned(from, to, estimate, route)
+    local times = Times()
+    local seconds = route and times[route] or times[RouteKey(from, to)]
     seconds = seconds and seconds / SpeedMultiplier()
     if seconds and not (estimate and seconds < estimate * MIN_LEARNED_SHARE) then return seconds end
 end
@@ -149,13 +161,13 @@ local function Route(slot)
         stops[hop + 1] = { name = TaxiNodeName(stopSlot), at = seconds }
     end
     local total = stops[#stops].at
-    return stops, total and total > 0 and total or nil
+    return stops, total and total > 0 and total or nil, from and nodeAt[slot] and from * ROUTE_KEY + nodeAt[slot]
 end
 
 local function AddMapTime(slot)
     if not (On() and S.Get("flightTimerMapTime")) or TaxiNodeGetType(slot) ~= "REACHABLE" then return end
-    local _, estimate = Route(slot)
-    local seconds = Learned(CurrentNodeName(), TaxiNodeName(slot), estimate) or estimate
+    local _, estimate, route = Route(slot)
+    local seconds = Learned(CurrentNodeName(), TaxiNodeName(slot), estimate, route) or estimate
     if not seconds then return end
     GameTooltip:AddDoubleLine(TEXT_FLIGHT_TIME, Clock(seconds), TIP_GOLD.r, TIP_GOLD.g, TIP_GOLD.b,
         WHITE_RGB.r, WHITE_RGB.g, WHITE_RGB.b)
@@ -636,9 +648,13 @@ local function Land()
     local elapsed = GetTime() - flight.start
     local key = RouteKey(flight.from, flight.to)
     local short = flight.estimate and elapsed < flight.estimate * MIN_LEARNED_SHARE
-    if key and elapsed > MIN_LEARNED and not flight.early and not short then
-        Times()[key] = math.floor(elapsed * SpeedMultiplier() + ROUND)
+    if key and elapsed > MIN_LEARNED and not flight.early and not flight.restored and not short then
+        local times = Times()
+        times[key] = math.floor(elapsed * SpeedMultiplier() + ROUND)
+        if flight.route then times[flight.route] = times[key] end
+        learnedVersion = learnedVersion + 1
     end
+    Forget()
     flight = nil
     StopPoll()
     bar:Hide()
@@ -720,9 +736,15 @@ function ns.FlightWordClosed()
 end
 
 local function Board(route)
-    flight = { from = route and route.from, to = route and route.to, start = GetTime(),
-        points = route and route.points, known = route and route.known, estimate = route and route.estimate }
+    flight = { from = route and route.from, to = route and route.to, start = route and route.start or GetTime(),
+        points = route and route.points, known = route and route.known, estimate = route and route.estimate,
+        route = route and route.route, restored = route and route.restored, early = route and route.early }
     pending = nil
+    if route and not route.restored then
+        local all = Flying()
+        all[ns.CharKey(all)] = { from = flight.from, to = flight.to, points = flight.points, known = flight.known,
+            estimate = flight.estimate, route = flight.route, at = GetServerTime() }
+    end
     if On() then Show() end
     FadeBlizzardStop()
     OfferGame()
@@ -739,6 +761,9 @@ local function Retarget()
             break
         end
     end
+    local all = ns.AccountSettings().flightNow
+    local saved = all and all[ns.CharKey(all)]
+    if saved then saved.points, saved.known, saved.early = flight.points, flight.known, true end
     if bar and bar:IsShown() then Show() end
 end
 
@@ -798,15 +823,25 @@ local function Place()
 end
 
 local function OnTakeTaxi(index)
-    local points, estimate = Route(index)
+    local points, estimate, route = Route(index)
     local from, to = CurrentNodeName(), TaxiNodeName(index)
-    local learned = Learned(from, to, estimate)
+    local learned = Learned(from, to, estimate, route)
     if learned and estimate then
         for _, stop in ipairs(points) do stop.at = stop.at * learned / estimate end
     end
     pending = { from = from, to = to, points = points, known = learned or estimate, estimate = estimate,
-        at = GetTime() }
+        route = route, at = GetTime() }
     StartPoll()
+end
+
+local function Resumed()
+    local all = ns.AccountSettings().flightNow
+    local saved = all and all[ns.CharKey(all)]
+    if not saved then return nil end
+    local elapsed = GetServerTime() - saved.at
+    if elapsed < 0 or saved.known and elapsed >= saved.known then return nil end
+    return { from = saved.from, to = saved.to, points = saved.points, known = saved.known, estimate = saved.estimate,
+        route = saved.route, start = GetTime() - elapsed, restored = true, early = saved.early }
 end
 
 local function OnEvent(self, event)
@@ -814,9 +849,15 @@ local function OnEvent(self, event)
         self:UnregisterEvent(event)
         FadeBlizzardStop()
     elseif UnitOnTaxi("player") and not flight then
-        Board(nil)
+        Board(Resumed())
         StartPoll()
+    elseif not UnitOnTaxi("player") then
+        Forget()
     end
+end
+
+function ns.FlightLearnedTimes()
+    return Learned, learnedVersion
 end
 
 hooksecurefunc("TakeTaxiNode", OnTakeTaxi)

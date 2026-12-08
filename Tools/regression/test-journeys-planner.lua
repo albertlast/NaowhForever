@@ -63,6 +63,38 @@ local hop = tarren and tarren.legs[1]
 Check(hop and hop.mode == "fly" and math.abs(hop.seconds - C.TIMED_FLIGHTS[100013] - C.TAXI_OVERHEAD - C.TRANSFER) < 1,
     "The Sepulcher to Tarren Mill flies in its timed seconds, not the route length's: " .. (hop and hop.seconds or "none"))
 
+-- A flight time the Flight Timer learned beats the route length, for a hop and for a whole flight of
+-- several hops, which still knows where it stops.
+local learnedTarren = Plan({ faction = "H", known = { [10] = true, [13] = true }, from = { c = 0, x = 473.9, y = 1534.8 },
+    to = { c = 0, x = 3.2, y = -856.5, name = "Tarren Mill" }, flightVersion = 1,
+    flightTime = function(_, _, _, route) if route == 100013 then return 200 end end })
+Check(math.abs(learnedTarren.legs[1].seconds - 200 - C.TAXI_OVERHEAD - C.TRANSFER) < 1, "a learned hop flies in its learned time")
+local asked = {}
+local learnedVia = Plan({ known = { [2] = true, [6] = true, [7] = true, [12] = true }, from = { c = 0, x = -3793.4, y = -782.4 },
+    to = { c = 0, x = -10560, y = -1170, name = "Darkshire" }, flightVersion = 2,
+    flightTime = function(from, to, estimate, route)
+        asked[#asked + 1] = estimate
+        if route == 70012 and from == "Menethil Harbor, Wetlands" and to == "Darkshire, Duskwood" then return 300 end
+    end })
+local learnedFlight = learnedVia.legs[1]
+Check(learnedFlight.mode == "fly" and math.abs(learnedFlight.seconds - 300 - C.TAXI_OVERHEAD - C.TRANSFER) < 1
+    and #learnedFlight.stops == 4, "a learned flight of several hops takes its learned time and keeps its stops")
+Check(#asked > 0 and asked[1] > 0, "asked by flight point names and number, with the route length's time to throw out junk")
+local unlearned = Plan({ known = { [2] = true, [6] = true, [7] = true, [12] = true }, from = { c = 0, x = -3793.4, y = -782.4 },
+    to = { c = 0, x = -10560, y = -1170, name = "Darkshire" }, flightVersion = 3, flightTime = function() end })
+Check(math.abs(unlearned.legs[1].seconds - flown.seconds) < 0.01, "with nothing learned, the route length's time")
+
+local learning = 0
+local function Learning(version)
+    return Plan({ faction = "H", known = { [10] = true, [13] = true }, knownVersion = 7, from = { c = 0, x = 473.9, y = 1534.8 },
+        to = { c = 0, x = 3.2, y = -856.5, name = "Tarren Mill" }, flightVersion = version,
+        flightTime = function() return learning > 0 and learning or nil end })
+end
+local first = Learning(1).legs[1].seconds
+learning = 150
+Check(Learning(1).legs[1].seconds == first, "the flight times are kept while nothing new is learned")
+Check(math.abs(Learning(2).legs[1].seconds - 150 - C.TAXI_OVERHEAD - C.TRANSFER) < 1, "and taken again once something is")
+
 local summit, foothills = ns.JourneyNetwork.flights[559], ns.JourneyNetwork.flights[3242]
 local hyjal = Plan({ faction = "H", known = { [559] = true, [3242] = true },
     from = { c = summit[2], x = summit[3], y = summit[4] },

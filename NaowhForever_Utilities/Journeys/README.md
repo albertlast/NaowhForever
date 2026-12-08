@@ -150,6 +150,11 @@ NaowhForever_Utilities/Journeys/
 - `FLIGHT_SPEED`, `HYJAL_SPEED` with `HYJAL_FLIGHTS` and `TIMED_FLIGHTS` are the flight timer's own figures
   (`NaowhForever_QoL/Travel/Flight.lua`). The timer flies a whole flight at Hyjal's speed when its first hop is
   one of Hyjal's; the planner times each hop on its own, so a hop past Hyjal is at the usual speed here.
+- A flight the Flight Timer has learned (`ns.FlightLearnedTimes`, with Frequent Flier) beats those figures: for
+  each hop, and for a whole flight of several hops, whose stops still come from the hops. It is asked by the
+  flight points' numbers and, for times learned before they were saved that way, by their names, which are the
+  English client's. The planner keeps its flight times until a flight point or a flight time is learned (the
+  version that comes with them). With QoL not loaded, the figures alone.
 - `SHIP_SPEED` and the tram's 150 seconds are estimates until they are timed in game. A ship's
   expected wait is half its period until its departures are known.
 - A ship's departures are the Boat and Zeppelin Timers' (`ns.TransportTimer`, in QoL), read at the time

@@ -52,6 +52,7 @@ local function fixture(settings, extra)
         end,
         AccentBorder = function(f) return f end, PixelInset = function() end,
         Tooltip = function(f, title, body) f.tipTitle, f.tipBody = title, body end, AccountSettings = function() return {} end, FLIGHT_ROUTES = {},
+        CharKey = function() return 'Glyadin-Forever' end,
         Apply = function() end, ShowUnlockMode = function() end, HideUnlockMode = function() end,
         UI = { AttachMover = function() return frame() end, FontPath = function(name) return 'font:' .. name end,
             TexturePath = function(name, own) if name == '' then return own end return 'lsm:' .. name end },
@@ -77,7 +78,8 @@ local function fixture(settings, extra)
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
     local env = { _G = { NaowhForever = ns }, UIParent = frame(), CreateFrame = frame,
         MainMenuBarVehicleLeaveButton = leave,
-        GetTime = function() return s.now end, UnitOnTaxi = function() return s.taxi end,
+        GetTime = function() return s.now end, GetServerTime = function() return 1000 + s.now end,
+        UnitOnTaxi = function() return s.taxi end,
         InCombatLockdown = function() return s.combat end,
         TakeTaxiNode = function() end, TaxiRequestEarlyLanding = function() s.landRequests = (s.landRequests or 0) + 1 end,
         CreateColor = function() return {} end, UnitFactionGroup = function() return 'Alliance' end,
@@ -232,6 +234,88 @@ do
     s.land()
     check('and it is saved without it',
         account.flightBaseTimes['Southshore|Menethil Harbor'] == 120)
+    check('under its flight points too, whatever the client calls them', account.flightBaseTimes[10003] == 120)
+    account.flightBaseTimes['Southshore|Menethil Harbor'] = nil
+    rank = 0
+    local learned, version = s.ns.FlightLearnedTimes()
+    check('the flight points find it first', learned('Southshore', 'Menethil Harbor', 100, 10003) == 120
+        and learned('Elsewhere', 'Menethil Harbor', 100, 10003) == 120)
+    check('Journeys can tell a new time was learned', version == 3)
+end
+-- A reload or relog mid-flight picks the route back up where it is, and does not learn the rest of it.
+do
+    local s = fixture()
+    local env = s.env
+    local NAMES = { 'Southshore', 'Refuge Pointe', 'Menethil Harbor' }
+    local account = {}
+    s.ns.AccountSettings = function() return account end
+    env.GetTaxiMapID = function() return 1415 end
+    env.C_TaxiMap = { GetAllTaxiNodes = function()
+        return { { slotIndex = 1, nodeID = 1 }, { slotIndex = 2, nodeID = 2 }, { slotIndex = 3, nodeID = 3 } }
+    end }
+    env.C_Traits = { GetConfigIDByTreeID = function() return nil end }
+    env.GetNumRoutes = function() return 2 end
+    env.TaxiGetNodeSlot = function(_, hop, from) return from and hop or hop + 1 end
+    env.TaxiNodeName = function(slot) return NAMES[slot] end
+    env.NumTaxiNodes = function() return 3 end
+    env.TaxiNodeGetType = function(i) return i == 1 and 'CURRENT' or 'REACHABLE' end
+    s.ns.FLIGHT_ROUTES[10002] = 30.4 * 50
+    s.ns.FLIGHT_ROUTES[20003] = 30.4 * 50
+    env.TakeTaxiNode(3)
+    s.taxi = true
+    for _, t in ipairs(s.tickers) do if not t.cancelled then t.fn() end end
+    local saved = account.flightNow and account.flightNow['Glyadin-Forever']
+    check('boarding keeps the flight for this character', saved and saved.to == 'Menethil Harbor' and saved.at == 1000)
+
+    local after = fixture()
+    after.ns.AccountSettings = function() return account end
+    after.ns.CharKey = s.ns.CharKey
+    after.now = 30
+    after.board()
+    check('after a reload the route is back, 30 seconds in', after.text('Menethil Harbor') ~= nil
+        and after.text('1:10') ~= nil)
+    after.now = 100
+    after.land()
+    check('landing forgets it', account.flightNow['Glyadin-Forever'] == nil)
+    check('and a resumed flight is not learned', account.flightBaseTimes == nil or account.flightBaseTimes[10003] == nil)
+
+    account.flightNow['Glyadin-Forever'] = saved
+    local late = fixture()
+    late.ns.AccountSettings = function() return account end
+    late.now = 500
+    late.board()
+    check('a saved flight older than its time is not resumed', late.text('Menethil Harbor') == nil)
+
+    local ground = fixture()
+    ground.ns.AccountSettings = function() return account end
+    ground.fire('PLAYER_ENTERING_WORLD')
+    check('logging in on the ground forgets it', account.flightNow['Glyadin-Forever'] == nil)
+
+    s.taxi = false
+    local early = fixture()
+    early.ns.AccountSettings = function() return account end
+    early.ns.CharKey = s.ns.CharKey
+    for k, v in pairs({ GetTaxiMapID = env.GetTaxiMapID, C_TaxiMap = env.C_TaxiMap, C_Traits = env.C_Traits,
+        GetNumRoutes = env.GetNumRoutes, TaxiGetNodeSlot = env.TaxiGetNodeSlot, TaxiNodeName = env.TaxiNodeName,
+        NumTaxiNodes = env.NumTaxiNodes, TaxiNodeGetType = env.TaxiNodeGetType }) do early.env[k] = v end
+    early.ns.FLIGHT_ROUTES[10002] = 30.4 * 50
+    early.ns.FLIGHT_ROUTES[20003] = 30.4 * 50
+    early.env.TakeTaxiNode(3)
+    early.taxi = true
+    for _, t in ipairs(early.tickers) do if not t.cancelled then t.fn() end end
+    early.now = 20
+    early.env.TaxiRequestEarlyLanding()
+    local kept = account.flightNow['Glyadin-Forever']
+    check('Request Stop keeps the nearer stop for a reload', kept and kept.known == 50 and kept.early
+        and kept.points[#kept.points].name == 'Refuge Pointe')
+
+    local reloaded = fixture()
+    reloaded.ns.AccountSettings = function() return account end
+    reloaded.ns.CharKey = s.ns.CharKey
+    reloaded.now = 30
+    reloaded.board()
+    check('after a reload the flight still ends at the stop asked for', reloaded.text('Refuge Pointe') ~= nil
+        and reloaded.text('0:20') ~= nil and reloaded.text('Menethil Harbor') == nil)
 end
 -- Hyjal's paths fly faster, for the whole flight; a learned time far under the route data is junk.
 local function route(nodes, names, account)
