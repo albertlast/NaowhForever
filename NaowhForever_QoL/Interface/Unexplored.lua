@@ -16,15 +16,25 @@ local EMPTY = {}
 local SECTION_ORDER = 11
 local TEXT_SECTION = ns.L("Map")
 local TEXT_OFF = ns.L("Unexplored Areas off")
+local TEXT_FULL_COLOR = ns.L("Full Color Map on")
 
 local explored = {}
 local red, green, blue, opacity = 1, 1, 1, 1
+local grey = true
 local added
 local provider = CreateFromMixins(MapCanvasDataProviderMixin)
 local events = CreateFrame("Frame")
 
 local function On()
     return S.Get("enabled") and S.Get("mapUnexplored")
+end
+
+local function Tinted()
+    return S.Get("mapUnexplored") and not S.Get("mapUnexploredFullColor")
+end
+
+local function TintWhy()
+    return S.Get("mapUnexplored") and TEXT_FULL_COLOR or TEXT_OFF
 end
 
 local function Span(index, count, size)
@@ -55,7 +65,7 @@ local function DrawTile(pin, area, row, col, wide, tall)
     tex:SetTexCoord(0, colPixels / colFile, 0, rowPixels / rowFile)
     tex:SetPoint("TOPLEFT", x + TILE * (col - 1), -(y + TILE * (row - 1)))
     tex:SetTexture(area[AREA_FIELDS + (row - 1) * wide + col], nil, nil, "TRILINEAR")
-    tex:SetDesaturated(true)
+    tex:SetDesaturated(grey)
     tex:SetVertexColor(red, green, blue, opacity)
     tex:Show()
 end
@@ -82,10 +92,15 @@ function NaowhForeverUnexploredPinMixin:Refresh()
     if not overlays then return end
     self:SetSize(map:DenormalizeHorizontalSize(1), map:DenormalizeVerticalSize(1))
     self:SetAlpha(map:GetGlobalAlpha())
-    local shade = 1 - S.Get("mapUnexploredDark")
-    local colour = S.Get("mapUnexploredColor")
-    red, green, blue = colour.r * shade, colour.g * shade, colour.b * shade
-    opacity = S.Get("mapUnexploredAlpha")
+    grey = not S.Get("mapUnexploredFullColor")
+    if grey then
+        local shade = 1 - S.Get("mapUnexploredDark")
+        local colour = S.Get("mapUnexploredColor")
+        red, green, blue = colour.r * shade, colour.g * shade, colour.b * shade
+        opacity = S.Get("mapUnexploredAlpha")
+    else
+        red, green, blue, opacity = 1, 1, 1, 1
+    end
     NoteExplored(mapID)
     for _, area in ipairs(overlays) do
         if not explored[area[1] .. ":" .. area[2] .. ":" .. area[3] .. ":" .. area[4]] then DrawArea(self, area) end
@@ -155,11 +170,14 @@ table.insert(ns.Shared.MapPins, {
     rows = {
         { key = "mapUnexplored", label = "Unexplored Areas", toggle = true, store = S,
           help = "Shows the parts of the world map you have not explored yet, in your color dimmed by the darkness." },
+        { key = "mapUnexploredFullColor", label = "Full Color Map", toggle = true, store = S,
+          needs = "mapUnexplored", why = TEXT_OFF,
+          help = "Shows the unexplored parts of the world map in full color, as if you had explored them." },
         { key = "mapUnexploredDark", label = "Unexplored Darkness", slider = DARK_RANGE, unit = "%",
-          scale = PERCENT_SCALE, store = S, needs = "mapUnexplored", why = TEXT_OFF },
+          scale = PERCENT_SCALE, store = S, needs = Tinted, why = TintWhy },
         { key = "mapUnexploredColor", label = "Unexplored Color", colour = true, store = S,
-          needs = "mapUnexplored", why = TEXT_OFF },
+          needs = Tinted, why = TintWhy },
         { key = "mapUnexploredAlpha", label = "Unexplored Opacity", slider = OPACITY_RANGE, unit = "%",
-          scale = PERCENT_SCALE, store = S, needs = "mapUnexplored", why = TEXT_OFF },
+          scale = PERCENT_SCALE, store = S, needs = Tinted, why = TintWhy },
     },
 })

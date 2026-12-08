@@ -212,7 +212,7 @@ local S = UI.ModuleSettings("qol", {
     townVendors = false, townMail = true, townPinSize = 20, townMinimap = true, townMinimapSpirit = true,
     townMinimapNPCs = false, townOpenMapPins = F.townOpenMapPins, townTravel = false,
     mapUnexplored = F.mapUnexplored, mapUnexploredDark = 0.5,
-    mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1,
+    mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1, mapUnexploredFullColor = false,
     zoneLevels = F.zoneLevels, mapFishing = F.mapFishing,
     zoneInfo = F.zoneInfo, zoneInfoOnMap = F.zoneInfoOnMap, zoneInfoCurrent = F.zoneInfoCurrent, zoneInfoDungeons = F.zoneInfoDungeons,
     zoneInfoFishing = F.zoneInfoFishing, zoneInfoTravel = F.zoneInfoTravel, zoneInfoGathering = F.zoneInfoGathering,

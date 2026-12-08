@@ -118,6 +118,11 @@ settings.mapUnexploredAlpha = 0.25
 pin:Refresh()
 Check(textures[1].grey == 0 and math.abs(textures[1].green - 0.2) < 1e-9 and math.abs(textures[1].blue - 0.4) < 1e-9
     and textures[1].alpha == 0.25, "tinted by the Color, darkened, at the Opacity")
+settings.mapUnexploredFullColor = true
+pin:Refresh()
+Check(not textures[1].desaturated and textures[1].grey == 1 and textures[1].green == 1 and textures[1].blue == 1
+    and textures[1].alpha == 1, "Full Color Map draws them in the art's own colors, as if explored")
+settings.mapUnexploredFullColor = false
 settings.mapUnexploredColor = { r = 1, g = 1, b = 1 }
 settings.mapUnexploredAlpha = 1
 
@@ -130,13 +135,23 @@ Check(section and section.switch == "mapUnexplored" and section.store == S, "its
 Check(section.rows[1].key == "mapUnexplored" and section.rows[1].toggle, "with its own switch row")
 Check(Read("Core/Settings.lua"):find("mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1,", 1, true),
     "the default color and opacity keep the plain grey look")
-Check(section.rows[3].key == "mapUnexploredColor" and section.rows[3].colour and section.rows[3].needs == "mapUnexplored"
-    and section.rows[4].key == "mapUnexploredAlpha" and section.rows[4].slider[1] == 10 and section.rows[4].slider[2] == 100,
+Check(section.rows[2].key == "mapUnexploredFullColor" and section.rows[2].toggle and section.rows[2].needs == "mapUnexplored"
+    and Read("Core/Settings.lua"):find("mapUnexploredFullColor = false,", 1, true), "Full Color Map, off until chosen, waits for the switch")
+local tint = section.rows[3].needs
+Check(section.rows[4].key == "mapUnexploredColor" and section.rows[4].colour and section.rows[4].needs == tint
+    and section.rows[5].key == "mapUnexploredAlpha" and section.rows[5].slider[1] == 10 and section.rows[5].slider[2] == 100
+    and section.rows[5].needs == tint,
     "a color swatch and an opacity slider, never fully clear, that wait for the switch")
+settings.mapUnexplored = false
+Check(not tint() and section.rows[3].why() == "Unexplored Areas off", "off with the switch")
+settings.mapUnexplored, settings.mapUnexploredFullColor = true, true
+Check(not tint() and section.rows[3].why() == "Full Color Map on", "and with Full Color Map, which they no longer change")
+settings.mapUnexploredFullColor = false
+Check(tint(), "on otherwise")
 Check(Read("Core/Settings.lua"):find("mapUnexplored = F.mapUnexplored, mapUnexploredDark = 0.5", 1, true)
     and Read("Core/Features.lua"):find("mapUnexplored = true,", 1, true),
     "Unexplored Areas starts on, half dark")
-Check(section.rows[2].key == "mapUnexploredDark" and section.rows[2].slider[2] == 90 and section.rows[2].needs == "mapUnexplored",
+Check(section.rows[3].key == "mapUnexploredDark" and section.rows[3].slider[2] == 90 and section.rows[3].needs == tint,
     "the slider sets the darkness, never to black, and waits for the switch")
 
 print(("test-map-unexplored: %d checks passed"):format(checks))
