@@ -119,6 +119,21 @@ function Buttons.Broker(name, parent, onHover)
     return b
 end
 
+function Buttons.SetText(b, text)
+    if not text or text == "" then
+        if not b.value then return false end
+        b.value:Hide()
+        return b.valueW ~= 0
+    end
+    if not b.value then
+        b.value = b:CreateFontString(nil, "OVERLAY")
+        Look.TextFont(b.value)
+    end
+    b.value:SetText(text)
+    b.value:Show()
+    return math.ceil(b.value:GetStringWidth()) ~= b.valueW
+end
+
 function Buttons.SetBadge(b, n)
     if b.count == n then return end
     b.count = n

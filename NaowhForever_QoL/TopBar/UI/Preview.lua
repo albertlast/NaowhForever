@@ -218,7 +218,7 @@ local function CollectAddable(layout, ldb)
     if ldb then
         for name, obj in ldb:DataObjectIterator() do
             local key = LDB_PREFIX .. name
-            if obj.icon and not Layout.InLayoutOf(layout, key) then
+            if obj.icon and not Layout.InLayoutOf(layout, key) and not TB.Texts.Off(key) then
                 addBrokers[#addBrokers + 1] = key
                 addLabels[key] = obj.label or name
             end
@@ -416,6 +416,7 @@ local function PlaceSample(preview, side, key, texture, glyph, coords)
     b.icon:SetDesaturated(not glyph)
     b.icon:SetTexCoord(b.coords[1], b.coords[2], b.coords[3], b.coords[4])
     PaintBadge(b, key)
+    Buttons.SetText(b, TB.Texts.Text(key))
     local list = preview.lists[side]
     list[#list + 1] = b
 end

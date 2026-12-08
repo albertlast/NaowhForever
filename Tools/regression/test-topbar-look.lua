@@ -47,7 +47,7 @@ function Parts.HudFont(fs, font, size, outline, background)
 end
 local UI = { FontPath = function(name) return "path:" .. name end }
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, UIFontPath = function() return "path:" end,
-    ThemeTint = function() return { r = 0, g = 0, b = 0 } end }
+    ThemeTint = function() return { r = 0, g = 0, b = 0 } end, DataTexts = {} }
 
 local function Text()
     return {
@@ -199,7 +199,7 @@ check("Show Clock heads the Clock group, its settings wait on it", groupOf.showC
 -- The Forever skin: the bar's look, picked under Bar Style (Classic, today's bar, by default).
 do
     local gold = { r = 1, g = 0.82, b = 0 }
-    local fns = { L = ns.L, Upper = string.upper, Lower = string.lower, UIFontPath = ns.UIFontPath,
+    local fns = { L = ns.L, Upper = string.upper, Lower = string.lower, UIFontPath = ns.UIFontPath, DataTexts = {},
         ThemeTint = function() return { r = 0.1, g = 0.1, b = 0.1 } end, foreverSkin = true,
         Hairline = function() end }
     local fParts = setmetatable({}, { __index = Parts })

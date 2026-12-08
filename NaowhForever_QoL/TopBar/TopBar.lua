@@ -12,6 +12,7 @@ local S = ns.UI.ModuleSettings("topBar", {
     bgAlpha = 85, look = "classic", iconColor = { r = 1, g = 1, b = 1 }, clockColor = { r = 1, g = 1, b = 1 },
     hideInCombat = false, mouseover = false, mouseoverAlpha = 0,
     showSystem = F.showSystem, systemTooltip = true, sysSize = 13, tooltipScale = 120,
+    textGold = F.textGold, textBags = F.textBags, textDurability = F.textDurability, textXP = F.textXP, textSize = 12,
     layout = { left = { "ldb:NaowhForeverJournal", "ldb:NaowhForeverDiscovery" },
         right = { "ldb:NaowhForeverBiS", "ldb:NaowhForeverTraining" } },
 })

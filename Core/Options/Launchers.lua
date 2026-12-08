@@ -73,6 +73,13 @@ function ns.RegisterMinimapFeature(feature)
     features[#features + 1] = feature
 end
 
+local dataTexts = {}
+ns.DataTexts = dataTexts
+
+function ns.RegisterDataText(text)
+    dataTexts[#dataTexts + 1] = text
+end
+
 local function FeatureLauncher(feature)
     launchers[feature.id] = LibStub("LibDataBroker-1.1"):NewDataObject(LAUNCHER_NAME .. feature.id, {
         type = "launcher",

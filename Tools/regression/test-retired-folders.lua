@@ -103,6 +103,7 @@ local function Guard(exists, enabled, loaded)
     local ns = {
         L = function(s) return s end,
         FEATURES = { topBar = {} },
+        DataTexts = {},
         UI = { ModuleSettings = function() return { Get = function(k) return k == "enabled" end } end },
         Shared = {
             Parts = {},

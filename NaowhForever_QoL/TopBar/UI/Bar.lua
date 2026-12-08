@@ -253,6 +253,7 @@ local function GroupKeys()
             b.icon:SetDesaturated(not (glyph or ns.foreverSkin))
             b.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
         end
+        if name then Buttons.SetText(b, TB.Texts.Text(key)) end
         b:SetParent(side == "left" and leftGroup or rightGroup)
         local keys = side == "left" and left or right
         keys[#keys + 1] = key
@@ -353,6 +354,12 @@ local function Apply()
     StartTicker()
 end
 
+local function TextChanged(key)
+    local b = buttons[key]
+    if not (bar and b and b:IsShown()) then return end
+    if Buttons.SetText(b, TB.Texts.Text(key)) then Apply() end
+end
+
 local function OnPending(self)
     self:UnregisterEvent("PLAYER_REGEN_ENABLED")
     Apply()
@@ -386,6 +393,7 @@ local function Locked()
 end
 
 ns.PlaceTopCentreWidgets = PlaceWidgets
+TB.Texts.onText = TextChanged
 
 pending:SetScript("OnEvent", OnPending)
 hooksecurefunc(S, "Set", SettingChanged)

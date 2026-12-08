@@ -28,6 +28,7 @@ local MICRO = ns.Shared.Style.FOREVER_MICRO
 local CLOCK_PILL = 2
 local GLYPH_COORDS = { 0, 1, 0, 1 }
 local READOUT_WIDE = 888
+local TEXT_GAP = 2
 
 local readoutW = 0
 local shades = {}
@@ -69,7 +70,7 @@ end
 local function PlaceBroker(place, side, key, ldb)
     local name = key:sub(#LDB_PREFIX + 1)
     local obj = ldb:GetDataObjectByName(name)
-    if not (obj and obj.icon) then return end
+    if not (obj and obj.icon) or TB.Texts.Off(key) then return end
     local glyph = GLYPH[name]
     place(side, key, glyph or obj.icon, glyph ~= nil, glyph and GLYPH_COORDS or obj.iconCoords or NO_COORDS, name)
 end
@@ -266,6 +267,30 @@ function Look.ClockText()
     return text
 end
 
+function Look.TextFont(text)
+    Parts.HudFont(text, S.Get("font"), S.Get("textSize"), S.Get("outline"))
+    text:SetTextColor(Tone("fg", WHITE))
+end
+
+local function TextRoom(b, size)
+    b.icon:ClearAllPoints()
+    if b.micro then
+        b.micro:ClearAllPoints()
+        b.micro:SetPoint("CENTER", b.icon)
+    end
+    if not b.value:IsShown() then
+        b.icon:SetPoint("CENTER")
+        b.valueW = 0
+        return 0
+    end
+    Look.TextFont(b.value)
+    b.valueW = math.ceil(b.value:GetStringWidth())
+    b.icon:SetPoint("CENTER", b, "LEFT", size / 2, 0)
+    b.value:ClearAllPoints()
+    b.value:SetPoint("LEFT", b, "LEFT", size, 0)
+    return b.valueW + TEXT_GAP
+end
+
 function Look.Row(group, list, n)
     local size, icon, x = Look.BtnSize(), S.Get("iconSize"), 0
     local font, outline = S.Get("font"), S.Get("outline")
@@ -277,14 +302,15 @@ function Look.Row(group, list, n)
             Parts.ForeverMicroButton(b)
         end
         if micro or b.micro then Parts.ShowForeverMicro(b, micro, size) end
-        b:SetSize(size, size)
+        local w = b.value and size + TextRoom(b, size) or size
+        b:SetSize(w, size)
         b:ClearAllPoints()
         b:SetPoint("LEFT", group, "LEFT", x, 0)
         b.icon:SetSize(icon, icon)
         b.icon:SetVertexColor(Look.IconColor())
         if b.badge then Parts.HudFont(b.badge, font, BADGE_SIZE, outline) end
         b:Show()
-        x = x + size + GAP
+        x = x + w + GAP
     end
     group:SetSize(math.max(1, x - GAP), size)
 end

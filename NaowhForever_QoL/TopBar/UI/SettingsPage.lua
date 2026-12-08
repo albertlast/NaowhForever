@@ -11,7 +11,7 @@ local Group = ns.Shared.Settings.Group
 local ResetLayout = Layout.Reset
 local STUDIO_H = 120
 local ICON_RANGE, TOOLTIP_RANGE = { 12, 32, 1 }, { 80, 160, 5 }
-local SYSTEM_TEXT_RANGE, CLOCK_TEXT_RANGE = { 6, 24, 1 }, { 10, 36, 1 }
+local SYSTEM_TEXT_RANGE, CLOCK_TEXT_RANGE, DATA_TEXT_RANGE = { 6, 24, 1 }, { 10, 36, 1 }, { 8, 24, 1 }
 local ALPHA_RANGE = ns.Shared.Style.ALPHA_RANGE
 
 local TEXT_NO_CLOCK, TEXT_24H, TEXT_12H = ns.L("No clock"), ns.L("24-hour clock"), ns.L("12-hour clock")
@@ -60,6 +60,7 @@ local ROWS = {
     { key = "outline", label = "Outline", choice = Parts.HUD_OUTLINES,
       help = "A black outline round the FPS / MS readout and the counts, in place of the soft shadow." },
     { key = "sysSize", label = "FPS / MS Size", slider = SYSTEM_TEXT_RANGE, needs = "showSystem" },
+    { key = "textSize", label = "Data Text Size", slider = DATA_TEXT_RANGE },
     { key = "clockFont", label = "Clock Font", font = true, needs = "showClock" },
     { key = "clockSize", label = "Clock Size", slider = CLOCK_TEXT_RANGE, needs = "showClock" },
     { key = "clockOutline", label = "Clock Outline", choice = Parts.HUD_OUTLINES, needs = "showClock",
@@ -88,7 +89,19 @@ local function AddLook()
     end
 end
 
+local function AddDataTexts()
+    for i, row in ipairs(ROWS) do
+        if row.key == "layout" then
+            for n, text in ipairs(ns.DataTexts) do
+                table.insert(ROWS, i + n, { key = TB.Texts.Switch(text), label = text.name, toggle = true, help = text.help })
+            end
+            return
+        end
+    end
+end
+
 if ns.foreverSkin then AddLook() end
+AddDataTexts()
 
 if C_AddOns.DoesAddOnExist(TB.OLD_ADDON) and C_AddOns.GetAddOnEnableState(TB.OLD_ADDON) > 0 then return end
 
