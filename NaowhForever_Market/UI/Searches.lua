@@ -5,9 +5,12 @@ local T = ns.THEME
 local Market = ns.Market
 local St = Market.Style
 local Parts = ns.Shared.Parts
+local Items = ns.Shared.Items
 local Searches = Market.Searches
 
 local PICK_W, GAP, NOTE_GAP, NOTE_H, SCROLL_IN = 220, 6, 8, 28, 4
+local ALL_W = 100
+local COLOR_END = "|r"
 local ROW_H, ROW_IN, LINE_IN, ACT_W = 36, 8, 4, 22
 local RECENT = 0
 local GOLD = 10000
@@ -56,9 +59,17 @@ local TEXT_LEVELS = ns.L("Level %d to %d")
 local TEXT_LEVEL_FROM = ns.L("Level %d and up")
 local TEXT_LEVEL_TO = ns.L("Up to level %d")
 local TEXT_UP_TO = ns.L("Up to %s")
+local TEXT_SEARCH_ALL = ns.L("Search All")
+local TEXT_SEARCH_ALL_TIP = ns.L("Runs every search on the list and lists what they found in one table.")
+local TEXT_STOP = ns.L("Stop")
+local TEXT_BACK = ns.L("Back")
+local TEXT_SEARCHING = ns.L("Searching %d of %d")
+local TEXT_FOUND = ns.L("%d items from %d searches. Click one to search for it.")
+local TEXT_FOUND_NONE = ns.L("None of the searches found anything.")
+local TEXT_FOUND_LINE = ns.L("%s each, %d listed")
 
-local view, pick, save, note, scroll, list
-local rows, parts, qualities = {}, {}, {}
+local view, pick, save, all, note, scroll, list
+local rows, parts, qualities, ids = {}, {}, {}, {}
 local shown = RECENT
 local saving
 
@@ -245,7 +256,16 @@ local function RecentMenu(row, root)
     root:CreateButton(TEXT_DELETE, Searches.Forget, row.search)
 end
 
+local function RunFound(found)
+    local name = C_Item.GetItemNameByID(found.itemKey.itemID)
+    Searches.Run(name and { text = name, exact = true } or found.search)
+end
+
 local function RowClicked(row, button)
+    if row.found then
+        if button ~= "RightButton" then RunFound(row.found) end
+        return
+    end
     if button ~= "RightButton" then return Searches.Run(row.search) end
     ns.ContextMenu(row, shown == RECENT and RecentMenu or RowMenu)
 end
@@ -282,29 +302,77 @@ local function NewRow()
     return row
 end
 
-local function PaintRow(row, search, index, recent)
-    row.search, row.index = search, index
+local function Place(row, index)
     row.stripe:SetShown(index % 2 == 0)
-    local name, summary = Name(search), Summary(search)
-    row.name:SetText(name)
-    row.line:SetText(summary)
-    ns.SetButtonText(row.act, recent and TEXT_SAVE_GLYPH or TEXT_DELETE_GLYPH)
-    ns.Tooltip(row.act, recent and TEXT_SAVE_TO or TEXT_DELETE)
-    ns.Tooltip(row, name, summary)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW_H)
     row:SetPoint("RIGHT", list, "RIGHT")
     row:Show()
 end
 
+local function PaintFound(row, found, index)
+    row.search, row.index, row.found = nil, index, found
+    local itemID = found.itemKey.itemID
+    local name = Items.QualityHex(itemID) .. Items.Name(itemID) .. COLOR_END
+    row.name:SetText(name)
+    row.line:SetText(TEXT_FOUND_LINE:format(Parts.Coins(found.price), found.quantity))
+    row.act:Hide()
+    ns.Tooltip(row, name, Name(found.search))
+    Place(row, index)
+end
+
+local function PaintRow(row, search, index, recent)
+    row.search, row.index, row.found = search, index, nil
+    row.act:Show()
+    local name, summary = Name(search), Summary(search)
+    row.name:SetText(name)
+    row.line:SetText(summary)
+    ns.SetButtonText(row.act, recent and TEXT_SAVE_GLYPH or TEXT_DELETE_GLYPH)
+    ns.Tooltip(row.act, recent and TEXT_SAVE_TO or TEXT_DELETE)
+    ns.Tooltip(row, name, summary)
+    Place(row, index)
+end
+
 local function OnChanged()
     if view:IsVisible() then View.Draw() end
+end
+
+local function AllClicked()
+    local found = Searches.All()
+    if not (found and found.list == shown) then return Searches.RunAll(shown) end
+    if found.running then return Searches.Stop() end
+    Searches.ClearAll()
+end
+
+local function DrawFound(found)
+    ns.SetButtonText(all, found.running and TEXT_STOP or TEXT_BACK)
+    if found.running then
+        note:SetText(TEXT_SEARCHING:format(found.at, #found.searches))
+    else
+        note:SetText(#found.rows > 0 and TEXT_FOUND:format(#found.rows, #found.searches) or TEXT_FOUND_NONE)
+    end
+    for i, item in ipairs(found.rows) do
+        local row = rows[i] or NewRow()
+        rows[i] = row
+        PaintFound(row, item, i)
+    end
+    for i = #found.rows + 1, #rows do rows[i]:Hide() end
+    list:SetHeight(math.max(1, #found.rows * ROW_H))
+    if found.running or found.asked then return end
+    found.asked = true
+    wipe(ids)
+    for i, item in ipairs(found.rows) do ids[i] = item.itemKey.itemID end
+    Items.OnLoaded(ids, OnChanged)
 end
 
 function View.Draw()
     local entries = Entries()
     local recent = shown == RECENT
     ns.SetButtonText(pick, recent and TEXT_RECENT or Searches.Lists()[shown].name)
+    local found = Searches.All()
+    all:SetShown(not recent and (#entries > 0 or found ~= nil and found.list == shown))
+    if found and found.list == shown then return DrawFound(found) end
+    ns.SetButtonText(all, TEXT_SEARCH_ALL)
     if recent then
         note:SetText(#entries > 0 and TEXT_RECENT_HINT or TEXT_RECENT_EMPTY)
     else
@@ -327,9 +395,12 @@ function View.Build(parent, width)
     save = ns.PrimaryButton(ns.Button(view, TEXT_SAVE, width - PICK_W - GAP, St.SEARCH_H, SaveClicked))
     save:SetPoint("LEFT", pick, "RIGHT", GAP, 0)
     ns.Tooltip(save, TEXT_SAVE_TIP)
+    all = ns.Button(view, TEXT_SEARCH_ALL, ALL_W, St.SEARCH_H, AllClicked)
+    all:SetPoint("TOPRIGHT", save, "BOTTOMRIGHT", 0, -NOTE_GAP)
+    ns.Tooltip(all, TEXT_SEARCH_ALL_TIP)
     note = ns.Font(view, St.SMALL_SIZE, nil, T.muted)
     note:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -NOTE_GAP)
-    note:SetSize(width, NOTE_H)
+    note:SetSize(width - ALL_W - GAP, NOTE_H)
     note:SetJustifyH("LEFT")
     note:SetJustifyV("TOP")
     local pane = CreateFrame("Frame", nil, view)

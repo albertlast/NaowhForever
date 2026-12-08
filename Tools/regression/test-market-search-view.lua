@@ -3,6 +3,7 @@
 -- Search, and saves a recent one to a list from its +; a recent one's right-click menu deletes it. A saved search's
 -- right-click menu renames it, sets Exact Name and a max price, moves and deletes it; the list button's menu makes,
 -- renames, deletes, imports and exports lists, and clears Recent.
+-- Search All on a list lists what its searches found, one row an item, and Back returns to the searches.
 -- Nothing of the Searches view is built until it is first picked.
 strmatch = string.match
 dofile("Libs/LibStub/LibStub.lua")
@@ -92,6 +93,7 @@ local function MenuItem(text)
     error("no menu item " .. text)
 end
 
+local browsed, browseResults, loadedAsked = {}, {}, nil
 local ns = {
     THEME = { fg = WHITE, muted = WHITE, accent = WHITE },
     FEATURES = { market = { enabled = true } },
@@ -122,7 +124,8 @@ local ns = {
     ShowCopyBox = function(title, text) copied = { title = title, text = text } end,
 }
 ns.Shared = {
-    Items = { Name = function() return "" end, QualityColor = function() return nil end },
+    Items = { Name = function() return "" end, QualityColor = function() return nil end,
+        QualityHex = function() return "" end, OnLoaded = function(ids) loadedAsked = #ids end },
     Parts = {
         SearchBox = function(parent, _, onChange)
             local box = Frame("EditBox", parent)
@@ -180,7 +183,8 @@ local env = setmetatable({
     AuctionHouseFrame = ah,
     AuctionHouseFrameDisplayMode = { Buy = 1 },
     AuctionCategories = { { name = "Weapons", subCategories = { { name = "Swords" } } } },
-    Enum = { AuctionHouseFilter = FILTER },
+    Enum = { AuctionHouseFilter = FILTER, AuctionHouseSortOrder = { Price = 0 } },
+    C_Timer = { After = function() end },
     ITEM_QUALITY2_DESC = "Uncommon", ITEM_QUALITY3_DESC = "Rare",
     CreateFrame = function(kind, _, parent)
         local f = Frame(kind, parent)
@@ -196,7 +200,9 @@ local env = setmetatable({
     end,
     C_Item = { GetItemNameByID = function() return "" end, IsItemDataCachedByID = function() return true end,
         GetItemIconByID = function() return 1 end },
-    C_AuctionHouse = { IsThrottledMessageSystemReady = function() return ready end },
+    C_AuctionHouse = { IsThrottledMessageSystemReady = function() return ready end,
+        SendBrowseQuery = function(query) browsed[#browsed + 1] = query.searchString end,
+        GetBrowseResults = function() return browseResults end },
     GameTooltip = Frame("GameTooltip"),
     hooksecurefunc = function(target, name, fn)
         local original = target[name]
@@ -399,5 +405,55 @@ check("the panel's watch line brings Buy back to the Watch List", tips.picked ==
 tips.pick("searches")
 check("and Searches comes back as it was left", tips.picked == "searches" and not finderFrame.shown
     and pick.label == "Recent")
+
+local function FireEvent(event)
+    local frames = {}
+    for f in pairs(readyFrames) do frames[#frames + 1] = f end
+    for _, f in ipairs(frames) do f.scripts.OnEvent(f, event) end
+end
+local function FoundRows()
+    local found = {}
+    local function Walk(f)
+        if f.kind == "Button" and f.found and f.shown then found[#found + 1] = f end
+        for _, child in ipairs(f.children) do Walk(child) end
+    end
+    Walk(root)
+    table.sort(found, function(a, b) return order[a] < order[b] end)
+    return found
+end
+local allButton
+for _, b in ipairs(buttons) do
+    if b.tip == "Runs every search on the list and lists what they found in one table." then allButton = b end
+end
+check("Search All is not offered on Recent", not allButton.shown)
+pick.click()
+menu.items[2].pick()
+local terms = #Searches.Lists()[1].searches
+check("a list with searches offers Search All", allButton.shown and allButton.label == "Search All")
+local note
+local function FindNote(f)
+    if f.kind == "FontString" and f.text == "Click a search to run it. Right-click it for more." then note = f end
+    for _, child in ipairs(f.children) do FindNote(child) end
+end
+FindNote(root)
+allButton.click()
+check("which sends its first search and offers Stop", #browsed == 1 and allButton.label == "Stop"
+    and note.text == "Searching 1 of " .. terms)
+browseResults = { { itemKey = { itemID = 10, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 150,
+    totalQuantity = 5 } }
+for _ = 1, terms do FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") end
+local found = FoundRows()
+check("then lists what every search found, one row an item, with its price and how many", #browsed == terms
+    and allButton.label == "Back" and #found == 1 and found[1].line.text == "150c each, 5 listed"
+    and not found[1].act.shown and #Rows() == 0 and loadedAsked == 1)
+check("with how many it found", note.text == "1 items from " .. terms .. " searches. Click one to search for it.")
+env.C_Item.GetItemNameByID = function(id) return id == 10 and "Thorium Ore" or nil end
+found[1].scripts.OnClick(found[1], "LeftButton")
+check("a click searches for that item by its exact name", ah.sent[#ah.sent] == "Thorium Ore")
+allButton.click()
+check("Back shows the list's searches again", #FoundRows() == 0 and #Rows() == terms and allButton.label == "Search All")
+pick.click()
+MenuItem("Empty (0)").pick()
+check("an empty list offers no Search All", not allButton.shown)
 
 print(("test-market-search-view: %d checks passed"):format(checks))

@@ -2,7 +2,9 @@
 -- search keeps its text, exact name, category, level range, qualities and a max price; running one drives Blizzard's
 -- own Buy tab (display mode, category, search text, then the browse query) and waits for the throttle; every browse
 -- from Blizzard's window is kept in Recent, the last 30, newest first, each once; a list goes out as a string and
--- comes back only when every part of it is valid. On stubs with the real Shared files and libraries.
+-- comes back only when every part of it is valid. Search All sends
+-- each term of a list itself, one at a time through the throttle, and merges what they find, an item once at its
+-- cheapest, under each term's max price. On stubs with the real Shared files and libraries.
 strmatch = string.match
 dofile("Libs/LibStub/LibStub.lua")
 dofile("Libs/LibDeflate/LibDeflate.lua")
@@ -285,5 +287,72 @@ for _ = #S.Lists() + 1, S.MAX_LISTS do S.NewList("filler") end
 local result, reason = S.Import(code)
 Check("with every list taken an import says so and adds nothing", result == nil and reason == "full"
     and #S.Lists() == S.MAX_LISTS)
+
+local sword = CATEGORIES[1].subCategories[2].subCategories[1]
+sword.filters, sword.implicitFilter = { { classID = 2, subClassID = 7 } }, 99
+t, S, ah = Setup()
+t.env.C_AuctionHouse.SearchForFavorites = function() end
+t.env.C_AuctionHouse.SearchForItemKeys = function() end
+local function Found(id, price, quantity)
+    return { itemKey = { itemID = id, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = price,
+        totalQuantity = quantity }
+end
+local mats = S.NewList("Mats")
+S.Add(mats, { text = "Ore", cat = { 1, 2, 1 }, min = 5, quality = { 2 } })
+S.Add(mats, { text = "Bar", price = 300 })
+S.Add(mats, { text = "Gem" })
+t.ready = false
+S.RunAll(mats)
+Check("Search All waits for the throttle before its first search", #t.browses == 0 and S.All().running
+    and S.All().at == 1 and t.Listening("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"))
+t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+Check("a ready event while the throttle is still busy sends nothing", #t.browses == 0)
+t.ready = true
+t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+local query = t.lastBrowse
+Check("then sends the first term itself, with its levels, filters and category", #t.browses == 1
+    and query.searchString == "Ore" and query.minLevel == 5 and query.maxLevel == 0
+    and Same(query.filters, { FILTER.UncommonQuality, 99 }) and query.itemClassFilters == sword.filters
+    and query.sorts[1].sortOrder == t.env.Enum.AuctionHouseSortOrder.Price)
+Check("and never through Blizzard's window, nor into Recent", #ah.sent == 0 and #S.Recent() == 0)
+t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+Check("one search at a time", #t.browses == 1)
+t.browse = { Found(10, 500, 3), Found(11, 200, 5) }
+t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Check("an answer sends the next term", #t.browses == 2 and t.lastBrowse.searchString == "Bar" and S.All().at == 2)
+t.browse = { Found(11, 150, 5), Found(12, 400, 2), Found(13, 300, 1) }
+t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Check("and the next", #t.browses == 3 and t.lastBrowse.searchString == "Gem")
+t.RunTimers()
+local all = S.All()
+Check("a term with no answer is passed over, and the last one ends it", not all.running and all.at == 4
+    and not t.Listening("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"))
+local rows = all.rows
+Check("an item found twice is one row at its cheapest, over its term's max price left out", #rows == 3
+    and rows[1].itemKey.itemID == 10 and rows[2].itemKey.itemID == 11 and rows[2].price == 150
+    and rows[2].quantity == 5 and rows[3].itemKey.itemID == 13 and rows[1].search.text == "Ore")
+t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Check("a later browse changes nothing", #S.All().rows == 3)
+
+S.RunAll(mats)
+Check("running it again starts over", #S.All().rows == 0 and #t.browses == 4)
+t.env.C_AuctionHouse.SendBrowseQuery({ searchString = "someone else" })
+Check("another browse stops it, keeping what it found", not S.All().running and #t.browses == 5)
+t.RunTimers()
+Check("and its old timer does nothing", S.All().at == 1)
+S.RunAll(mats)
+t.env.C_AuctionHouse.SearchForFavorites()
+Check("so does Blizzard's favourites search", not S.All().running)
+S.RunAll(mats)
+t.env.C_AuctionHouse.SearchForItemKeys({})
+Check("and a search for item keys", not S.All().running)
+S.RunAll(mats)
+S.Stop()
+Check("leaving the page stops it", not S.All().running)
+S.ClearAll()
+Check("Back forgets it", S.All() == nil)
+S.RunAll(mats)
+S.DeleteList(mats)
+Check("deleting the list forgets it too", S.All() == nil and not t.Listening("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"))
 
 print("market searches: " .. checks .. " checks passed")

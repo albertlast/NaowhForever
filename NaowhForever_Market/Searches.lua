@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local Market = ns.Market
+local C = Market.C
 local Decode, Encode = ns.Shared.Decode, ns.Shared.Encode
 
 local STORE = "marketSearchLists"
@@ -22,6 +23,9 @@ local SEARCH_FIELDS = { text = true, exact = true, cat = true, min = true, max =
 local SEARCH_VALUES, SHARE_VALUES = 16, 3
 local LIMITS = { maxChars = 100000, maxBytes = 262144, maxDepth = 3, maxValues = MAX_SEARCHES * SEARCH_VALUES + SHARE_VALUES }
 local READY = "AUCTION_HOUSE_THROTTLED_SYSTEM_READY"
+local ALL_EVENTS = { "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_FAILURE", READY }
+local SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
+local MAX_FOUND = 200
 local FILTER = Enum.AuctionHouseFilter
 local QUALITY_FILTERS = { [0] = FILTER.PoorQuality, FILTER.CommonQuality, FILTER.UncommonQuality,
     FILTER.RareQuality, FILTER.EpicQuality, FILTER.LegendaryQuality }
@@ -29,6 +33,8 @@ local NONE = {}
 
 local names, on = {}, {}
 local pending, events, hooked
+local all, allEvents, sending
+local allGen = 0
 
 local Searches = { MAX_LISTS = MAX_LISTS, MAX_SEARCHES = MAX_SEARCHES, MAX_NAME = MAX_NAME, MAX_TEXT = MAX_TEXT,
     MAX_PRICE = MAX_PRICE }
@@ -127,14 +133,14 @@ end
 
 local function Path(search)
     wipe(names)
-    local nodes = AuctionCategories
+    local nodes, node = AuctionCategories, nil
     for i, index in ipairs(search.cat or NONE) do
-        local node = nodes and nodes[index]
+        node = nodes and nodes[index]
         if not node then return nil end
         names[i] = node.name
         nodes = node.subCategories
     end
-    return search.cat
+    return search.cat, node
 end
 
 local function Filters(search)
@@ -151,6 +157,81 @@ local function Send(search)
     ah:GetCategoriesList():SetSelectedCategory(path[1], path[2], path[3])
     ah.SearchBar:SetSearchText(search.text)
     ah:SendBrowseQuery(search.text, search.min or 0, search.max or 0, Filters(search))
+end
+
+local function Query(search)
+    local filters = Filters(search)
+    local _, node = Path(search)
+    if node and node.implicitFilter then filters[#filters + 1] = node.implicitFilter end
+    return { searchString = search.text, minLevel = search.min or 0, maxLevel = search.max or 0, filters = filters,
+        itemClassFilters = node and node.filters, sorts = SORTS }
+end
+
+local function FoundKey(key)
+    return key.itemID .. ":" .. key.itemLevel .. ":" .. key.itemSuffix .. ":" .. key.battlePetSpeciesID
+end
+
+local function Merge(search)
+    for _, result in ipairs(C_AuctionHouse.GetBrowseResults()) do
+        if not (search.price and result.minPrice > search.price) then
+            local key = FoundKey(result.itemKey)
+            local row = all.byKey[key]
+            if row then
+                row.price = math.min(row.price, result.minPrice)
+                row.quantity = math.max(row.quantity, result.totalQuantity)
+            elseif #all.rows < MAX_FOUND then
+                row = { itemKey = result.itemKey, price = result.minPrice, quantity = result.totalQuantity,
+                    search = search }
+                all.byKey[key] = row
+                all.rows[#all.rows + 1] = row
+            end
+        end
+    end
+end
+
+local function Finish()
+    all.running, all.waiting = false, false
+    allGen = allGen + 1
+    allEvents:UnregisterAllEvents()
+    Changed()
+end
+
+local Advance
+
+local function TimedOut(gen)
+    if gen == allGen and all.waiting then Advance() end
+end
+
+local function SendNext()
+    all.waiting = true
+    allGen = allGen + 1
+    local gen = allGen
+    sending = true
+    C_AuctionHouse.SendBrowseQuery(Query(all.searches[all.at]))
+    sending = false
+    C_Timer.After(C.SEARCH_TIMEOUT, function() TimedOut(gen) end)
+end
+
+function Advance()
+    all.waiting = false
+    all.at = all.at + 1
+    if all.at > #all.searches then return Finish() end
+    Changed()
+    if C_AuctionHouse.IsThrottledMessageSystemReady() then SendNext() end
+end
+
+local function OnAllEvent(_, event)
+    if event == READY then
+        if not all.waiting and C_AuctionHouse.IsThrottledMessageSystemReady() then SendNext() end
+        return
+    end
+    if not all.waiting then return end
+    if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then Merge(all.searches[all.at]) end
+    Advance()
+end
+
+local function OnOtherBrowse()
+    if not sending and all and all.running then Finish() end
 end
 
 local function OnReady()
@@ -228,6 +309,10 @@ function Searches.RenameList(index, name)
 end
 
 function Searches.DeleteList(index)
+    if all then
+        Searches.Stop()
+        all = nil
+    end
     table.remove(Searches.Lists(), index)
     Changed()
 end
@@ -315,6 +400,33 @@ end
 function Searches.Stop()
     pending = nil
     if events then events:UnregisterAllEvents() end
+    if all and all.running then Finish() end
+end
+
+function Searches.RunAll(index)
+    Searches.Stop()
+    local searches = {}
+    for i, search in ipairs(Searches.Lists()[index].searches) do searches[i] = search end
+    all = { list = index, searches = searches, at = 0, rows = {}, byKey = {}, running = true }
+    if not allEvents then
+        allEvents = CreateFrame("Frame")
+        allEvents:SetScript("OnEvent", OnAllEvent)
+        hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", OnOtherBrowse)
+        hooksecurefunc(C_AuctionHouse, "SearchForFavorites", OnOtherBrowse)
+        hooksecurefunc(C_AuctionHouse, "SearchForItemKeys", OnOtherBrowse)
+    end
+    for _, event in ipairs(ALL_EVENTS) do allEvents:RegisterEvent(event) end
+    Advance()
+end
+
+function Searches.All()
+    return all
+end
+
+function Searches.ClearAll()
+    Searches.Stop()
+    all = nil
+    Changed()
 end
 
 function Searches.Watch()
