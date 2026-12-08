@@ -290,11 +290,11 @@ do
  s.set('fontSize',14);local large=s.bar(s.bars()[1].name.text).name.fontSize
  check('text size slider works at the minimum width',small==10 and large>small)
  local measure=s.window.measure
- local width=measure.GetStringWidth
+ local getWidth=measure.GetStringWidth
  measure.GetStringWidth=function() return 0 end
  s.set('fontSize',13);row=s.bar(s.bars()[1].name.text)
  check('an unloaded font falls back to the old column widths',row.value.textWidth==54*row.name.fontSize/12)
- measure.GetStringWidth=width
+ measure.GetStringWidth=getWidth
  s.set('outline','NONE');row=s.bar(s.bars()[1].name.text)
  check('the loaded font is measured on the next layout',row.value.textWidth<54*row.name.fontSize/12)
  local width,height
