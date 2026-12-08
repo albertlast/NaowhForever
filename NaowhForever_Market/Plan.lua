@@ -103,11 +103,12 @@ local function Take(plan, pool, item, count)
         plan.buy[item] = (plan.buy[item] or 0) + count - held
         plan.price[item] = Price(item)
     end
+    return count - held
 end
 
 local function Add(plan, pool, order)
-    Take(plan, pool, order.id, 1)
-    Take(plan, pool, order.goods, order.count)
+    order.buyID = Take(plan, pool, order.id, 1)
+    order.buyGoods = Take(plan, pool, order.goods, order.count)
     plan.orders[#plan.orders + 1] = order
     plan.cost, plan.reward = plan.cost + order.cost, plan.reward + order.reward
 end

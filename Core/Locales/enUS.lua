@@ -9830,3 +9830,5 @@ L["Choose whether rule changes apply to this character or every character."] = t
 L["Fills"] = true
 L["Fills Crates and Writs"] = true
 L["Materials name the Waylaid Crates and Craftsman's Writs they fill."] = true
+L["waits for its writ"] = true
+L["waits for its goods"] = true

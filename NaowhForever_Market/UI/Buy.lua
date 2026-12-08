@@ -60,6 +60,8 @@ local TEXT_CHECKING = ns.L("checking")
 local TEXT_NONE_LISTED = ns.L("none listed")
 local TEXT_STACKS = ns.L("only in bigger stacks")
 local TEXT_UNSURE = ns.L("not confirmed: check your mail")
+local TEXT_WAITS_WRIT = ns.L("waits for its writ")
+local TEXT_WAITS_GOODS = ns.L("waits for its goods")
 local TEXT_SHOP_CHECK = ns.L("Check Prices (%d)")
 local TEXT_SHOP_BUY = ns.L("Buy %s x%d for %s")
 local TEXT_SHOP_CONFIRM = ns.L("Confirm: %s x%d for %s")
@@ -242,13 +244,18 @@ local function Spot(order)
     return who and Market.ORDER_NPCS[who]
 end
 
-local function LiveNote(item, left)
-    local state, _, _, all, total = Shopper.State(item, left)
+local function LiveNote(plan, item, left)
+    local held = Shopper.Held(plan, item)
+    local state, _, _, all, total = Shopper.State(item, held < left and left - held or left)
     if state == "checking" then return TEXT_LEFT_NOTE:format(left, TEXT_CHECKING) end
     if state == "unsure" then return TEXT_LEFT_NOTE:format(left, TEXT_UNSURE) end
     if state == "none" then return TEXT_LEFT_NOTE:format(left, TEXT_NONE_LISTED) end
     if state == "stacks" then return TEXT_LEFT_NOTE:format(left, TEXT_STACKS) end
     if state ~= "ready" then return end
+    if held >= left then
+        return TEXT_LEFT_NOTE:format(left, Market.WRIT_REP[item] and TEXT_WAITS_GOODS or TEXT_WAITS_WRIT)
+    end
+    left = left - held
     local coins = Parts.Coins(total)
     local code = total > GetMoney() and St.RED_CODE or Shopper.Risk(item, left) and St.WARN_CODE
     if code then coins = code .. coins .. COLOR_END end
@@ -263,7 +270,7 @@ local function PlanNote(plan, i)
         return spot and spot[4] or ""
     end
     local item = orders.found[i]
-    local live = LiveNote(item, Plan.Left(plan, item))
+    local live = LiveNote(plan, item, Plan.Left(plan, item))
     if live then return live end
     local now, against = Plan.Against(plan, item)
     local price = TEXT_NO_SCAN_SUB

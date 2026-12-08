@@ -234,8 +234,29 @@ function Shopper.Ready()
     return armed ~= nil and GetTime() - armed.at >= ARM_DELAY
 end
 
+local function Listed(plan, item)
+    if not plan.buy[item] then return true end
+    local left = Plan.Left(plan, item)
+    if left == 0 then return true end
+    local state = Shopper.State(item, left)
+    return state == "ready" or state == "unsure" or state == "unknown"
+end
+
+function Shopper.Held(plan, item)
+    if plan.kind ~= "writs" then return 0 end
+    local held = 0
+    for _, order in ipairs(plan.orders) do
+        if order.id == item and not Listed(plan, order.goods) then
+            held = held + (order.buyID or 1)
+        elseif order.goods == item and not Listed(plan, order.id) then
+            held = held + (order.buyGoods or order.count)
+        end
+    end
+    return held
+end
+
 -- "quoted", "busy", "check" (with how many are unchecked), "buy" (with the item, count, cost and auction),
--- "checking", "poor", "done" (what is left is not listed) or "empty".
+-- "checking", "poor", "done" (what is left is not listed or waits for its pair) or "empty".
 function Shopper.Step(plan)
     if quoted then return "quoted", quoted.item, quoted.count, quoted.total end
     if buying or Purchase.Busy() then return "busy" end
@@ -244,12 +265,14 @@ function Shopper.Step(plan)
     local money = GetMoney()
     local pick, count, cost, lot
     for _, item in ipairs(list) do
-        local state, n, price, _, _, _, auction = Shopper.State(item, Plan.Left(plan, item))
+        local left = Plan.Left(plan, item)
+        local need = left - Shopper.Held(plan, item)
+        local state, n, price, _, _, _, auction = Shopper.State(item, need > 0 and need or left)
         if state == "unknown" then
             unknown = unknown + 1
         elseif state == "checking" then
             checking = true
-        elseif state == "ready" then
+        elseif state == "ready" and need > 0 then
             if price > money then
                 poor = true
             elseif not pick then
@@ -268,8 +291,11 @@ function Shopper.Totals(plan)
     Plan.ToBuy(plan, list)
     local cost, missing = 0, 0
     for _, item in ipairs(list) do
-        local state, _, _, _, total = Shopper.State(item, Plan.Left(plan, item))
-        if state == "ready" then cost = cost + total elseif state == "none" then missing = missing + 1 end
+        local need = Plan.Left(plan, item) - Shopper.Held(plan, item)
+        if need > 0 then
+            local state, _, _, _, total = Shopper.State(item, need)
+            if state == "ready" then cost = cost + total elseif state == "none" then missing = missing + 1 end
+        end
     end
     return cost, missing
 end

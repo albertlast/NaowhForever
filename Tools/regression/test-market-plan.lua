@@ -92,6 +92,8 @@ check("kept as the plan", Plan.Current("writs") == plan and Plan.Current("crates
 counts[504] = 1
 plan = Plan.Make("writs", 0, Plan.CHEAPEST)
 check("a writ you carry goes in, priced for its goods only", Ids(plan) == "504" and plan.cost == 100)
+check("each order keeps how many of its writ and goods it buys", plan.orders[1].buyID == 0
+    and plan.orders[1].buyGoods == 1)
 check("and the old plan, with nothing handed in, logs no run", #Plan.Runs() == 0)
 plan = Plan.Make("writs", 200, Plan.CHEAPEST)
 check("and its customer's other writs can still go in", Ids(plan) == "504,501")

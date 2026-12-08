@@ -4,6 +4,7 @@
 -- within the step over the cheapest listing, and confirms the game's quote when it is no dearer than that. A price
 -- over its usual one or up since first seen, or a dearer quote, takes a second click after a moment. What it buys
 -- comes off the listings; a failed buy is checked again, one confirmed but never answered is held back; leaving the auction house stops it all.
+-- A writ's goods wait while the writ is not listed or still checked, and the writ while its goods are not.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -263,5 +264,46 @@ check("checked again it has prices", Shopper.State(104, 5) == "ready")
 current = nil
 planChanged()
 check("a plan cleared stops it too", Shopper.State(104, 5) == "unknown" and changes > 0)
+
+-- 602: goods two writs need, two each; 601 and 603: the writs, sold as auctions
+plan = { kind = "writs", toBuy = { 602, 601, 603 }, left = { [601] = 1, [602] = 4, [603] = 1 },
+    buy = { [601] = 1, [602] = 4, [603] = 1 },
+    orders = { { id = 601, goods = 602, count = 2 }, { id = 603, goods = 602, count = 2 } } }
+current = plan
+keyInfo[601], keyInfo[602], keyInfo[603] = { isCommodity = false }, { isCommodity = true }, { isCommodity = false }
+commodities[602] = { Commodity(50, 10) }
+items[601], items[603] = {}, { Auction(7, 400, 1) }
+Shopper.Check(plan)
+Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 602)
+check("goods listed wait while their writs are still checked", Shopper.State(602, 4) == "ready"
+    and Shopper.Held(plan, 602) == 4 and Shopper.Step(plan) == "checking")
+Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 601 })
+Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 603 })
+step, item, many = Shopper.Step(plan)
+check("goods whose writ is not listed are held back, the rest bought", Shopper.State(601, 1) == "none"
+    and Shopper.Held(plan, 602) == 2 and step == "buy" and item == 602 and many == 2)
+Shopper.Recheck(602)
+commodities[602] = {}
+Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 602)
+check("a writ whose goods are not listed is held back too", Shopper.Held(plan, 603) == 1
+    and Shopper.Step(plan) == "done")
+plan.left[602] = 0
+step, item = Shopper.Step(plan)
+check("with the goods in hand the writ is bought", Shopper.Held(plan, 603) == 0 and step == "buy" and item == 603)
+plan.kind = "crates"
+plan.left[602] = 4
+check("crates are never held", Shopper.Held(plan, 603) == 0)
+plan.kind, plan.left[602], plan.buy[602] = "writs", 2, 2
+plan.orders[1].buyGoods, plan.orders[2].buyGoods = 0, 2
+Shopper.Recheck(602)
+commodities[602] = { Commodity(50, 10) }
+Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 602)
+step, item, many = Shopper.Step(plan)
+check("goods in your bags cover the writ that waits, so the other writ's are still bought",
+    Shopper.Held(plan, 602) == 0 and step == "buy" and item == 602 and many == 2)
+plan.orders[1].buyGoods, plan.orders[2].buyGoods = 1, 1
+local cost3, missing3 = Shopper.Totals(plan)
+check("goods only partly held are priced for the rest", Shopper.Held(plan, 602) == 1 and cost3 == 50 + 400
+    and missing3 == 1)
 
 print(("test-market-shopper: %d checks passed"):format(checks))

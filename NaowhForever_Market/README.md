@@ -886,6 +886,11 @@ NaowhForever_Market/
   A buy confirmed but unanswered by `BUY_TIMEOUT` may still go through, so it is held back ("not confirmed")
   until a right click checks it again, instead of being offered a second time. The Buy button shows only at the
   auction house; an auction item listed only in stacks bigger than the need says so and is not counted unlisted.
+- In a writs plan Buy holds a writ's goods back while the writ is not listed, only in bigger stacks or still being
+  checked, and a writ while its goods are (`Shopper.Held`): either alone hands nothing in. Goods two writs share are
+  held only for the writ that waits, and only as many as the plan buys for it (`buyGoods` and `buyID`, set when the
+  plan is made, after what you held went to the first orders), so the other writ's share is still bought; held in
+  your bags, either side counts as there. Held goods are left out of the row's price and the total. The row says "waits for its writ" or "waits for its goods".
 - Route (`Route.Start`) only orders the stops: one a taker (crates all at your side's collector, a writ with no
   known customer left out), nearest first from where you stand by straight-line yards, then any stretch turned
   round (2-opt) while that shortens it; another continent counts as `OTHER_CONTINENT` away, so each is finished
@@ -1756,3 +1761,7 @@ Resale and sell rate, with Record Gold on:
 181. Turn on Fills Crates and Writs under Tooltip Lines, with QoL on. Hover Linen Cloth: Fills names the crates and
      writs it fills, crates with a count, then how many more past three, in Detailed and Compact. A writ only the
      other side takes is not named. Off (the default), tooltips are as before. No Lua error.
+182. Plan writs where one writ is not on the auction house but its goods are. Check Prices: the goods' row reads
+     waits for its writ and Buy never offers them; the other writs and their goods buy as before. With that writ in
+     your bags, Buy offers its goods. With a writ listed and its goods not, the writ reads waits
+     for its goods.
