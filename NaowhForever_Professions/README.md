@@ -102,6 +102,7 @@ NaowhForever_Professions/
     ReagentsWindow.lua the Reagents window and its title bar button (ns.ToggleReagents)
     LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
+    AltRecipeTooltip.lua Alts on Recipe Tooltips: which alts know a recipe item's recipe, or can learn it
     Link.lua           the Link title bar button: your profession's trade link into an open chat box, or a menu that posts it
     GuildCrafters.lua  the Guild Crafters window, its Guild title bar button and the guild crafters tooltip line
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
@@ -523,6 +524,17 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   and Add to List, which puts them on this character's Shopping List, never the Crafting Queue (that
   crafts here), and no profit line, as the recipe list shows none for a linked view. A stranger's link
   is unchanged.
+- Alts on Recipe Tooltips (`altRecipeTooltip`) is off by default and needs Your Alts' Professions. On, a
+  character saving its own profession also saves its skill line, skill, cap and learned recipe IDs beside the
+  link (`line`, `skill`, `max`, `known`). The link alone says nothing readable about either. A link saved
+  before, or while the option was off, is filled in on the next list update; a list not ready yet
+  (`IsTradeSkillReady`) saves no recipes and is tried again. Off, only the link is saved, as before.
+- The tooltip hook is installed the first time the option is on. It reads only items the game classes as
+  recipes, so the recipe data loads on the first recipe hovered, and indexes recipe items to their recipe once.
+  Each alt on your realm and faction with that profession is listed: Known, Can learn, the skill it needs
+  within its cap, or the next rank first. The skill is the rank without its bonus, as trainers and recipes
+  check it, as of the last time that alt opened the profession. Your own character is left out: the game's
+  tooltip already says whether you know it.
 - Forever answers `numAvailable` with 0, so how many you can make is worked out from the reagents.
 - The recipe schematic is the current API; the reagent-info calls are kept as a fallback. A recipe's
   reagents and output never change, so each is read once and shared read-only; only a schematic that

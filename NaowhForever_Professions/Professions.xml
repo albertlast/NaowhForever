@@ -73,6 +73,7 @@
     <Script file="UI\ReagentsWindow.lua"/>
     <Script file="UI\LearnableWindow.lua"/>
     <Script file="UI\Alts.lua"/>
+    <Script file="UI\AltRecipeTooltip.lua"/>
     <Script file="UI\Link.lua"/>
     <Script file="UI\GuildCrafters.lua"/>
     <Script file="UI\Tsm.lua"/>

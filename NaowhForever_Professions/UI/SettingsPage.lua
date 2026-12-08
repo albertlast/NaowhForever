@@ -106,6 +106,10 @@ local function ShoppingVendorOn()
     return ShoppingOn() and S.Get("shoppingVendor") == true
 end
 
+local function AltsOn()
+    return PadFree() and S.Get("altProfessions") == true
+end
+
 local function DisenchantDealsOn()
     return On() and S.Get("disenchantDeals") == true
 end
@@ -370,6 +374,9 @@ page:Card({
           help = "A Reagents button beside Shopping List: what each reagent makes, and whether to craft or sell it." },
         { key = "altProfessions", label = "Your Alts' Professions", toggle = true, needs = PadFree, why = PadWhy,
           help = "An Alts button opens your other characters' professions, once each has opened them with this on." },
+        { key = "altRecipeTooltip", label = "Alts on Recipe Tooltips", toggle = true, needs = AltsOn,
+          why = "Needs Your Alts' Professions",
+          help = "Recipe tooltips say which of your alts know the recipe or could learn it." },
         Group("Vendors"),
         { key = "vendorMaterials", label = "Crafts with Vendor Buys", toggle = true, needs = On,
           why = TEXT_OFF,

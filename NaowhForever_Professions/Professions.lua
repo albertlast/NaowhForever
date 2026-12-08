@@ -14,7 +14,7 @@ local S = ns.UI.ModuleSettings("professions", {
     learnOtherFaction = false,
     recipeFinder = F.recipeFinder, rankAlert = F.rankAlert, bagReagents = F.bagReagents,
     bankReagents = F.bankReagents, vendorMaterials = F.vendorMaterials,
-    craftOrders = F.craftOrders, orderTip = 10, altProfessions = F.altProfessions,
+    craftOrders = F.craftOrders, orderTip = 10, altProfessions = F.altProfessions, altRecipeTooltip = false,
     craftTimer = F.craftTimer, craftTimerShowCastBar = F.craftTimerShowCastBar,
     craftTimerFont = "", craftTimerFontSize = 14, craftTimerOutline = "OUTLINE", craftTimerTexture = "",
     craftTimerBgAlpha = 0.9,
