@@ -43,6 +43,7 @@ local TEXT_TAKE = ns.L("Take")
 local TIP_TAKE = ns.L("Moves the stacks you need from your bank to your bags.")
 local TEXT_SHOPPING = ns.L("Shopping List")
 local TIP_SHOPPING = ns.L("Opens the Shopping List, which buys these at the auction house.")
+local TEXT_SHOPPING_BAGS = ns.L("The Shopping List counts only your bags: take the items above first or it buys more.")
 local TIP_WAYPOINT = ns.L("Sets a waypoint to the nearest known vendor for this material.")
 local TEXT_EMPTY = ns.L("Queue crafts to see where their materials are.")
 local TEXT_DONE = ns.L("Your bags hold every material the queue needs.")
@@ -52,7 +53,7 @@ local LIST_JOIN = ", "
 local View = {}
 P.CraftGatherView = View
 
-local content, note, shopping
+local content, note, shopping, shoppingNote
 local heads, rows = {}, {}
 local places = {}
 
@@ -134,7 +135,7 @@ local function Fill(row, step, atBank)
     row.name:SetPoint("RIGHT", right or row, right and "LEFT" or "RIGHT", right and -BUTTON_GAP or 0, 0)
 end
 
-local function PlaceHead(kind, y)
+local function PlaceHead(kind, y, stocked)
     if y < TOP_Y then y = y - SECTION_GAP end
     local head = heads[kind]
     head:ClearAllPoints()
@@ -145,6 +146,14 @@ local function PlaceHead(kind, y)
         shopping:SetPoint("TOPRIGHT", -ROW_X, y)
         shopping:Show()
         Fit(shopping)
+        if stocked then
+            y = y - HEAD_STEP
+            shoppingNote:ClearAllPoints()
+            shoppingNote:SetPoint("TOPLEFT", HEAD_X, y)
+            shoppingNote:SetPoint("TOPRIGHT", -HEAD_X, y)
+            shoppingNote:Show()
+            return y - shoppingNote:GetStringHeight() - NOTE_GAP
+        end
     end
     return y - HEAD_STEP
 end
@@ -163,13 +172,15 @@ function View.Render()
     local steps, alts = Gather.Plan()
     for _, head in pairs(heads) do head:Hide() end
     shopping:Hide()
+    shoppingNote:Hide()
     local atBank = Gather.AtBank()
-    local y, kind = TOP_Y, nil
+    local y, kind, stocked = TOP_Y, nil, false
     for index, step in ipairs(steps) do
         if step.kind ~= kind then
             kind = step.kind
-            y = PlaceHead(kind, y)
+            y = PlaceHead(kind, y, stocked)
         end
+        stocked = stocked or kind == "bank" or kind == "alt"
         local row = rows[index] or NewRow(index)
         Fill(row, step, atBank)
         row:ClearAllPoints()
@@ -200,6 +211,10 @@ function View.Build(scroll, width)
     end
     shopping = ns.Button(content, TEXT_SHOPPING, SHOPPING_W, BUTTON_H, ns.OpenShoppingList)
     ns.Tooltip(shopping, TEXT_SHOPPING, TIP_SHOPPING)
+    shoppingNote = ns.Font(content, Style.FONT, nil, T.muted)
+    shoppingNote:SetJustifyH("LEFT")
+    shoppingNote:SetWordWrap(true)
+    shoppingNote:SetText(TEXT_SHOPPING_BAGS)
     note = ns.Font(content, Style.FONT, nil, T.muted)
     note:SetJustifyH("LEFT")
     note:SetWordWrap(true)

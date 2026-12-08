@@ -152,7 +152,7 @@ local function BagCount(itemID)
 end
 
 local function BankCount(itemID)
-    return math.max(0, (C_Item.GetItemCount(itemID, true, false, true) or 0) - ItemCount(itemID))
+    return math.max(0, (C_Item.GetItemCount(itemID, true, false, true, true) or 0) - ItemCount(itemID))
 end
 
 local function Craftable(info)

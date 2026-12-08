@@ -495,6 +495,7 @@ L["mail"] = true
 L["Take"] = true
 L["Moves the stacks you need from your bank to your bags."] = true
 L["Opens the Shopping List, which buys these at the auction house."] = true
+L["The Shopping List counts only your bags: take the items above first or it buys more."] = true
 L["Queue crafts to see where their materials are."] = true
 L["Your bags hold every material the queue needs."] = true
 L["Turn on Alt Item Counts in Quality of Life to include your other characters."] = true

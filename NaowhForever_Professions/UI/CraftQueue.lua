@@ -8,6 +8,7 @@ local Parts, St = Shared.Parts, Shared.Style
 local P = ns.Professions
 local S = P.Settings
 local Queue = P.CraftQueue
+local Gather = P.Gather
 local Text = P.Text
 local Style = P.Style
 local Widgets = P.Widgets
@@ -303,6 +304,11 @@ local function LayoutTabs()
     end
     scroll:SetShown(not gathering)
     if gatherScroll then gatherScroll:SetShown(gathering) end
+    if gathering then
+        events:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+    else
+        events:UnregisterEvent("ITEM_DATA_LOAD_RESULT")
+    end
     return gathering
 end
 
@@ -389,15 +395,16 @@ local function OnShow()
     events:RegisterEvent("BAG_UPDATE_DELAYED")
     events:RegisterEvent("TRADE_SKILL_SHOW")
     events:RegisterEvent("TRADE_SKILL_CLOSE")
-    if S.Get("craftGather") then
-        events:RegisterEvent("BANKFRAME_OPENED")
-        events:RegisterEvent("BANKFRAME_CLOSED")
-    end
     View.Render()
 end
 
 local function OnHide()
     events:UnregisterAllEvents()
+end
+
+local function OnEvent(_, event, itemID)
+    if event == "ITEM_DATA_LOAD_RESULT" and not Gather.Waiting(itemID) then return end
+    View.Render()
 end
 
 local function Build()
@@ -410,7 +417,7 @@ local function Build()
     Parts.Resizable(window, "craftQueue", MIN_W, MIN_H, OnSized)
     OnSized(window, window:GetWidth())
     events = CreateFrame("Frame")
-    events:SetScript("OnEvent", View.Render)
+    events:SetScript("OnEvent", OnEvent)
     window:HookScript("OnShow", OnShow)
     window:HookScript("OnHide", OnHide)
 end

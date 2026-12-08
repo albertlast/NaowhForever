@@ -9,9 +9,13 @@ local Shopping = P.Shopping
 local Queue = P.CraftQueue
 
 local KIND_ORDER = { bags = 1, bank = 2, alt = 3, vendor = 4, auction = 5 }
+local BANK_EVENTS = { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }
 local EMPTY = {}
 
-local need, made = {}, {}
+local need, made, crafts = {}, {}, {}
+local waiting = {}
+local bankOpen = false
+local events
 local steps, stepPool = {}, {}
 local owners, ownerPool = {}, {}
 
@@ -22,7 +26,9 @@ local function AddStep(kind, itemID, count)
     local n = #steps + 1
     local step = stepPool[n] or {}
     stepPool[n] = step
-    step.kind, step.itemID, step.count, step.name = kind, itemID, count, R.ItemName(itemID) or ""
+    local name = R.ItemName(itemID)
+    if not name then waiting[itemID] = true end
+    step.kind, step.itemID, step.count, step.name = kind, itemID, count, name or ""
     step.who, step.class, step.mine, step.bags, step.bank, step.mail = nil, nil, nil, 0, 0, 0
     steps[n] = step
     return step
@@ -80,6 +86,14 @@ local function FromAlts(itemID, rest)
     return rest
 end
 
+local function Spare(itemID, alts)
+    local spare = R.ItemCount(itemID) + R.BankCount(itemID)
+    if alts then
+        for _, owner in ipairs(Owners(itemID)) do spare = spare + owner.total end
+    end
+    return spare
+end
+
 local function FromVendor(itemID)
     if not V.IsVendorItem(itemID) then return false end
     return not S.Get("shoppingVendor") or Shopping.BuyFromVendor(itemID)
@@ -97,16 +111,44 @@ local function Allocate(itemID, rest, alts)
     if rest > 0 then AddStep(FromVendor(itemID) and "vendor" or "auction", itemID, rest) end
 end
 
-function Gather.Plan()
+local function AddUp(entries)
     wipe(need)
     wipe(made)
-    wipe(steps)
-    for _, entry in ipairs(Queue.Ordered()) do
-        local count = tonumber(entry.count) or 1
+    for _, entry in ipairs(entries) do
+        local count = crafts[entry]
         for itemID, per in pairs(entry.need or EMPTY) do need[itemID] = (need[itemID] or 0) + per * count end
         if entry.output then made[entry.output] = (made[entry.output] or 0) + count * (entry.made or 1) end
     end
+end
+
+local function Trim(entries, alts)
+    local changed = false
+    for _, entry in ipairs(entries) do
+        if entry.prerequisite and entry.output then
+            local short = math.max(0, (need[entry.output] or 0) - Spare(entry.output, alts))
+            local count = math.min(tonumber(entry.count) or 1,
+                (tonumber(entry.standalone) or 0) + math.ceil(short / (entry.made or 1)))
+            if count ~= crafts[entry] then
+                crafts[entry] = count
+                changed = true
+            end
+        end
+    end
+    return changed
+end
+
+function Gather.Plan()
+    wipe(steps)
+    wipe(waiting)
+    wipe(crafts)
+    local entries = Queue.Ordered()
+    for _, entry in ipairs(entries) do crafts[entry] = tonumber(entry.count) or 1 end
     local alts = AltsKnown()
+    AddUp(entries)
+    for _ = 1, #entries do
+        if not Trim(entries, alts) then break end
+        AddUp(entries)
+    end
     for itemID, want in pairs(need) do
         local rest = want - (made[itemID] or 0)
         if rest > 0 then Allocate(itemID, rest, alts) end
@@ -115,14 +157,17 @@ function Gather.Plan()
     return steps, alts
 end
 
+function Gather.Waiting(itemID)
+    return waiting[itemID] or false
+end
+
 function Gather.AtBank()
-    return C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Banker)
-        and not InCombatLockdown()
+    return bankOpen and not InCombatLockdown()
 end
 
 function Gather.Take(itemID, count)
     if not Gather.AtBank() then return end
-    for bag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9 do
+    for bag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.AccountBankTab_9 do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             if count <= 0 then return end
             local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -133,3 +178,28 @@ function Gather.Take(itemID, count)
         end
     end
 end
+
+local function OnEvent(_, event)
+    bankOpen = event == "BANKFRAME_OPENED"
+    if Queue.Render then Queue.Render() end
+end
+
+local function Apply()
+    if not (S.Get("enabled") and S.Get("shoppingList") and S.Get("craftQueue") and S.Get("craftGather")) then
+        if events then events:UnregisterAllEvents() end
+        bankOpen = false
+        return
+    end
+    if not events then
+        events = CreateFrame("Frame")
+        events:SetScript("OnEvent", OnEvent)
+    end
+    bankOpen = bankOpen or BankFrame:IsShown()
+    for _, event in ipairs(BANK_EVENTS) do events:RegisterEvent(event) end
+end
+
+S.OnChange(function(key)
+    if key == "enabled" or key == "shoppingList" or key == "craftQueue" or key == "craftGather" then Apply() end
+end)
+ns.OnApply(Apply)
+Apply()

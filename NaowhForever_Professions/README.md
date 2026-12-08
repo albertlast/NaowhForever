@@ -742,10 +742,22 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Gathering Plan (`craftGather`) is off by default and needs the Crafting Queue. Off, the queue window has no
   tabs and registers nothing more. On, it gets Queue and Gather tabs; the Gather list is built the first time
   that tab is picked, and is worked out again only while it shows, on the window's own bag and profession
-  events plus `BANKFRAME_OPENED` and `BANKFRAME_CLOSED`.
+  events, the bank opening and closing, and `ITEM_DATA_LOAD_RESULT`. That last one is registered only while
+  the Gather tab shows, and redraws only for an item a step is still waiting to name (`Gather.Waiting`):
+  without it a name not yet loaded stayed "Item 12345" until the next bag change.
 - The plan adds up every queued entry's reagents and takes off what queued entries make, so an intermediate
   the queue already crafts (a bar for a later craft) is not gathered, and a material two crafts use is counted
   once for both. It never reads the queue's order: the totals are the same whichever runs first.
+- The queue sizes its prerequisite crafts from your bags alone, so the plan works out each one again with
+  the intermediate's bank and alt stock taken off first (`Trim`), and only those crafts' materials are
+  gathered. Four bars in the bank are "Take 4 bars", not their ore. A craft queued on its own (`standalone`)
+  is always kept. Fewer crafts of one intermediate can need fewer of another, so it repeats until nothing
+  changes, at most once per queued entry: the counts only fall, but two intermediates that make each other
+  would fall one at a time from 999, with bank reads on every bag change. The Crafting Queue itself still crafts what it planned.
+- The Shopping List buys the queue's shortfall after your bags only (`SyncShopping`); a craft needs its
+  materials in your bags, and the list buys at the auction house without anyone looking. So it can list
+  more than the Gather tab's auction rows, which also take off the bank and your characters. When the plan
+  has a bank or character step, a line under the auction house heading says to take those first.
 - Each material is taken from your bags, then your bank (`R.BankCount`), then your characters, then a vendor
   or the auction house. A vendor material goes to a vendor unless Vendor Items on Shopping List is on and the
   last scan has it cheaper on the auction house, as the Shopping List routes it; with that setting off the
@@ -755,11 +767,16 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   Item Counts is on, which is what keeps all three up to date; otherwise the list says to turn it on. Your
   own bags and bank are read live, and your own mailbox from that store, so they are never counted twice.
   An alt with the most comes first.
-- Take moves whole stacks from the character bank (`CharacterBankTab_1` to `_9`) with
-  `C_Container.UseContainerItem`, as the game's own bank slot click does, until the count is covered, so it
-  can take a little more than the step asks; splitting a stack would need the cursor. It shows only while
-  you are at a banker (`C_PlayerInteractionManager.IsInteractingWithNpcOfType`) and does nothing in combat.
-  Locked slots are skipped; full bags are left to the game's own error.
+- `R.BankCount` includes the warband bank (`includeAccountBank`): Forever's client has its tabs
+  (`AccountBankTab_1` to `_9`), and a realm without one simply counts nothing there.
+- Take moves whole stacks from the character bank, then the warband bank (`CharacterBankTab_1` through
+  `AccountBankTab_9`, one run of bag IDs) with `C_Container.UseContainerItem`, as the game's own bank slot
+  click does, until the count is covered, so it can take a little more than the step asks; splitting a stack
+  would need the cursor. Locked slots are skipped; full bags are left to the game's own error.
+- Take shows only while the bank is open and does nothing in combat. The bank being open is a flag from
+  `BANKFRAME_OPENED` and `BANKFRAME_CLOSED`, registered while Gathering Plan is on, as the QoL bank features
+  do. Turning it on with the bank already open starts the flag from `BankFrame:IsShown()`. It used to ask whether you were talking to a `Banker`, but Forever opens the bank for three interaction
+  types (`Banker`, `CharacterBanker`, `AccountBanker`), so at the other two Take never showed.
 - Character profession state uses `Shared.CharacterData`: Forever surnames let two characters share a
   first name, so name and realm are not unique. A former name-and-realm table moves to the first GUID
   that uses it. It used to stay, and every later character with that first name started with a copy.
