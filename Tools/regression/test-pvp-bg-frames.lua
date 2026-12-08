@@ -126,7 +126,7 @@ local function Load(opts)
     s.teamEvents, s.teamBoot = s.built[3], s.built[4]
     s.flagBoot.OnEvent(s.flagBoot, "PLAYER_LOGIN")
     s.teamBoot.OnEvent(s.teamBoot, "PLAYER_LOGIN")
-    s.S, s.ns = S, ns
+    s.S, s.ns, s.env = S, ns, env
     function s.Flag(event, ...) s.flagEvents.OnEvent(s.flagEvents, event, ...) end
     function s.Team(event, ...) s.teamEvents.OnEvent(s.teamEvents, event, ...) end
     function s.Secure()
@@ -311,6 +311,19 @@ do -- Enemy Team
         and not s.teamEvents.events.UPDATE_BATTLEFIELD_SCORE)
     s.S.Set("bgEnemies", false)
     check("off: every event dropped", next(s.teamEvents.events) == nil)
+end
+
+do -- Enemy Team on a client with no way to ask for the scoreboard
+    local s = Load({ instance = "pvp", instanceID = 529 })
+    s.env.RequestBattlefieldScoreData = nil
+    s.S.Set("enabled", true)
+    s.S.Set("bgEnemies", true)
+    local rows = s.Secure()
+    check("no request, no ticker, still waiting for scores", #s.tickers == 0
+        and rows[1].text.text == "Waiting for the scoreboard" and s.teamEvents.events.UPDATE_BATTLEFIELD_SCORE)
+    s.scores = { Score("Abe", 0, "WARRIOR") }
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    check("scores the game sends still list", rows[1].text.text == "Abe")
 end
 
 do -- the settings cards

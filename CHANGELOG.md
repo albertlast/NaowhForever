@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Fixed
+- Enemy Team: entering a battleground no longer throws an error. The list fills in as the game sends
+  the scoreboard.
 - Junk Marker: grey items now sell at the vendor without marking them first. A new Grey Items rule,
   on by default, counts every grey item with a sell price as junk; Alt-click one to keep it
   (/nf > QoL > Loot & Items > Junk Marker > Rules).
