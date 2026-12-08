@@ -5025,7 +5025,6 @@ L["What you can train now and what each level brings."] = "Что можно и�
 L["What you can train now, what each level brings and what it costs."] = "Что можно изучить сейчас, что дает каждый уровень и сколько это стоит."
 L["What you pay the crafter for this craft, sent with the whisper. Filled in with the suggested tip; type your own as 2g 50s, 75s or 2.5 (gold). Empty it to go back to the suggestion."] = "Сколько вы платите ремесленнику за это изделие, отправляется с сообщением. Заполнено предлагаемыми чаевыми; введите свои как 2g 50s, 75s или 2.5 (золото). Очистите, чтобы вернуть предложение."
 L["What you wear that takes a better enchant for your level."] = "Надетое, для чего есть лучшие чары для вашего уровня."
-L["What your target is doing in a fight: their short buffs and the crowd control on them."] = "Что делает ваша цель в бою: ее короткие баффы и контроль на ней."
 L["Wheel"] = "Колесо"
 L["Wheel on the rows"] = "Колесо на строках"
 L["Wheel: size. Right-click for more."] = "Колесо: размер. Правый щелчок для прочего."

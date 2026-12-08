@@ -5027,7 +5027,6 @@ L["What you can train now and what each level brings."] = "现在可训练的技
 L["What you can train now, what each level brings and what it costs."] = "现在可训练的技能、每个等级带来的内容及其花费。"
 L["What you pay the crafter for this craft, sent with the whisper. Filled in with the suggested tip; type your own as 2g 50s, 75s or 2.5 (gold). Empty it to go back to the suggestion."] = "为此次制造付给制造者的费用，随密语一同发送。默认填入建议小费；可自行输入，如2g 50s、75s或2.5（金）。清空即恢复建议值。"
 L["What you wear that takes a better enchant for your level."] = "你穿戴的装备中，有适合你等级的更好附魔可用的部位。"
-L["What your target is doing in a fight: their short buffs and the crowd control on them."] = "你的目标在战斗中的状态：短时增益效果和其身上的控制效果。"
 L["Wheel"] = "滚轮"
 L["Wheel on the rows"] = "在行上滚动滚轮"
 L["Wheel: size. Right-click for more."] = "滚轮：大小。右键点击查看更多。"

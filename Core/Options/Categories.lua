@@ -148,9 +148,9 @@ local CATEGORIES = {
               "@Raid Debuffs", "Raid Debuffs/Settings" } },
       } },
     { name = "PvP", band = "COMBAT & GROUPS", navIcon = "trophy",
-      subtitle = "What your target is doing, battlegrounds and enemies nearby.",
+      subtitle = "What your target is doing, battlegrounds and enemies nearby.", module = "@PvP",
       pages = {
-          { name = "Target Auras", cards = { "@PvP", "PvP/Auras" } },
+          { name = "Target Auras", cards = { "PvP/Auras" } },
           { name = "Battlegrounds", cards = { "PvP/Battlegrounds", "PvP/Flag" } },
           { name = "Nearby Enemies", cards = { "PvP/Nearby Enemies" } },
       } },
@@ -243,6 +243,7 @@ local function AddCategory(cat)
     for _, page in ipairs(cat.tabs) do
         page.key, page.modules = PAGE_KEY:format(cat.name, page.name), {}
         PAGES[page.key] = page
+        if page.overview and cat.module then Place(page, cat.module) end
         if page.tab then Place(page, page.tab) end
         for _, entry in ipairs(page.sources or NONE) do
             Place(page, entry.source)
@@ -286,6 +287,7 @@ end
 local function PageItems(page, mineOnly)
     local items, seen, others = {}, {}, false
     local class = select(2, UnitClass("player"))
+    if page.category.module then AddSource(items, seen, page.category.module) end
     for _, entry in ipairs(page.sources) do
         if Mine(entry, class) then AddSource(items, seen, entry.source) else others = true end
     end
@@ -299,6 +301,7 @@ end
 
 local function OverviewItems(cat)
     local items, seen = {}, {}
+    if cat.module then AddSource(items, seen, cat.module) end
     for _, page in ipairs(cat.pages) do
         local heading = page.heading
         for _, item in ipairs(page.sources and PageItems(page, true) or NONE) do

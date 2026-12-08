@@ -183,7 +183,7 @@ local MODULES = {
     { name = "PvP", navIcon = "swords", settings = "PvPSettings",
       addon = "NaowhForever_PvP", host = "NaowhForever_Combat",
       command = "pvp", short = "PvP", icon = "Interface\\Icons\\INV_Sword_27",
-      subtitle = "What your target is doing in a fight: their short buffs and the crowd control on them.",
+      subtitle = "Turns every PvP feature on or off. Each one also has its own switch.",
       tabs = {
           { name = "Auras", reuse = true },
           { name = "Battlegrounds", reuse = true },

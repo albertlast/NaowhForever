@@ -60,12 +60,22 @@ local drawn, moduleCards, total = {}, {}, 0
 for _, cat in ipairs(O.CATEGORIES) do
     Check(#cat.pages >= 2 and #cat.pages <= 6, cat.name .. ": two to six pages")
     Check(cat.tabs[1].overview and #cat.tabs == #cat.pages + 1, cat.name .. ": an Overview first, then its pages")
+    if cat.module then
+        moduleCards[cat.module] = 1
+        Check(Compose(cat.overview)[1].uid == cat.module, cat.name .. ": its module's switch heads the Overview")
+    end
     for _, page in ipairs(cat.pages) do
         Check(O.PAGES[page.key] == page and page.category == cat, page.key .. ": a page of the window")
         local items = Compose(page)
         Check(items ~= nil or page.tab ~= nil, page.key .. ": cards, or the module page it shows")
+        if cat.module then
+            Check(page.tab == nil, page.key .. ": a category with a module switch has no module-built pages")
+            Check(items[1].uid == cat.module, page.key .. ": its category's module switch comes first")
+        end
         for _, item in ipairs(items or {}) do
-            if item.uid and item.uid:find("^@") then
+            if item.uid == cat.module then
+                Check(items[1] == item, page.key .. ": its category's module switch is drawn once")
+            elseif item.uid and item.uid:find("^@") then
                 moduleCards[item.uid] = (moduleCards[item.uid] or 0) + 1
             elseif item.uid then
                 drawn[item.uid] = drawn[item.uid] or {}

@@ -5025,7 +5025,6 @@ L["What you can train now and what each level brings."] = "Lo que puedes entrena
 L["What you can train now, what each level brings and what it costs."] = "Lo que puedes entrenar ahora, lo que trae cada nivel y lo que cuesta."
 L["What you pay the crafter for this craft, sent with the whisper. Filled in with the suggested tip; type your own as 2g 50s, 75s or 2.5 (gold). Empty it to go back to the suggestion."] = "Lo que le pagas al artesano por esta fabricación, enviado con el susurro. Se completa con la propina sugerida; escribe la tuya como 2g 50s, 75s o 2.5 (oro). Vacíalo para volver a la sugerencia."
 L["What you wear that takes a better enchant for your level."] = "Lo que llevas que admite un mejor encantamiento para tu nivel."
-L["What your target is doing in a fight: their short buffs and the crowd control on them."] = "Lo que hace tu objetivo en combate: sus beneficios cortos y el control de masas sobre él."
 L["Wheel"] = "Rueda"
 L["Wheel on the rows"] = "Rueda sobre las filas"
 L["Wheel: size. Right-click for more."] = "Rueda: tamaño. Clic derecho para más."
