@@ -11372,3 +11372,4 @@ L["Not known: they need Naowh Forever"] = "Неизвестно: нужен Naow
 L["Party Quest Grid"] = "Таблица заданий группы"
 L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "Показывает, какие задания подземелья есть у каждого в группе, сданы или доступны."
 L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "Добавляет «Взять все» в задания подземелья: маршрут ко всем выдающим, от ближайшего."
+L["These quests give %s XP: level %s now, %s after handing them in."] = "Эти задания дают %s опыта: сейчас уровень %s, после сдачи %s."

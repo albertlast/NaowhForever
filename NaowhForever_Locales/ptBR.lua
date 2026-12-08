@@ -11372,3 +11372,4 @@ L["Not known: they need Naowh Forever"] = "Desconhecido: precisa do Naowh Foreve
 L["Party Quest Grid"] = "Grade de missões do grupo"
 L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "Mostra quais missões de uma masmorra cada membro do grupo tem, já entregou ou pode pegar."
 L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "Adiciona Pegar todas às Missões da masmorra: uma rota até cada doador, o mais próximo primeiro."
+L["These quests give %s XP: level %s now, %s after handing them in."] = "Estas missões dão %s XP: nível %s agora, %s depois de entregá-las."

@@ -87,6 +87,8 @@ local function Fixture(opts)
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         C_QuestLog = {
             IsOnQuest = function(id) return on[id] == true end,
+            GetSelectedQuest = function() return seen.selected end,
+            SetSelectedQuest = function(id) seen.selected = id end,
             IsComplete = function(id) return complete[id] == true end,
             IsQuestFlaggedCompleted = function(id) return done[id] == true end,
             GetTitleForQuestID = function() return nil end,
@@ -103,10 +105,16 @@ local function Fixture(opts)
         C_Map = { OpenWorldMap = function(map) seen.mapOpened = map end },
         -- opts.party: one set of quest IDs per group member, party1 first.
         GetNumSubgroupMembers = function() return opts.party and #opts.party or 0 end,
+        UnitName = function() return "Jaina" end,
         UnitClass = function() return "Mage", opts.class or "MAGE" end,
         UnitRace = function() return "Human", "Human", opts.race or 1 end,
         UnitFactionGroup = function() return opts.faction or "Alliance" end,
         QuestDifficultyColors = COLORS,
+        GetQuestLogRewardXP = function() return opts.logXP and opts.logXP[seen.selected] or 0 end,
+        UnitXP = function() return opts.xp or 0 end,
+        UnitXPMax = function() return opts.xpMax or 1000 end,
+        GetMaxLevelForPlayerExpansion = function() return 60 end,
+        IsXPUserDisabled = function() return false end,
         GetQuestDifficultyColor = function(questLevel) return DifficultyColor(questLevel, level) end,
     }, { __index = _G })
     for _, path in ipairs({ "Shared/Data/SameMaps.lua", "Shared/Game/Places.lua",
@@ -998,7 +1006,7 @@ Case("the generated quest help data names real quests and items", function()
     assert(J.QuestItems[2770][1][3] == 7273, "the scale from Gahz'rilla")
 end)
 
-Case("the generated quest rewards are for listed quests, each item a choice or a gift, never both", function()
+Case("the generated quest rewards are for listed quests, each item a choice or a gift, never both, with their experience", function()
     local J = {}
     local env = setmetatable({ _G = { NaowhForever = { L = dofile("Tools/regression/locale_stub.lua").L, Journal = J } } },
         { __index = _G })
@@ -1029,6 +1037,15 @@ Case("the generated quest rewards are for listed quests, each item a choice or a
         for _, item in ipairs(choose) do seen[item] = true end
         for _, item in ipairs(get) do assert(not seen[item], id .. " both offers and gives " .. item) end
     end
+    local withXP = 0
+    for id, row in pairs(J.QuestXP) do
+        assert(listed[id], "experience for a quest the Journal does not list: " .. id)
+        assert(row[1] > 0 and row[2] >= 1 and row[2] <= 63, "quest " .. id .. "'s experience or level")
+        withXP = withXP + 1
+    end
+    assert(withXP > 300 and J.QuestXP[2040][1] == 1550 and J.QuestXP[2040][2] == 20, "Underground Assault's experience")
+    assert(#J.LevelXP == 59 and J.LevelXP[1] == 400 and J.LevelXP[59] == 209800, "the experience each level takes")
+    for level = 2, #J.LevelXP do assert(J.LevelXP[level] > J.LevelXP[level - 1], "level " .. level .. " takes more") end
     -- Vorrel's Revenge: a cape or a mantle, and his boots as well; Deviate Hides is a pick of two.
     local vorrel = J.QuestRewards[1051]
     assert(#vorrel.choose == 2 and vorrel.get[1] == 7751, "Vorrel's Revenge rewards")
@@ -1068,11 +1085,42 @@ Case("every quest tip is on a listed quest or a step of one's chain", function()
     assert(tips > 0 and J.QuestTips[2201]:find("last boss", 1, true), "Find the Gems' tip")
 end)
 
+Case("a quest gives its full XP up to five levels over it, then a fifth less a level, never under a tenth", function()
+    local Q, byID, _, J = Fixture()
+    J.QuestXP = { [600] = { 1550, 20 } }
+    local quest = byID[600]
+    assert(Q.XP(quest, 10) == 1550 and Q.XP(quest, 25) == 1550, "full up to five over")
+    assert(Q.XP(quest, 26) == 1240 and Q.XP(quest, 29) == 310, "a fifth less each level")
+    assert(Q.XP(quest, 30) == 155 and Q.XP(quest, 45) == 155, "never under a tenth")
+    assert(Q.XP(byID[500], 20) == 0, "no XP known")
+    local seen
+    Q, byID, seen, J = Fixture({ on = { 600 }, logXP = { [600] = 777, [214] = 50 } })
+    J.QuestXP = { [600] = { 1550, 20 } }
+    seen.selected = 214
+    assert(Q.XP(byID[600], 20) == 777, "in your log, the game's own number for that quest")
+    assert(seen.selected == 214, "the log's selection is put back")
+end)
+
+Case("a dungeon's quest XP counts what you can pick up or have in your log, and the level it takes you to", function()
+    local Q, _, _, J = Fixture({ level = 30, levels = AT_30, xp = 9000, xpMax = 10000 })
+    J.QuestXP = { [214] = { 2000, 18 }, [500] = { 3000, 20 }, [600] = { 1600, 30 } }
+    J.LevelXP = { [30] = 10000, [31] = 2000, [32] = 3000 }
+    assert(Q.TotalXP(J.QuestData[1]) == 1600, "only the quest you can pick up: the other two wait on their chains")
+    assert(Q.LevelAfter(0) == 30.9, "now")
+    assert(Q.LevelAfter(1600) == 31.3, "past a level")
+    assert(Q.LevelAfter(9000) == 33, "past the last level the table has")
+    Q, _, _, J = Fixture({ level = 30, levels = AT_30, done = { 600 } })
+    J.QuestXP = { [600] = { 1600, 30 } }
+    assert(Q.TotalXP(J.QuestData[1]) == 0, "a quest handed in counts nothing")
+end)
+
 Case("a quest's objective is its shipped text, and a quest with none has none", function()
     local Q, byID, _, J = Fixture()
     J.QuestText = { [600] = "Bring 5 things to someone." }
     assert(Q.Text(byID[600]) == "Bring 5 things to someone.", "shipped objective")
     assert(Q.Text(byID[500]) == nil, "no objective shipped")
+    J.QuestText[600] = "<Name>, brave <class>, you look like the <race> I slew. <o/a>"
+    assert(Q.Text(byID[600]) == "Jaina, brave Mage, you look like the Human I slew. <o/a>", "the player's own name, class and race")
 end)
 
 Case("the shipped quest objectives cover every listed quest, each language replacing English only when picked", function()

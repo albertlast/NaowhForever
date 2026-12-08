@@ -11372,3 +11372,4 @@ L["Not known: they need Naowh Forever"] = "알 수 없음: Naowh Forever가 필�
 L["Party Quest Grid"] = "파티 퀘스트 표"
 L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "던전 퀘스트마다 파티원이 가졌는지, 완료했는지, 받을 수 있는지 보여줍니다."
 L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "던전 퀘스트에 모두 받기를 추가합니다: 가까운 순서로 모든 퀘스트 제공자를 잇는 경로입니다."
+L["These quests give %s XP: level %s now, %s after handing them in."] = "이 퀘스트들의 경험치 %s: 지금 레벨 %s, 완료 후 %s."

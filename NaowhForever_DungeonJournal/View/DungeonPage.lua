@@ -36,6 +36,8 @@ local TEXT_HIDE_OTHERS = "Hide Other Classes' Items"
 local TEXT_SHOW_OTHERS = "Show Other Classes' Items"
 local TEXT_TRASH = "Trash"
 local TEXT_DONE_OF = "%d/%d"
+local TEXT_QUEST_XP = ns.L("These quests give %s XP: level %s now, %s after handing them in.")
+local LEVEL_FORMAT, LEVEL_TENTHS = "%.1f", 10
 
 local EMPTY = {}
 local chipLabels = {}
@@ -176,6 +178,7 @@ function ViewMixin:DrawQuests(list)
         self.dungeon, nil, nil, IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll, PickUpText(list), PickUpAll)
     if open then
         for i = 1, #list do self:Add("quest", list[i], i) end
+        self:DrawQuestXP(self.dungeon)
         self:DrawBreadcrumbs(self.dungeon)
     end
     self:Space(SECTION_SPACE)
@@ -214,6 +217,17 @@ function ViewMixin:DrawLootSummary(dungeon)
     return bosses .. St.PLACE_DOT .. rest
 end
 
+local function Tenths(level)
+    return LEVEL_FORMAT:format(math.floor(level * LEVEL_TENTHS) / LEVEL_TENTHS)
+end
+
+function ViewMixin:DrawQuestXP(dungeon)
+    if not (dungeon.quests and Quests.GivesXP()) then return end
+    local xp = Quests.TotalXP(dungeon.quests)
+    if xp <= 0 then return end
+    self:Note(TEXT_QUEST_XP:format(BreakUpLargeNumbers(xp), Tenths(Quests.LevelAfter(0)), Tenths(Quests.LevelAfter(xp))))
+end
+
 function ViewMixin:DrawQuestDetail(entry)
     local top = self.cursor
     local card = self:OpenCard(0, self:GetWidth())
@@ -233,6 +247,7 @@ function ViewMixin:DrawAside(dungeon)
         self:Add("quest", list[i], i)
         if list[i].quest == self.openQuest then self:DrawQuestDetail(list[i]) end
     end
+    self:DrawQuestXP(dungeon)
     self:DrawBreadcrumbs(dungeon)
     self:DrawPartyGrid(dungeon, SECTION_SPACE)
     self:Finish()

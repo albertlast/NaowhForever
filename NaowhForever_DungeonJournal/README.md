@@ -71,7 +71,7 @@ NaowhForever_DungeonJournal/
     Paintings.lua      each classic dungeon's painting and each boss's face from the game's files, for New Layout, generated
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
-    QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
+    QuestRewards.lua   the items each quest rewards, to choose from and to get, its experience, and the experience each level takes, generated
     Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
     Reals.lua          what the Undermine Trader sells for Tarnished Undermine Reals, and the faction page he is shown on, generated
@@ -905,7 +905,21 @@ in the pull request it opens.
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
 - A quest not in your log shows its objective on its hover card and in its details, from
   `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
-  language Naowh Forever is using: the client has no text for a quest it has not been sent.
+  language Naowh Forever is using: the client has no text for a quest it has not been sent. Its
+  `<name>`, `<race>` and `<class>` stand-ins (and their translations) become yours.
+- A quest's experience on its hover card and with its rewards is the game's own (`GetQuestLogRewardXP`)
+  while it is in your log. Forever's generated API takes no quest ID there, so the quest is selected for
+  the read and the log's own selection put back, as the quest panel does. Before that it is
+  `J.QuestXP`'s full reward (Wowhead Forever's quest page) at your level, as the game scales it: whole
+  up to five levels over the quest's own level, a fifth less for each level past that, and never under a
+  tenth (Wowhead Forever's experience calculator: quests give less once you are six or more levels above
+  them). The scaled reward is rounded half up; no source we can use says how the server rounds, so it
+  may be one off. Rested XP does not touch quests. Nothing shows at the level cap or with experience
+  turned off.
+- Under a dungeon's quests, the level you would reach is your level and experience now plus every quest
+  listed for you to pick up or in your log, each at your level now, carried over the levels with
+  `J.LevelXP` (the experience each level takes, the original game's curve, which Forever keeps). It is
+  drawn with the list, so it moves on with the next quest change, not with each kill.
 - The quest panel's item counts are your bags' (`C_Item.GetItemCount`) against the page's count.
 - The next prerequisite is the one after the last step done: a later step done means the ones
   before it are, even a lead-in the game never flags as completed. Wowhead's Series often starts

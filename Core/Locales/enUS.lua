@@ -9967,3 +9967,4 @@ L["Not known: they need Naowh Forever"] = true
 L["Party Quest Grid"] = true
 L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = true
 L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = true
+L["These quests give %s XP: level %s now, %s after handing them in."] = true

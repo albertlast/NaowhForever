@@ -307,8 +307,9 @@ function QuestPanel.DrawInto(target, entry)
     else
         DrawRep(entry.quest)
         DrawText(Quests.Text(entry.quest))
-        local known = KnownRewards(entry.quest)
-        if known then DrawRewards(known.choose or EMPTY, known.get or EMPTY, 0, 0, entry.quest) end
+        local known = KnownRewards(entry.quest) or EMPTY
+        local xp = Quests.GivesXP() and Quests.XP(entry.quest, UnitLevel("player")) or 0
+        DrawRewards(known.choose or EMPTY, known.get or EMPTY, xp, 0, entry.quest)
     end
     local chain = Quests.Chain(entry.quest)
     if chain then

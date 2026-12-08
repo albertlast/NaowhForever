@@ -57,6 +57,7 @@ local TEXT_UNAVAILABLE = ns.L("Not offered on Forever yet")
 local TEXT_NEEDS_SKILL = ns.L("Needs %s %d")
 local TEXT_WAYPOINT = ns.L("Waypoint")
 local TEXT_LEVEL = ns.L("Level")
+local TEXT_EXPERIENCE = ns.L("Experience")
 local TEXT_PICKED_UP = ns.L("   picked up from %d")
 local TEXT_FOR = ns.L("For")
 local TEXT_EVERYONE = ns.L("everyone")
@@ -220,6 +221,8 @@ local function DetailLines(entry)
     if entry.level then
         Fact(TEXT_LEVEL, entry.level .. (need and ns.Color("muted", TEXT_PICKED_UP:format(need)) or ""))
     end
+    local xp = Quests.GivesXP() and Quests.XP(quest, UnitLevel("player")) or 0
+    if xp > 0 then Fact(TEXT_EXPERIENCE, BreakUpLargeNumbers(xp)) end
     Fact(TEXT_FOR, ForWhom(quest))
     local where = quest[QUEST.WHERE]
     if where and where ~= "" then Fact(TEXT_STARTS, Plain(where)) end
