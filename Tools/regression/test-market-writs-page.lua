@@ -1,6 +1,6 @@
 -- Run with Lua 5.1 from the repository root: The Market's Writs page. It lists the writ zones with what is open and
 -- its price, opens on your own continent with a marker for each zone there, and a click on a row or a marker picks a
--- zone with open writs. Plan Zones makes a plan of the picked zones, says when there is nothing to plan, and once
+-- zone with open writs. A zone's arrow opens it to its writs, each priced with a switch to leave it out. Plan Zones makes a plan of the picked zones, says when there is nothing to plan, and once
 -- there is a plan its way round is drawn on the map with Route and Clear Plan beside it.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
@@ -19,6 +19,7 @@ function Methods:SetSize(w, h) self.w, self.h = w, h end
 function Methods:GetSize() return self.w or 600, self.h or 400 end
 function Methods:SetVertexColor(r, g, b, a) self.color = { r, g, b, a } end
 function Methods:SetAlpha(a) self.alpha = a end
+function Methods:SetRotation(r) self.rotation = r end
 function Methods:SetPoint(...) self.point = { ... } end
 function Methods:GetFrameLevel() return 1 end
 function Methods:RegisterEvent(e) self.events[e] = true end
@@ -42,7 +43,8 @@ local skipped, loaded = {}, nil
 
 local function Zone(map, open, rep, cost, continent, cx, list)
     return { map = map, name = "Zone " .. map, open = open, done = 0, skipped = 0, rep = rep, cost = cost, unpriced = 0,
-        takers = { Ada = open }, continent = continent, cx = cx, cy = 0.5, list = list or {} }
+        takers = { Ada = open }, continent = continent, cx = cx, cy = 0.5, list = list or {},
+        costs = { [501] = 100, [502] = 0, [503] = 0 }, unpricedBy = { [501] = 0, [502] = 1, [503] = 0 } }
 end
 
 local ns = {
@@ -58,13 +60,22 @@ local ns = {
         return b
     end,
     PrimaryButton = function() end,
-    UI = { SlimScroll = function() return Frame() end },
+    UI = {
+        SlimScroll = function() return Frame() end,
+        BuildToggleControl = function(_, _, get, set)
+            local t = Frame()
+            t.set = set
+            t._refreshValue = function() t.on = get() end
+            return t
+        end,
+    },
     Shared = { Parts = {
         RowBands = function(row) row.stripe, row.hover = Frame(), Frame() end,
         Tabs = function(_, _, _, onPick) tabs = Frame() tabs.pick = onPick return tabs end,
         SetTabs = function(bar, items) bar.items = items end,
         PaintTabs = function(bar, key) bar.painted = key end,
         Coins = function(copper) return copper .. "c" end,
+        Arrow = function() return Frame() end,
     },
         Items = { Name = function(id) return "Item " .. id end, OnLoaded = function(ids) loaded = #ids end } },
     WritRequests = { [501] = 51, [502] = 52, [503] = 53 },
@@ -73,7 +84,7 @@ local ns = {
         WRIT_REP = { [501] = 75, [502] = 125, [503] = 200 },
         ORDER_NPCS = { [801] = { 10, 20, 40, "Ada" } },
         Style = { TEXT_SIZE = 13, SMALL_SIZE = 11, BUTTON_H = 24, WINDOW_PAD = 10, TITLE_SIZE = 16, TAB_H = 26,
-            SCROLLBAR = 6, PANEL_FILL = 0.025, PICKED_FILL = 0.16, BORDER_RGB = {}, ROUND = "round",
+            SCROLLBAR = 6, OPEN_TURN = -1, PANEL_FILL = 0.025, PICKED_FILL = 0.16, BORDER_RGB = {}, ROUND = "round",
             GOLD_RGB = { r = 1, g = 0.8, b = 0 }, Enable = function(b, on) b.enabled = on end },
         Writs = {
             Zones = function() return zones end,
@@ -167,17 +178,32 @@ check("and one handed in, faded", rows[4].sub.text == "All handed in today" and 
 local markers = Shown("marker")
 check("a marker for each zone on the continent shown", #markers == 3 and markers[1].count.text == 3)
 
+check("a zone with writs has an arrow, closed; one with none has none", rows[1].fold.shown and not rows[4].fold.shown
+    and #Writs() == 0)
+rows[1].fold.scripts.OnClick(rows[1].fold)
+local writs = Writs()
+check("its arrow opens a zone to its writs without picking it", #writs == 3 and next(picked) == nil
+    and rows[1].fold.arrow.rotation == -1)
+check("each with what it costs, not scanned, or ready when you hold it all", writs[1].cost.text == "about 100c"
+    and writs[2].cost.text == "Not in your scans yet" and writs[3].cost.text == "Ready" and writs[1].toggle.on == true)
+writs[3].toggle.set(false)
+check("its switch leaves a writ out", skipped[503] and writs[3].toggle.on == false and writs[3].state.text == "Left out"
+    and writs[3].name.alpha == 0.4 and writs[3].toggle.shown)
+writs[3].toggle.set(true)
+check("and puts it back", not skipped[503] and writs[3].toggle.on == true)
+rows[1].fold.scripts.OnClick(rows[1].fold)
+check("the arrow closes it again", #Writs() == 0 and rows[1].fold.arrow.rotation == 0)
 rows[4].scripts.OnClick(rows[4])
 check("a zone with nothing open cannot be picked", next(picked) == nil)
 rows[1].scripts.OnClick(rows[1])
 check("a click on a row picks its zone", picked[10] and rows[1].picked.shown)
 check("the picks add up", Said("1 picked: 3 writs for 400 rep, about 410c") ~= nil)
-local writs = Writs()
-check("a picked zone lists its open writs by what they ask for", #writs == 3 and writs[1].name.text == "Item 51"
-    and writs[3].state.text == "+200" and writs[1].alpha == 1)
+writs = Writs()
+check("a picked zone opens to its open writs by what they ask for", #writs == 3 and writs[1].name.text == "Item 51"
+    and writs[3].state.text == "+200" and writs[1].name.alpha == 1)
 check("asking for the names it has not loaded", loaded == 3)
 writs[2].scripts.OnClick(writs[2])
-check("a click leaves a writ out of plans", skipped[502] and writs[2].state.text == "Left out" and writs[2].alpha == 0.4)
+check("a click leaves a writ out of plans", skipped[502] and writs[2].state.text == "Left out" and writs[2].name.alpha == 0.4)
 writs[2].scripts.OnClick(writs[2])
 check("and a second click puts it back", not skipped[502] and writs[2].state.text == "+125")
 zones[1].open, zones[1].rep, zones[1].skipped = 2, 275, 1

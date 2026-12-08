@@ -11044,6 +11044,7 @@ L["Over its usual %s: click again to buy"] = "Por encima de su precio habitual d
 L["Taken by %s"] = "La recibe %s"
 L["The game asks %s, more than %s: click again to buy"] = "El juego pide %s, más de %s: haz clic de nuevo para comprar"
 L["Up from %s when you first saw it: click again to buy"] = "Subió desde %s cuando lo viste por primera vez: haz clic de nuevo para comprar"
+L["Up from %s, the price you clicked: click again to buy"] = "Subió desde %s, el precio en el que hiciste clic: haz clic de nuevo para comprar"
 L["checking"] = "revisando"
 L["only in bigger stacks"] = "solo en pilas más grandes"
 L["not confirmed: check your mail"] = "sin confirmar: revisa tu correo"

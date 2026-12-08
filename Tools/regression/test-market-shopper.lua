@@ -3,7 +3,8 @@
 -- again when a search goes unanswered; it buys commodities cheapest first and auctions no bigger than the need, only
 -- within the step over the cheapest listing, and confirms the game's quote when it is no dearer than that. A price
 -- over its usual one or up since first seen, or a dearer quote, takes a second click after a moment. What it buys
--- comes off the listings; a failed buy is checked again, one confirmed but never answered is held back; leaving the auction house stops it all.
+-- comes off the listings; a failed buy is checked again and any rise over the price clicked then takes a second click, one confirmed but never
+-- answered is held back; leaving the auction house stops it all.
 -- A writ's goods wait while the writ is not listed or still checked, and the writ while its goods are not.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
@@ -225,6 +226,23 @@ check("bought, it counts and comes off", boughtLog[#boughtLog] == "501x1" and pl
 step, _, _, price2, auction = Shopper.Step(plan)
 check("a price you said yes to does not ask again", step == "buy" and auction.auctionID == 4 and price2 == 260
     and Shopper.Risk(501, 1) == nil)
+Shopper.Buy(plan)
+check("within the step it bids straight away", Last()[1] == "bid" and Last()[2] == 4)
+Fire("AUCTION_HOUSE_SHOW_ERROR")
+check("an auction gone before the bid lands checks the price again", Shopper.State(501, 1) == "checking"
+    and sent[#sent].item == 501)
+items[501] = { Auction(8, 300, 1), Auction(5, 900, 1) }
+Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 501 })
+step, _, _, price2, auction = Shopper.Step(plan)
+check("any rise over the price you clicked, even within the step, is named", step == "buy" and price2 == 300
+    and auction.auctionID == 8 and Shopper.Risk(501, 1) == "missed" and not Shopper.Armed(501))
+Shopper.Buy(plan)
+check("so the next click only arms it", Last()[1] == "bid" and Last()[2] == 4 and Shopper.Armed(501))
+clock = 4
+Shopper.Buy(plan)
+check("a moment later it bids at the new price", Last()[1] == "bid" and Last()[2] == 8 and Last()[3] == 300)
+Fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 8)
+plan.left[501] = 1
 
 money = 100
 check("more than your gold is not bought", Shopper.Step(plan) == "poor")

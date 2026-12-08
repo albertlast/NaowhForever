@@ -99,6 +99,8 @@ skipped[503] = true
 durotar = Writs.Zones()[1]
 check("a writ left out of plans is listed but not counted", durotar.open == 2 and durotar.rep == 200
     and durotar.skipped == 1 and table.concat(durotar.list, ",") == "501,503,504" and durotar.takers.Cy == nil)
+check("each writ is priced on its own, left out or not", durotar.costs[501] == 110 and durotar.costs[503] == 200
+    and durotar.costs[504] == 100 and durotar.unpricedBy[504] == 1 and durotar.unpricedBy[503] == 0)
 skipped[503] = nil
 
 counts[51], bank[54] = 1, 1

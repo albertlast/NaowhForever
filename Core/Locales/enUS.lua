@@ -9642,6 +9642,7 @@ L["Over its usual %s: click again to buy"] = true
 L["Taken by %s"] = true
 L["The game asks %s, more than %s: click again to buy"] = true
 L["Up from %s when you first saw it: click again to buy"] = true
+L["Up from %s, the price you clicked: click again to buy"] = true
 L["checking"] = true
 L["only in bigger stacks"] = true
 L["not confirmed: check your mail"] = true

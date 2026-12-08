@@ -15,7 +15,7 @@ it, picks the crates or writs that earn that amount, Cheapest or Fastest, lists 
 against the plan's, then who takes each one, marked on your map by a click; Runs lists what each finished plan handed
 in, what it cost and what each Coin Pouch paid; Route sets off round who takes them, nearest first, and names the
 flight paths near them you have not learned. Under the plan, Buy checks the live price of everything left to buy and
-buys it one press at a time; a price well over its usual one, or up since you first saw it, takes a second press,
+buys it one press at a time; a price well over its usual one, up since you first saw it, or up after a buy failed, takes a second press,
 and a right click checks an item's price again. With Sniper on, its Sniper view reads the whole auction house again
 and again while it runs and lists what is listed at or under a share of its median price you set, or with Vendor
 Flips for less than a vendor pays, in the order found; Buy buys the picked one, one press a
@@ -47,8 +47,9 @@ Ledger, once Record Gold is on, every character's gold over time, what it sold, 
 its auctions that came back, and each item it dealt in at the auction house with what it paid and got on average,
 the profit on what it resold and how much of what it put up sold. With Crates & Writs on, a Writs tab joins them: every zone with Craftsman's Writs, what
 is open there today and its price from your scans, and its continent's map with a marker for each; pick zones on
-either, and Plan Zones plans every open writ in them, its way round drawn on the map. A picked zone lists its writs,
-and a click leaves one out of every plan; writs whose customer is not known have a zone of their own. What
+either, and Plan Zones plans every open writ in them, its way round drawn on the map. A zone's arrow, or picking it,
+opens it to its writs with what each costs, and a writ's switch leaves it out of every plan;
+writs whose customer is not known have a zone of their own. What
 you gather is recorded, and what you really gather prices Farm's nodes. Bag Worth, once on, puts what your
 bags would fetch on your bags, and item tooltips gain The Market's lines: your stack's worth, the
 price over the past week, disenchanting, who makes it, what it crafts into and, if you ask, the best way
@@ -88,7 +89,7 @@ NaowhForever_Market/
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
   Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, the writs left out of plans, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
-  Shopper.lua        buying a plan's shopping list: each item's live listings, the next buy within a step of the cheapest, a second press when its price looks wrong, and the buy (Market.Shopper)
+  Shopper.lua        buying a plan's shopping list: each item's live listings, the next buy within a step of the cheapest, a second press when its price looks wrong or rose after a buy failed, and the buy (Market.Shopper)
   Route.lua          the way round a plan's hand-ins, nearest first, followed as a waypoint route, and the flight paths worth learning on it (Market.Route)
   Handin.lua         accepting a writ when you open it, and handing writs and sealed crates in when you talk to who takes them (Market.Handin)
   Writs.lua          the writ zones with what is open and its price, the zones picked, the writs you carry with where their goods are and their quests' time left, and the rank they bring (Market.Writs)
@@ -112,7 +113,7 @@ NaowhForever_Market/
   UI/
     Window.lua       The Market's window: title bar, scan line, the Farm, Reagents and Price Graph pages, free or docked, or every page over the auction house; and the holders the pages move between it and the panel in (Market.Window)
     Farm.lua         the Farm page: the zone list, the zone's map, its loop and the picked item
-    Writs.lua        the Writs page: the writ zones to pick, a continent's map with their markers, Plan Zones and the plan's way round
+    Writs.lua        the Writs page: the writ zones to pick, each opened to its writs with their prices and a switch to leave one out, a continent's map with their markers, Plan Zones and the plan's way round
     Handin.lua       the Writs to Hand In panel: the writs you carry, their time left, your reputation, Open Next and Route (Market.HandinPanel)
     Tabs.lua         a tab bar for the window and the panel, with Buy's, Sell's and My Auctions' counts after their labels (Market.Tabs)
     Sell.lua         the panel's Sell page: the item, its price against the listings, the post line, its listings, Up Next

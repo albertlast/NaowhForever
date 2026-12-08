@@ -75,6 +75,7 @@ local TEXT_SHOP_MISSING = ns.L("%d not listed")
 local TEXT_SHOP_SHORT = ns.L("%s short")
 local TEXT_SHOP_USUAL = ns.L("Over its usual %s: click again to buy")
 local TEXT_SHOP_RAISED = ns.L("Up from %s when you first saw it: click again to buy")
+local TEXT_SHOP_MISSED = ns.L("Up from %s, the price you clicked: click again to buy")
 local TEXT_SHOP_QUOTE = ns.L("The game asks %s, more than %s: click again to buy")
 local NOTE_JOIN = "; "
 local PRICE_CODE = { under = St.HAVE_CODE, near = St.WARN_CODE, over = St.RED_CODE }
@@ -255,9 +256,13 @@ local function LiveNote(plan, item, left)
     if held >= left then
         return TEXT_LEFT_NOTE:format(left, Market.WRIT_REP[item] and TEXT_WAITS_GOODS or TEXT_WAITS_WRIT)
     end
+    local risk = Shopper.Risk(item, left)
     left = left - held
+    local quote = Shopper.Quoted()
+    if quote and quote.item ~= item then quote = nil end
+    if quote then all, total = quote.count, quote.total end
     local coins = Parts.Coins(total)
-    local code = total > GetMoney() and St.RED_CODE or Shopper.Risk(item, left) and St.WARN_CODE
+    local code = total > GetMoney() and St.RED_CODE or (quote or risk) and St.WARN_CODE
     if code then coins = code .. coins .. COLOR_END end
     if all < left then return TEXT_SOME_NOTE:format(all, left, coins) end
     return TEXT_LEFT_NOTE:format(left, coins)
@@ -326,6 +331,7 @@ local function ShopNote(plan, step, item)
         local risk, against = Shopper.Risk(item, Plan.Left(plan, item))
         if risk == "usual" then return TEXT_SHOP_USUAL:format(Parts.Coins(against)) end
         if risk == "raised" then return TEXT_SHOP_RAISED:format(Parts.Coins(against)) end
+        if risk == "missed" then return TEXT_SHOP_MISSED:format(Parts.Coins(against)) end
     end
     wipe(notes)
     local cost, missing = Shopper.Totals(plan)

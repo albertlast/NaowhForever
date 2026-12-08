@@ -223,6 +223,7 @@ function Shopper.Risk(item, need)
     if limit > 0 and usual and not offer.accepted and base > usual * (1 + limit / PERCENT) then
         return "usual", usual
     end
+    if offer.missed and base > offer.seen then return "missed", offer.seen end
     if offer.seen and base > Ceiling(offer.seen) then return "raised", offer.seen end
 end
 
@@ -370,6 +371,7 @@ function owner.onDone(ok, _, sent)
         Take(offer, bought)
         Changed()
     else
+        if offer then offer.missed = true end
         Shopper.Recheck(bought.item)
     end
 end
@@ -400,7 +402,7 @@ function Shopper.Buy(plan)
         offer.accepted = true
     end
     armed = nil
-    offer.seen = Base(offer, Plan.Left(plan, item))
+    offer.seen, offer.missed = Base(offer, Plan.Left(plan, item)), nil
     buying = { item = item, count = count, cost = cost, lot = lot }
     local started
     if offer.commodity then

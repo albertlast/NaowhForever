@@ -11044,6 +11044,7 @@ L["Over its usual %s: click again to buy"] = "Дороже обычной цен
 L["Taken by %s"] = "Принимает: %s"
 L["The game asks %s, more than %s: click again to buy"] = "Игра просит %s, больше чем %s: нажмите ещё раз, чтобы купить"
 L["Up from %s when you first saw it: click again to buy"] = "Подорожало с %s, когда вы впервые увидели: нажмите ещё раз, чтобы купить"
+L["Up from %s, the price you clicked: click again to buy"] = "Подорожало с %s, цены, по которой вы нажали: нажмите ещё раз, чтобы купить"
 L["checking"] = "проверка"
 L["only in bigger stacks"] = "только большими пачками"
 L["not confirmed: check your mail"] = "не подтверждено: проверьте почту"

@@ -1,4 +1,4 @@
--- Writs.lua: the Writs page: the zones with Craftsman's Writs, priced from your scans, picked here or on the continent's map into a plan of every open writ there, each picked zone's writs to leave out, and that plan's way round drawn on the map.
+-- Writs.lua: the Writs page: the zones with Craftsman's Writs, priced from your scans, picked here or on the continent's map into a plan of every open writ there, each zone opened to its writs with what each costs and a switch to leave it out, and that plan's way round drawn on the map.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -12,6 +12,7 @@ local TEXT_SIZE, SMALL_SIZE, BUTTON_H = St.TEXT_SIZE, St.SMALL_SIZE, St.BUTTON_H
 local ZONES_W, PANE_GAP, HEAD_H, ZONE_ROW_H, FOOT_H = 250, 12, 62, 42, 44
 local ROW_IN, GAP, SUB_GAP, SCROLL_IN = 8, 6, 4, 4
 local WRIT_ROW_H, WRIT_IN = 24, 20
+local FOLD_W, FOLD_SIZE, TOGGLE_W, TOGGLE_H = 24, 10, 32, 16
 local MAP_HEAD_H, MAP_W = 44, 680
 local MARKER, MARKER_RING, STOP = 22, 2, 8
 local LINE_THICK, LINE_ALPHA, DONE_ALPHA, IDLE_FILL = 2, 0.8, 0.4, 0.3
@@ -46,11 +47,14 @@ local TEXT_TIP_COST = ns.L("About %s at your last scan")
 local TEXT_TIP_PART = ns.L("About %s at your last scan, %d not in it")
 local TEXT_TIP_PICK, TEXT_TIP_DROP = ns.L("Click to pick this zone"), ns.L("Click to leave this zone out")
 local TEXT_TAKER = "%s  x%d"
+local TEXT_NO_SCAN = ns.L("Not in your scans yet")
+local TEXT_HELD = ns.L("Ready")
 
 local page, zonePane, zoneScroll, zoneList, zoneNote, summary, main, nameText, subText, canvas, continentTabs
 local planButton, clearButton, routeButton, clearPlanButton, events
 local zoneRows, writRows, markers, tiles, lines, stops = {}, {}, {}, {}, {}, {}
 local zones = {}
+local open = {}
 local asked, ask = {}, {}
 local continent, noPlan
 local path, pathPlan, pathLeft = {}
@@ -74,6 +78,7 @@ end
 local function Toggle(zone)
     if zone.open == 0 and zone.skipped == 0 and not Writs.IsPicked(zone.map) then return end
     Writs.Toggle(zone.map)
+    open[zone.map] = nil
     noPlan = false
     Page.Draw()
 end
@@ -108,21 +113,47 @@ local function RowLeave(row)
     GameTooltip:Hide()
 end
 
+local function Open(zone)
+    local shown = open[zone.map]
+    if shown == nil then shown = Writs.IsPicked(zone.map) end
+    return shown and zone.list[1] ~= nil
+end
+
+local function FoldClicked(row)
+    open[row.zone.map] = not Open(row.zone)
+    Page.Draw()
+end
+
+local function FoldHover(row, on)
+    local c = on and T.fg or T.muted
+    row.fold.arrow:SetVertexColor(c.r, c.g, c.b)
+    row.hover:SetShown(on)
+end
+
 local function NewZoneRow()
     local row = CreateFrame("Button", nil, zoneList)
     row:SetHeight(ZONE_ROW_H)
     Parts.RowBands(row, 0)
     row.picked = ns.Solid(row, "BACKGROUND", T.accent, St.PICKED_FILL)
     row.picked:SetAllPoints()
+    row.fold = CreateFrame("Button", nil, row)
+    row.fold:SetPoint("TOPLEFT")
+    row.fold:SetPoint("BOTTOMLEFT")
+    row.fold:SetWidth(FOLD_W)
+    row.fold.arrow = Parts.Arrow(row.fold, FOLD_SIZE, T.muted)
+    row.fold.arrow:SetPoint("CENTER")
+    row.fold:SetScript("OnClick", function() FoldClicked(row) end)
+    row.fold:SetScript("OnEnter", function() FoldHover(row, true) end)
+    row.fold:SetScript("OnLeave", function() FoldHover(row, false) end)
     row.name = ns.Font(row, TEXT_SIZE, nil, T.fg, true)
-    row.name:SetPoint("TOPLEFT", ROW_IN, -ROW_IN)
+    row.name:SetPoint("TOPLEFT", FOLD_W, -ROW_IN)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
     row.cost = ns.Font(row, SMALL_SIZE, nil, T.fg)
     row.cost:SetPoint("TOPRIGHT", -ROW_IN, -ROW_IN)
     row.name:SetPoint("RIGHT", row.cost, "LEFT", -GAP, 0)
     row.sub = ns.Font(row, SMALL_SIZE, nil, T.muted)
-    row.sub:SetPoint("BOTTOMLEFT", ROW_IN, ROW_IN)
+    row.sub:SetPoint("BOTTOMLEFT", FOLD_W, ROW_IN)
     row:SetScript("OnClick", function(self) Toggle(self.zone) end)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)
@@ -151,11 +182,16 @@ local function NewWritRow()
     local row = CreateFrame("Button", nil, zoneList)
     row:SetHeight(WRIT_ROW_H)
     Parts.RowBands(row, 0)
+    row.toggle = ns.UI.BuildToggleControl(row, nil, function() return not Plan.Skipped(row.writ) end,
+        function() WritClicked(row) end, TOGGLE_W, TOGGLE_H)
+    row.toggle:SetPoint("LEFT", WRIT_IN, 0)
     row.state = ns.Font(row, SMALL_SIZE, nil, T.muted)
     row.state:SetPoint("RIGHT", -ROW_IN, 0)
+    row.cost = ns.Font(row, SMALL_SIZE, nil, T.fg)
+    row.cost:SetPoint("RIGHT", row.state, "LEFT", -GAP, 0)
     row.name = ns.Font(row, SMALL_SIZE, nil, T.fg)
-    row.name:SetPoint("LEFT", WRIT_IN, 0)
-    row.name:SetPoint("RIGHT", row.state, "LEFT", -GAP, 0)
+    row.name:SetPoint("LEFT", row.toggle, "RIGHT", GAP, 0)
+    row.name:SetPoint("RIGHT", row.cost, "LEFT", -GAP, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
     row:SetScript("OnClick", WritClicked)
@@ -171,6 +207,12 @@ local function ZoneSub(zone)
         text = text and TEXT_JOIN:format(text, skipped) or skipped
     end
     return text or TEXT_ROW_DONE
+end
+
+local function WritCost(zone, writ)
+    local cost, unpriced = zone.costs[writ], zone.unpricedBy[writ]
+    if cost == 0 then return unpriced > 0 and TEXT_NO_SCAN or TEXT_HELD end
+    return Cost(cost, unpriced)
 end
 
 local function DrawWrits(zone, y, n)
@@ -189,8 +231,11 @@ local function DrawWrits(zone, y, n)
         local skipped = Plan.Skipped(writ)
         row.stripe:Hide()
         row.name:SetText(Items.Name(item))
+        row.toggle._refreshValue()
+        row.cost:SetText(WritCost(zone, writ))
         row.state:SetText(skipped and TEXT_LEFT_OUT or TEXT_WRIT_REP:format(Market.WRIT_REP[writ]))
-        row:SetAlpha(skipped and DONE_ALPHA or 1)
+        row.name:SetAlpha(skipped and DONE_ALPHA or 1)
+        row.cost:SetAlpha(skipped and DONE_ALPHA or 1)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", zoneList, "RIGHT")
@@ -206,8 +251,10 @@ local function DrawZones()
         local row = zoneRows[i] or NewZoneRow()
         zoneRows[i] = row
         row.zone = zone
-        local picked = Writs.IsPicked(zone.map)
+        local picked, shown = Writs.IsPicked(zone.map), Open(zone)
         row.stripe:SetShown(i % 2 == 0)
+        row.fold:SetShown(zone.list[1] ~= nil)
+        row.fold.arrow:SetRotation(shown and St.OPEN_TURN or 0)
         row.picked:SetShown(picked)
         row.name:SetText(zone.name)
         row.sub:SetText(ZoneSub(zone))
@@ -218,7 +265,7 @@ local function DrawZones()
         row:SetPoint("RIGHT", zoneList, "RIGHT")
         row:Show()
         y = y + ZONE_ROW_H
-        if picked then y, n = DrawWrits(zone, y, n) end
+        if shown then y, n = DrawWrits(zone, y, n) end
     end
     for i = #zones + 1, #zoneRows do zoneRows[i]:Hide() end
     for i = n + 1, #writRows do writRows[i]:Hide() end

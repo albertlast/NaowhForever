@@ -11046,6 +11046,7 @@ L["Over its usual %s: click again to buy"] = "高于其常见价格 %s：再次�
 L["Taken by %s"] = "交给 %s"
 L["The game asks %s, more than %s: click again to buy"] = "游戏要价 %s，高于 %s：再次点击购买"
 L["Up from %s when you first saw it: click again to buy"] = "比你初次看到时的 %s 更贵：再次点击购买"
+L["Up from %s, the price you clicked: click again to buy"] = "比你点击时的 %s 更贵：再次点击购买"
 L["checking"] = "检查中"
 L["only in bigger stacks"] = "只有更大的堆叠"
 L["not confirmed: check your mail"] = "未确认：请查看邮箱"

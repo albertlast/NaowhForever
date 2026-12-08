@@ -71,18 +71,21 @@ local function Add(zone, writ, item, spot)
         return
     end
     zone.list[#zone.list + 1] = writ
+    local cost, unpriced = 0, 0
+    for _, id in ipairs({ writ, item }) do
+        if GetItemCount(id, true) == 0 then
+            local price = Price(id)
+            if price then cost = cost + price else unpriced = unpriced + 1 end
+        end
+    end
+    zone.costs[writ], zone.unpricedBy[writ] = cost, unpriced
     if Market.Plan.Skipped(writ) then
         zone.skipped = zone.skipped + 1
         return
     end
     zone.open, zone.rep = zone.open + 1, zone.rep + Market.WRIT_REP[writ]
     if spot then zone.takers[spot[4]] = (zone.takers[spot[4]] or 0) + 1 end
-    for _, id in ipairs({ writ, item }) do
-        if GetItemCount(id, true) == 0 then
-            local price = Price(id)
-            if price then zone.cost = zone.cost + price else zone.unpriced = zone.unpriced + 1 end
-        end
-    end
+    zone.cost, zone.unpriced = zone.cost + cost, zone.unpriced + unpriced
 end
 
 local function Place(zone)
@@ -122,8 +125,8 @@ function Writs.Zones()
             local map = spot and spot[1] or UNKNOWN
             local zone = byMap[map]
             if not zone then
-                zone = { map = map, name = Writs.MapName(map), writs = {}, list = {}, takers = {}, open = 0, done = 0,
-                    skipped = 0, rep = 0, cost = 0, unpriced = 0, x = 0, y = 0, spots = 0 }
+                zone = { map = map, name = Writs.MapName(map), writs = {}, list = {}, takers = {}, costs = {}, unpricedBy = {},
+                    open = 0, done = 0, skipped = 0, rep = 0, cost = 0, unpriced = 0, x = 0, y = 0, spots = 0 }
                 byMap[map], zones[#zones + 1] = zone, zone
             end
             Add(zone, writ, item, spot)

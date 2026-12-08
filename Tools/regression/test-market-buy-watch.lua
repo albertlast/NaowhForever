@@ -739,10 +739,23 @@ shop.risk[104], shop.ready = { "raised", 25 }, true
 Buy.Draw()
 check("as does a price that went up here", shopButton.enabled
     and shopNote.text == "Up from 25 when you first saw it: click again to buy")
+shop.risk[104] = { "missed", 22 }
+Buy.Draw()
+check("or one that rose after a buy failed", shopNote.text == "Up from 22, the price you clicked: click again to buy")
+shop.risk[104] = { "raised", 25 }
 shop.step, shop.c, shop.quoted = "quoted", 260, { total = 260, cost = 210 }
 Buy.Draw()
 check("a quote over the price asks again", shopButton.text == "Confirm: Peacebloom x7 for 260"
     and shopNote.text == "The game asks 260, more than 210: click again to buy")
+shop.risk, shop.quoted.item, shop.quoted.count = nil, 104, 5
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("and the quote takes the row's price, warned", rows[1].price.text == "x5/7  <warn>260|r")
+shop.quoted.item = 102
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("a quote for another item leaves the row as listed", rows[1].price.text == "x5/7  150")
+shop.risk = { [104] = { "raised", 25 } }
 shop.step = "busy"
 Buy.Draw()
 check("while buying the button waits", shopButton.text == "Buying" and not shopButton.enabled)

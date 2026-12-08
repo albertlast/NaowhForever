@@ -11044,6 +11044,7 @@ L["Over its usual %s: click again to buy"] = "평소 가격 %s보다 높음: 다
 L["Taken by %s"] = "받는 사람: %s"
 L["The game asks %s, more than %s: click again to buy"] = "게임이 %s을 요구합니다 (%s 초과): 다시 클릭하면 구매합니다"
 L["Up from %s when you first saw it: click again to buy"] = "처음 봤을 때의 %s보다 올랐습니다: 다시 클릭하면 구매합니다"
+L["Up from %s, the price you clicked: click again to buy"] = "클릭했을 때의 %s보다 올랐습니다: 다시 클릭하면 구매합니다"
 L["checking"] = "확인 중"
 L["only in bigger stacks"] = "더 큰 묶음만 있음"
 L["not confirmed: check your mail"] = "확인 안 됨: 우편함을 확인하세요"
