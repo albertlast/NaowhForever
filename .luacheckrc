@@ -98,7 +98,7 @@ read_globals = {
     "CursorUpdate", "NEED", "GREED", "PASS", "LOOT_ITEM", "LOOT_ITEM_MULTIPLE",
     "TRANSMOGRIFICATION", "HIGHLIGHT_FONT_COLOR", "RED_FONT_COLOR", "NumberFontNormal",
     "GetLootSlotInfo", "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetLootThreshold",
-    "GetMacroBody", "GetMacroInfo", "GetMacroIndexByName", "GetMacroSpell", "GetMaxLevelForPlayerExpansion",
+    "GetMacroBody", "GetMacroInfo", "GetMacroIndexByName", "GetMacroItem", "GetMacroSpell", "GetMaxLevelForPlayerExpansion",
     "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "GetMerchantItemID", "GetMerchantItemInfo",
     "GetMerchantItemLink",
     "GetMaxPlayerLevel", "GetMerchantItemMaxStack", "GetMerchantNumItems", "GetMoney", "GetMoneyString",

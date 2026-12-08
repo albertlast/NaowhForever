@@ -47,13 +47,13 @@ ns.UI.SlimScroll=function() return Frame() end
 ns.UI.KeepButton=function(parent,key,text,w,h,fn) local f=Frame();f.label=Frame();f.label:SetText(text);f.click=fn;parent.cache[key]=f;return f end
 local tooltip=Frame();local title=Frame();title:SetText('Test name')
 local env={_G={NaowhForever=ns},GameTooltip=tooltip,ItemRefTooltip=Frame(),ShoppingTooltip1=Frame(),ShoppingTooltip2=Frame(),GameTooltipTextLeft1=title,
-    CreateFrame=Frame,Enum={TooltipDataType={Spell=1,Item=2,Unit=3,Quest=23}},SlashCmdList={},
+    CreateFrame=Frame,Enum={TooltipDataType={Spell=1,Item=2,Unit=3,Quest=23,Macro=25}},SlashCmdList={},
     issecretvalue=function(v) return rawequal(v,secret) end,canaccessvalue=function(v) return not rawequal(v,secret) end,
     issecrettable=function(v) return rawequal(v,secret) end,
     TooltipDataProcessor={AddTooltipPostCall=function(k,v) callbacks[k]=v end},
     EventRegistry={RegisterCallback=function(_,e,fn,o) registry[e]={fn=fn,owner=o} end,
         UnregisterCallback=function(_,e,o) if registry[e] and registry[e].owner==o then registry[e]=nil end end},
-    C_Spell={GetSpellTexture=function() return 135812 end},C_Item={GetItemIconByID=function() return 134400 end},
+    C_Spell={GetSpellTexture=function() return 135812 end},C_Item={GetItemIconByID=function() return 134400 end,GetItemInfoInstant=function(link) return tonumber(link:match('item:(%d+)')) end},
     InCombatLockdown=function() return combat end,GetCurrentKeyBoardFocus=function() return focus end,
     IsControlKeyDown=function() return ctrl end,IsShiftKeyDown=function() return shift end,IsAltKeyDown=function() return alt end,
     hooksecurefunc=function(t,k,fn) local old=t[k];t[k]=function(...) old(...);fn(...) end end,
@@ -161,4 +161,25 @@ ns.QoLSettings.Set('tooltipQuestID',false);check('off stops watching the quest l
 tooltip.owner=button;k.scripts.OnKeyDown(k,'C');check('a quest from before it went off is not copied',lastPanel.cache.value.text:find('spell=133',1,true)~=nil);lastDimmer:Hide()
 ns.QoLSettings.Set('tooltipQuestID',true);ns.QoLSettings.Set('tooltipDisplay',false)
 check('Tooltips off stops watching it too',registry['QuestMapLogTitleButton.OnEnter']==nil)
+-- Hovering a macro on an action bar: the macro's spell or item, from the button's action.
+local actions={[1]={'macro',133,'spell'},[2]={'macro',6948,'item'},[3]={'macro',7,''},[4]={'macro',secret,secret},[5]={'macro',121,''}}
+env.GetActionInfo=function(slot) return unpack(actions[slot]) end
+env.GetActionText=function() return 'Potion' end
+env.GetMacroIndexByName=function(name) return name=='Potion' and 7 or 0 end
+local macroSpell,macroItem
+env.GetMacroSpell=function(i) if i==121 then return 1243 end return i==7 and macroSpell or nil end
+env.GetMacroItem=function(i) if i==7 and macroItem then return 'Major Healing Potion',macroItem end end
+ns.QoLSettings.Set('tooltipQuestID',true);ns.QoLSettings.Set('tooltipDisplay',true);settings.tooltipRestricted='hidden'
+tooltip.shown=true;tooltip.owner={action=1};show({type=25})
+check('macro casting a spell shows the spell ID',tooltip.lines[2][1]=='Spell ID' and tooltip.lines[2][2]=='133')
+k.scripts.OnKeyDown(k,'C');check('and the shortcut copies it',lastPanel.cache.value.text=='https://www.wowhead.com/forever/spell=133');lastDimmer:Hide()
+tooltip.owner={GetAttribute=function(_,key) return key=='action' and 2 or nil end};show({type=25})
+check('macro using an item shows the item ID',tooltip.lines[2][1]=='Item ID' and tooltip.lines[2][2]=='6948')
+tooltip.owner={action=3};macroItem='|Hitem:13446::|h[Major Healing Potion]|h';show({type=25})
+check('item found through the macro itself',tooltip.lines[2][2]=='13446')
+macroSpell=2050;show({type=25});check('spell found through the macro itself',tooltip.lines[2][1]=='Spell ID' and tooltip.lines[2][2]=='2050')
+macroSpell,macroItem=nil,nil;show({type=25});check('macro that casts nothing adds nothing',#tooltip.lines==0)
+tooltip.owner={action=5};show({type=25});check('a character macro named like a general one shows its own spell',tooltip.lines[2][2]=='1243')
+tooltip.owner={action=4};show({type=25});check('secret action info adds nothing',#tooltip.lines==0)
+tooltip.owner={};show({type=25});check('macro without an action button adds nothing',#tooltip.lines==0)
 print(checks..' tooltip-display checks passed')

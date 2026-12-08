@@ -830,6 +830,9 @@ NaowhForever_QoL/
 - Tooltip IDs are classified (`issecretvalue`, `canaccessvalue`, `issecrettable`) before any value
   is read, compared, formatted or parsed; an ID the game keeps hidden shows as Hidden or not at
   all. NPC IDs come only from Creature and Vehicle GUIDs, never players'.
+- A macro on an action bar shows the ID of what it casts or uses right now. When the action names
+  no spell or item, its ID is the macro's index (as the game's own action buttons read it), never
+  looked up by name: a general and a character macro can share one.
 - The copy card links Wowhead's Forever database, built from the game's own client, classic
   items and all; its Classic link is for the odd page Forever's has not got yet (the game cannot
   ask Wowhead which). The card is `Shared/UI/CopyCard.lua`: `ns.ShowCopyCard` is the same card for an
