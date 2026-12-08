@@ -439,8 +439,8 @@ local function Listen()
     events:RegisterEvent("BAG_UPDATE_DELAYED")
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:RegisterEvent("ITEM_DATA_LOAD_RESULT")
-    if S.Get("sleepingBag") then
-        events:RegisterEvent("BAG_UPDATE_COOLDOWN")
+    if S.Get("sleepingBag") then events:RegisterEvent("BAG_UPDATE_COOLDOWN") end
+    if S.Get("sleepingBag") or S.Get("elementalAttractor") then
         events:RegisterEvent("PLAYER_DEAD")
         events:RegisterEvent("PLAYER_ALIVE")
         events:RegisterEvent("PLAYER_UNGHOST")

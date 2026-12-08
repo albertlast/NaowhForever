@@ -2688,6 +2688,13 @@ do
     t.state.bags = { CENSER }
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
     Check("the Arcane Censer reminds too", t.Shown(), "item:" .. CENSER)
+    Check("listens for dying and coming back", t.Listening("PLAYER_DEAD") and t.Listening("PLAYER_UNGHOST"), true)
+    t.state.dead = true
+    t.Fire("PLAYER_DEAD"); t.Advance(0.5)
+    Check("not while dead or a ghost", t.Shown(), "")
+    t.state.dead = false
+    t.Fire("PLAYER_UNGHOST"); t.Advance(0.5)
+    Check("back after coming back", t.Shown(), "item:" .. CENSER)
     t.state.instance = "party"
     t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
     Check("in a dungeon", t.Shown(), "item:" .. CENSER)

@@ -307,6 +307,7 @@ NaowhForever_Combat/AuraBuffs/
   give Magical Awareness (1297774, two hours), which lets you collect Motes of Unstable Magic. Neither is used up,
   so it shows only while one is carried (`D.ATTRACTOR`). It has its own switch, not the Consumables
   World/Dungeons/Raids ones, because consumables are off in the world by default and the motes are out there.
+  Never while dead or a ghost; it listens for `PLAYER_DEAD`, `PLAYER_ALIVE` and `PLAYER_UNGHOST` like the Sleeping Bag.
   It shows in the world and dungeons only (`ATTRACTOR_ZONES`): not raids, battlegrounds or arenas. Warn With
   Minutes Left and Hide While Resting apply as for consumables.
 - No event fires when the bag's hour-long cooldown ends or Well-Rested drops under 15 minutes, so both are a
@@ -316,7 +317,7 @@ NaowhForever_Combat/AuraBuffs/
   too long, an error on every refresh. Using the bag starts its cooldown: `BAG_UPDATE_COOLDOWN` fires on every global cooldown, so it
   refreshes the row only while the bag shows and is now on cooldown (`R.BagBusy`). Level 60
   (`PLAYER_LEVEL_UP`, through `WatchesLevel`) and dying or coming back (`PLAYER_DEAD`, `PLAYER_ALIVE`,
-  `PLAYER_UNGHOST`) refresh it too, registered only while it is on.
+  `PLAYER_UNGHOST`) refresh it too, registered only while it or the Elemental Attractor Reminder is on.
 - With Only If I Carry One on (the default), Robin asked for reminders only while you have the item. So a kind
   shows when an item of its `D.DEFAULT_GROUPS` list is carried (buff food is any bag item whose use spell is in
   `D.FOOD_SPELLS`), with that list's auras counting as up. The item offered is the highest required level you can

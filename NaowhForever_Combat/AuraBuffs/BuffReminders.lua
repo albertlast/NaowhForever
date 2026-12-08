@@ -512,7 +512,7 @@ local function SleepingBag(list, buffs, zone)
 end
 
 local function Attractor(list, buffs, zone)
-    if not ATTRACTOR_ZONES[zone] or S.Get("hideResting") and IsResting() then return end
+    if not ATTRACTOR_ZONES[zone] or UnitIsDeadOrGhost("player") or S.Get("hideResting") and IsResting() then return end
     local item = FirstCarried(D.ATTRACTOR.items)
     if not item then return end
     local before = #list
