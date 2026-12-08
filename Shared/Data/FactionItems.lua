@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local items = ns.Shared.ItemFacts
 items[1164] = { 4, 0, 1, 0, 1 }
 items[12698] = { 4, 0, 58, 0, 3 }
+items[13086] = { 4, 0, 60, 60, 4 }
 items[13482] = { 4, 0, 55, 0, 2 }
 items[13484] = { 4, 0, 55, 0, 2 }
 items[13724] = { 4, 0, 55, 45, 1 }

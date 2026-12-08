@@ -60,6 +60,7 @@
     <Script file="Data\Factions\ArgentDawn.lua"/>
     <Script file="Data\Factions\ThoriumBrotherhood.lua"/>
     <Script file="Data\Factions\TimbermawHold.lua"/>
+    <Script file="Data\Factions\WintersaberTrainers.lua"/>
     <Script file="Data\Factions\CenarionCircle.lua"/>
     <Script file="Data\Factions\ZandalarTribe.lua"/>
     <Script file="Data\Factions\BroodOfNozdormu.lua"/>

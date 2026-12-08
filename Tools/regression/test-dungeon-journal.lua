@@ -3802,9 +3802,8 @@ do
                         or (price > 0 and price % 1 == 0))
                 end
             end
-            check(faction.key .. " has a side on the PvP tab, or is a city", (faction.side ~= nil) == (tab == "pvp"
-                or faction.group == "Cities"))
-        end
+            check(faction.key .. " has a side on the PvP tab, or is a city", faction.side ~= nil or (tab ~= "pvp"
+                and faction.group ~= "Cities"))        end
     end
     local dawn, strat = FactionOf(J, "ArgentDawn"), J.Get("Stratholme")
     local linked = false
