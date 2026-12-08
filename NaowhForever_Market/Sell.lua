@@ -109,6 +109,7 @@ local function Ruled(entry, price)
     if not group then return end
     local floor, unknown = Groups.Price(group, "floor", itemID)
     if unknown then return price, "unpriced" end
+    if Groups.Stale(group, itemID) then return price, "stale" end
     local normal = Groups.Price(group, "normal", itemID)
     if floor and price < floor then
         local under = Groups.Get(group).under
@@ -292,6 +293,7 @@ function Sell.Suggest(entry)
     if own then return own, "yours", own end
     local floor, unknown = Groups.Price(entry.group, "floor", entry.itemID)
     if unknown then return Default(entry), "unpriced" end
+    if Groups.Stale(entry.group, entry.itemID) then return Default(entry), "stale" end
     local normal = Groups.Price(entry.group, "normal", entry.itemID)
     local price, why, ref
     if normal then
@@ -466,11 +468,17 @@ function Sell.Held(entry)
 end
 
 function Sell.Hold(key, why)
-    held[key] = why == "unpriced" and why or "floor"
+    held[key] = (why == "unpriced" or why == "stale") and why or "floor"
     local entry = Bags.Get(key)
     if entry then entry.held = true end
     Sell.Next()
     if focusKey == key then Sell.Pick(nil) end
+end
+
+function Sell.PricesChanged()
+    for key, why in pairs(held) do
+        if why == "stale" or why == "unpriced" then held[key] = nil end
+    end
 end
 
 function Sell.Reset()

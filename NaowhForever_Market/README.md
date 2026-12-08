@@ -121,7 +121,7 @@ NaowhForever_Market/
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, the sales, purchases, other gold and failed auctions as lists, and Items: each auction house item's prices, profit and sell rate
     Sniper.lua       the Buy page's Sniper view: Start and Stop, the listings found with their share or vendor profit, and Buy for the picked one (Market.SniperView)
-    Groups.lua       the Groups page: your groups, the picked one's rules and items, items to add from your bags, your scans or a link, and Post Group
+    Groups.lua       the Groups page: your groups, the picked one's rules and how old their Market Value is, its items, items to add from your bags, your scans or a link, and Post Group
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus, or what Search All found (Market.SearchView)
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
@@ -430,7 +430,9 @@ NaowhForever_Market/
   every item with it. Names are the keys.
 - Other files use `Market.Groups`: `List()` (a new array of names, sorted as the page lists them), `Of(itemID)`
   (its group name or nil), `Items(name)` (a new array of item IDs, empty for none; a table passed second is
-  wiped and filled instead), `Get(name)` (the rule table), and `OnChange(fn)`, The Market's own listener list
+  wiped and filled instead), `Get(name)` (the rule table), `MarketAge(name, itemID)` (seconds since the median a
+  percent of the market value reads, nil for a rule with none or an item with no median; the Groups page leaves out
+  the item), `Stale(name, itemID)` (that age in whole days once it is past `STALE_DAYS`), and `OnChange(fn)`, The Market's own listener list
   as `Plan.OnChange` and `Shopper.OnChange` have it, called when a group is made, renamed or deleted or an
   item is added or removed. Rule edits do not call it: they change no membership. A rename passes the old
   and new names and a delete the old one, so Sell's Post Group follows the group or ends with it.
@@ -440,14 +442,22 @@ NaowhForever_Market/
   normal price, or your last scan's price with none. No path posts under the floor: a normal price, ceiling or
   scan price under it posts at the floor instead. A floor that is a percent of a source with no price for the
   item (Auction Prices off, never scanned, no history) holds the item rather than posting it with no floor,
-  until a price is typed by hand. The floor rounds up to the next price that can post, so it is never undercut. Keep in Bags and
+  until a price is typed by hand. So does any percent of the market value when the median is over a week old
+  (`STALE_DAYS`): nothing caps its age, since a page by page scan never refreshes it and Scan on Opening is off
+  by default, and a market that has moved since would put the floor, ceiling and normal price in the wrong
+  place. Its age is `ns.AuctionMedianList()`'s time: your fast scan's, or the release's prices', which is
+  when Blizzard last updated them. Rules in gold alone ignore it. The floor rounds up to the next price that can post, so it is never undercut. Keep in Bags and
   Post at Most cap its quantity, Post at Most counting what this visit already posted (`Sell.Posted`); an item
   with nothing left to post is held. The rules apply whenever a grouped item is posted, not only from Post Group.
 - Post Group checks a group's items one at a time as Up Next reaches them, through Sell's own listings search,
   rather than searching them all first: Sell already searches one item at a time and Blizzard throttles
   searches. An item its floor says not to post is held the moment its listings come back and Up Next moves
   on; held items list under Held by Group Rules, and one picked from there stays, with Post off, until a price
-  is typed by hand. The group and what it held last until you leave the auction house (`Sell.Reset`).
+  is typed by hand. The group and what it held last until you leave the auction house (`Sell.Reset`), except
+  holds for a missing or stale Market Value, which a fast scan that writes new medians releases
+  (`Sell.PricesChanged`, through `ns.MarketMediansChanged`). Not in `Sell.Read` or `ns.MarketRefresh`: those run
+  on every bag update and every update of another price source, which Sell's own searches can cause, so the
+  item would be released, searched and held again, spending the auction house's search budget.
 - My Auctions shows a grouped auction that is undercut or Matched as Below floor, and leaves it out of Cancel
   Undercut, when the price Sell would repost it at (`Sell.Repost`, the cheapest that is not yours less your
   Undercut) is under the group's floor: cancelling it would only post it lower than you allow. A floor with no

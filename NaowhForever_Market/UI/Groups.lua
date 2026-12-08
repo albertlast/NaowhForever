@@ -46,6 +46,8 @@ local TEXT_KEEP_TIP = ns.L("How many of each item stay in your bags.")
 local TEXT_MOST = ns.L("Post at Most")
 local TEXT_MOST_TIP = ns.L("The most of each item posted per visit; 0 is no limit.")
 local TEXT_PERCENT = "%"
+local TEXT_AGE = ns.L("Market Value from %s ago")
+local TEXT_AGE_OLD = ns.L("Market Value from %s ago: Sell holds these items until you Scan Prices.")
 
 local page, newButton, postButton, groupPane, groupList, rules, owned, adder, link
 local priceRows, groupRows, scratch = {}, {}, {}
@@ -98,6 +100,13 @@ local function DrawRules()
     ns.SetButtonText(rules.under, TEXT_UNDERS[rule.under])
     SetBox(rules.keep, rule.keep)
     SetBox(rules.most, rule.most)
+    local age = Groups.MarketAge(picked)
+    rules.age:SetShown(age ~= nil)
+    if not age then return end
+    local stale = Groups.Stale(picked)
+    local color = stale and St.WARN_RGB or T.muted
+    rules.age:SetText((stale and TEXT_AGE_OLD or TEXT_AGE):format(ns.AuctionAge and ns.AuctionAge(age)))
+    rules.age:SetTextColor(color.r, color.g, color.b)
 end
 
 local function Created(name)
@@ -327,7 +336,11 @@ local function BuildRules()
     Label(under, TEXT_UNDER):SetPoint("LEFT")
     rules.under = ns.Button(under, "", UNDER_W, BUTTON_H, function(self) ns.ContextMenu(self, UnderMenu) end)
     rules.under:SetPoint("RIGHT")
-    BuildCountRow(BuildCountRow(under, TEXT_KEEP, TEXT_KEEP_TIP, "keep"), TEXT_MOST, TEXT_MOST_TIP, "most")
+    local most = BuildCountRow(BuildCountRow(under, TEXT_KEEP, TEXT_KEEP_TIP, "keep"), TEXT_MOST, TEXT_MOST_TIP, "most")
+    rules.age = Label(rules, "")
+    rules.age:SetPoint("TOPLEFT", most, "BOTTOMLEFT", 0, -GAP)
+    rules.age:SetPoint("RIGHT")
+    rules.age:SetJustifyH("LEFT")
 end
 
 local function BuildGroups()

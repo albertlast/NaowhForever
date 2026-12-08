@@ -404,6 +404,10 @@ function ns.MarketRefresh()
     if not covering then Market.Dock.Refresh() end
 end
 
+function ns.MarketMediansChanged()
+    if Market.On() then Market.Sell.PricesChanged() end
+end
+
 function ns.MarketPricesSeen(ids, count)
     if not Market.On() then return end
     Market.BagWorth.Changed()

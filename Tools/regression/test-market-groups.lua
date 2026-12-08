@@ -4,6 +4,7 @@
 -- group first in Up Next; My Auctions offers a grouped auction for cancel only when its repost stays at the floor.
 -- A share of the market value is of the scan's median, which Sell's own searches never lower; no path posts under
 -- the floor, and an item whose share floor has no price to work from is held instead of posted without one.
+-- A share of a Market Value over a week old holds the item until a new scan; rules in gold alone ignore its age.
 
 local checks = 0
 local function Check(label, value) assert(value, label); checks = checks + 1 end
@@ -180,6 +181,45 @@ G.Rename("Cloth", "Linen")
 Check("a rename during Post Group keeps the group first", Sell.Posting() == "Linen")
 G.Delete("Linen")
 Check("and a delete ends it", Sell.Posting() == nil)
+
+local function Reason(text)
+    for _, f in ipairs(t.frames) do
+        local font = rawget(f, "text")
+        if type(font) == "table" and type(font.text) == "string" and font.text:find(text, 1, true) then return true end
+    end
+end
+local DAY = M.C.SECONDS_PER_DAY
+Sell.Reset()
+t.now = t.scanAt + 8 * DAY
+Reread()
+Sell.Pick(ORE)
+ore = Sell.Focus()
+Ore({ Theirs(5000) })
+price, why = Sell.Price(ore)
+Check("rules in gold alone pay no mind to an old Market Value", price == 5000 and why == "match"
+    and G.MarketAge("Ores", ORE) == nil)
+G.SetFrom("Ores", "ceiling", "market")
+t.now = t.scanAt + 6 * DAY
+price, why = Sell.Price(ore)
+Check("a share ceiling of a Market Value under a week old prices as before", price == 5000 and why == "match"
+    and G.MarketAge("Ores", ORE) == 6 * DAY and G.Stale("Ores", ORE) == nil)
+t.now = t.scanAt + 8 * DAY
+Check("over a week old it holds the item", select(2, Sell.Price(ore)) == "stale" and G.Stale("Ores", ORE) == 8)
+t.page.Draw()
+Check("listed as held for it", Sell.Held(ore) == "stale" and t.Rows()[#t.Rows()].entry == ore)
+Sell.Pick(ORE)
+Ore({ Theirs(5000) })
+t.page.Draw()
+Check("picked again, its reason gives the age and Post stays off", Reason("Market Value is 8 days old")
+    and not t.post.enabled)
+Ore({})
+Check("with nobody selling too", select(2, Sell.Price(ore)) == "stale")
+t.scanAt = t.now
+Sell.PricesChanged()
+t.page.Refresh()
+t.RunTimers()
+Check("a scan that brings a new Market Value lets it go back to Up Next", Sell.Held(ore) == nil
+    and t.Rows()[1].entry.itemID == ORE)
 
 local function Key(itemID) return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 } end
 local w = World.Setup({

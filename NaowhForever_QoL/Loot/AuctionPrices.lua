@@ -570,6 +570,7 @@ local function Finish(prices, listed, suffixes, amounts)
     ShowAge()
     ns.Print(Tag() .. ": " .. ns.AuctionScanSummary())
     if ns.ProfWindowRefresh then ns.ProfWindowRefresh() end
+    if next(amounts) and ns.MarketMediansChanged then ns.MarketMediansChanged() end
     if ns.MarketRefresh then ns.MarketRefresh() end
     if ns.AuctionPricesChanged then ns.AuctionPricesChanged() end
 end
