@@ -101,6 +101,7 @@
     <Script file="Loot\ScrapList.lua"/>
     <Script file="Loot\Alts.lua"/>
     <Script file="Loot\Mail.lua"/>
+    <Script file="Loot\MailGroups.lua"/>
     <Script file="Loot\Characters.lua"/>
     <Script file="Loot\CharactersWindow.lua"/>
     <Script file="Loot\TaskList.lua"/>

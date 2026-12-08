@@ -170,7 +170,7 @@ read_globals = {
     "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT", "AUCTION_OUTBID_MAIL_SUBJECT", "SendMail", "GetSendMailMoney",
     "GetSendMailItem", "TakeInboxMoney", "TakeInboxItem", "InboxFrame", "C_Mail",
     "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons",
-    "HasSendMailItem", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
+    "HasSendMailItem", "ATTACHMENTS_MAX_SEND", "SetSendMailCOD", "SetSendMailMoney", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
     "AcceptResurrect", "C_DeathInfo", "C_SummonInfo", "GetCorpseRecoveryDelay",
     "HasNoReleaseAura", "PlayerCanTeleport", "RepopMe", "ResurrectGetOfferer",
     "MuteSoundFile", "UnmuteSoundFile",

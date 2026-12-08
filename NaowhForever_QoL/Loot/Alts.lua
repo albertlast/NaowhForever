@@ -17,8 +17,8 @@ local TEXT_OWNED = ns.L("Total owned")
 local TEXT_FORGET_TITLE = ns.L("Forget a character")
 local TEXT_NONE = ns.L("No characters recorded yet.")
 local TEXT_FORGET = ns.L("Forget %s on %s? It comes back the next time you log in on it with a Mail & Alts option on.")
-local APPLY_KEYS = { enabled = true, altCounts = true, mailAlts = true, mailExpiry = true, taskList = true, lootFeed = true,
-    lootFeedBank = true, watchList = true }
+local APPLY_KEYS = { enabled = true, altCounts = true, mailAlts = true, mailExpiry = true, taskList = true,
+    mailGroups = true, lootFeed = true, lootFeedBank = true, watchList = true }
 
 local realmKey, me, bankOpen, mailPending
 local here = ItemLocation:CreateEmpty()
@@ -28,7 +28,8 @@ local function CountsOn()
 end
 
 local function RosterOn()
-    return S.Get("enabled") and (S.Get("altCounts") or S.Get("mailAlts") or S.Get("mailExpiry") or S.Get("taskList"))
+    return S.Get("enabled") and (S.Get("altCounts") or S.Get("mailAlts") or S.Get("mailExpiry") or S.Get("taskList")
+        or S.Get("mailGroups"))
 end
 
 local function BankOn()
@@ -40,7 +41,7 @@ function ns.AltRealm()
     account.alts = account.alts or {}
     realmKey = realmKey or ns.RealmName() .. REALM_JOIN .. (UnitFactionGroup("player") or "")
     account.alts[realmKey] = account.alts[realmKey] or {}
-    return account.alts[realmKey]
+    return account.alts[realmKey], realmKey
 end
 
 function ns.AltName()

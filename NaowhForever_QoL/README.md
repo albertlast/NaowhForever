@@ -169,6 +169,7 @@ NaowhForever_QoL/
     BagCleanup.lua      Bag Clean-up, the everyday Bags & Junk settings on one card, and the value cap Bag Space and Destroy Cheapest read
     ScrapList.lua       the Junk List window (ns.OpenScrapList, /nf junk)
     Mail.lua            Alts and Attach buttons at the mailbox, the expiring mail warning
+    MailGroups.lua      Mail by Group: each Market item group's alt, and the Send Groups button at the mailbox
     Characters.lua      what each character was like when last played (ns.Characters), for the Characters window
     CharactersWindow.lua the Characters window (ns.OpenCharacters, /nf characters) and its two cards
     TaskList.lua        Task List: ready profession cooldowns, mail and the Shopping List across your characters, in a small window (ns.TaskListRefresh)
@@ -219,7 +220,7 @@ NaowhForever_QoL/
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the features that hook, move or
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
   button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests,
-  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the
+  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts, Quick Attach and Send Groups buttons on the
   mailbox, the Scan Prices button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New
   Abilities and the Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
@@ -1732,6 +1733,13 @@ NaowhForever_QoL/
 ### Mail
 - Quick Attach puts in one stack at a time, from a scan made at the click: each is checked in its bag slot and on the cursor before it goes in, and the next goes only once the last has landed (MAIL_SEND_INFO_UPDATE).
 - Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox, which is why the taint scan allows it.
+- Mail by Group reads The Market's item groups (`ns.Market.Groups`) only when it runs, so with The Market off it says to make groups there and sends nothing.
+- Its rules (`account.mailGroups`) are kept per realm and faction, as the alts are: a name is a different character on another realm, and the items would go to them.
+- A rule is keyed by the group's name, and `Groups.OnChange` does not say which group was renamed, so a renamed group needs its rule set again. While the mailbox is open, that callback redraws the summary.
+- A press fills one letter from a scan made at the click, for the first recipient by name, through Quick Attach's chain (`ns.MailAttach`), and `SendMail` goes once the last stack has landed. `SendMail` is not hardware-protected (only blocked from /run), so it can go from that event. One press is one letter, so the player chooses each one.
+- C.O.D. and gold are set to 0 before each send, whatever the Send tab's money box holds.
+- Stacks are never split, so Keep keeps whole stacks: at least that many of each item, the first stacks in bag order.
+- A letter is sent only into empty attachment slots, so nothing the player put there goes with it, and never to the character you are on, whatever a rule set on another character says.
 
 ### Junk Marker and Junk List
 - Players see Junk Marker and Junk List; the code, setting keys (`scrap*`), saved marks, the `NFSCRAP:1:` share
