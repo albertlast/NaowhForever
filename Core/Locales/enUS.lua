@@ -9859,3 +9859,5 @@ L["soul shards"] = true
 L["You have no weapon in this slot."] = true
 L["Missing Weapon Reminder"] = true
 L["An icon while you have no weapon equipped, or no ranged weapon as a hunter."] = true
+L["Paladin Aura"] = true
+L["Any aura you cast yourself; a click casts the one you last had up."] = true

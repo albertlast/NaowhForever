@@ -7,7 +7,7 @@ defaults come from `ns.FEATURES.auraBuffs`.
 - **Buffs & Consumables:** a row of icons for missing food, flask, elixir and scroll buffs, the Dire Maul
   drinks, Jujus, Zanza, Blasted Lands items, hit foods, Bogling Root and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
   class buffs missing in your group, and your own class buff (armor, Inner
-  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, a hunter's aspect) when it is
+  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, a hunter's aspect, a paladin's aura) when it is
   missing, and the Cozy Sleeping Bag
   out in the world when it is ready and Well-Rested is missing (Sleeping Bag Reminder, off by default), and the
   Elemental Attractor in the world and dungeons while Magical Awareness is missing (Elemental Attractor Reminder,
@@ -125,6 +125,13 @@ NaowhForever_Combat/AuraBuffs/
   to you there. A tank offline, dead or out of sight cannot be read or reached, so it shows nothing. While it is on, the row follows every group member's `UNIT_AURA`,
   `GROUP_ROSTER_UPDATE` and `PLAYER_ROLES_ASSIGNED`, as Raid Buff Reminders do. A cast at you fades it
   only when you are the one tank missing it (`solo`).
+- Paladin Aura (`paladinAura`, off until picked) asks for any aura you cast yourself (`own`): another paladin's
+  aura reaches you too, and the group wants one from each. The Blessings bar's aura button only greys out. A
+  click casts the aura last seen up at the best rank you know, through the same `lines` as Mage Armor, and
+  Devotion Aura before one has been seen. Hovering it lists the best known rank of each aura (up to seven) in
+  the same spell menu as Mage Armor's. The ranks are the Training data's (Blessings' `B.AURAS` holds the
+  same IDs; AuraBuffs does not need the Blessings module loaded). An aura never runs out, so only its absence
+  reminds.
 - Righteous Fury (`righteousFury`, Celiby's ask, off until picked) reminds a paladin only with Redoubt learned
   (`tankTalent`, spell 20127, trait node 105626 in TrainingBuilds, build 1.60.1.70790; one point is enough) or while
   `IsTank` says you are the tank, so a healer or Retribution paladin without the talent never sees it. Redoubt is a
