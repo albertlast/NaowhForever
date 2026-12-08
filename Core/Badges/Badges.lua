@@ -710,8 +710,6 @@ local function PaintRow(row)
         if badge then badge:Hide() end
         return
     end
-    local name = row.NameFrame and row.NameFrame.Name
-    if not name then return end
     if not badge then
         badge = row.NameFrame:CreateTexture(nil, "OVERLAY")
         badge:SetSize(LIST.badge, LIST.badge)
@@ -719,13 +717,9 @@ local function PaintRow(row)
     end
     badge:SetTexture(tier.chat)
     badge:ClearAllPoints()
+    -- The name's width can be secret; Blizzard keeps RankIcon at the end of the name even while it's hidden.
     local rank = row.NameFrame.RankIcon
-    if rank:IsShown() then
-        badge:SetPoint("LEFT", rank, "RIGHT", LIST.gap, -BADGE_DROP)
-    else
-        local width = math.min(name:GetStringWidth(), name:GetWidth())
-        badge:SetPoint("LEFT", name, "LEFT", width + LIST.gap, -BADGE_DROP)
-    end
+    badge:SetPoint("LEFT", rank, rank:IsShown() and "RIGHT" or "LEFT", LIST.gap, -BADGE_DROP)
     badge:Show()
 end
 

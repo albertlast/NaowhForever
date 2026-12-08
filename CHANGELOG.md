@@ -8,6 +8,7 @@
   (/nf > QoL > Loot & Items > Junk Marker > Rules).
 - The Market: the Sniper's Buy button now shows what it will buy and for how much. It was blank,
   so it was easy to miss.
+- Badges: scrolling the guild roster no longer throws a secret-value error on rows with a badge.
 
 ## 1.9.1
 
