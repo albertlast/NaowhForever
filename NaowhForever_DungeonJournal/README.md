@@ -34,7 +34,7 @@ NaowhForever_DungeonJournal/
   Finder.lua           the Loot Finder's rules: its picks, which loot fits them, in what order (J.Finder)
   Crafting.lua         the Crafting page's rules: each profession's recipes from the Professions module, its picks, what fits them (J.Crafting)
   Sets.lua             the Item Sets page's rules: its picks, the sets that fit them, your pieces, where each comes from (J.Sets)
-  Quests.lua           the quest rules: where each quest stands, its chain, its waypoint (J.Quests)
+  Quests.lua           the quest rules: where each quest stands, its chain, its waypoint, Pick Up All's route (J.Quests)
   Reputation.lua       your standing, rewards reached, prices, your PvP rank (J.Reputation)
   Team.lua             who was in your group and how they rolled, as short lines of text (J.Team)
   Kills.lua            this character's kills of each boss: when, how long, with whom, this run (J.Kills)
@@ -45,6 +45,7 @@ NaowhForever_DungeonJournal/
   Sharing.lua          asking a group member with Naowh Forever to share a quest, and answering (J.Sharing)
   ShareQuests.lua      Share All: a dungeon's quests in your log shared, one at a time, with the members who need them
   AcceptShared.lua     Accept Shared Dungeon Quests
+  PartyQuests.lua      Party Quest Grid's rules: where each group member stands on a dungeon's quests, from the game and from members with Naowh Forever (J.PartyQuests)
   Quartermasters.lua   where each faction's quartermaster and your rank vendor stand, and what the rank vendors sell at each rank, learned at the vendor
   ItemProbe.lua        /nf itemprobe: asks the server for every item listed, for Tools/sources/items_in_game.py
   Wings.lua            which wing of a shared instance you are in, from the mobs you meet and the rooms you walk into
@@ -115,6 +116,7 @@ NaowhForever_DungeonJournal/
     QuestPanel.lua     a quest in your log, in the side panel
     HistoryRows.lua    a boss history's kill header and its GROUP and LOOT labels
     TeamRow.lua        your group as it stood for a kill
+    PartyGrid.lua      Party Quest Grid: a dungeon's quests down the side, your group across the top
     RollRows.lua       everyone's roll for an item
     BossPanel.lua      a boss's history: each kill, who was with you, what you looted and the rolls
   UI/                  where it shows
@@ -1132,6 +1134,21 @@ in the pull request it opens.
   faction, class, race and the level it needs, read out of combat only, so in combat every quest
   is queued and checked when sharing carries on). The game cannot say who has handed a quest in,
   so a member it answers "has completed that quest" for is remembered for the session.
+- Party Quest Grid (`partyQuests`, off by default) asks the group for the dungeon on the page when it is
+  drawn, and again `ASK_DELAY` (1 second) after a member's quest log changes (`UNIT_QUEST_LOG_CHANGED`),
+  while the grid has been drawn in the last `WATCH` (5 minutes). Each member with it on answers with a
+  letter and quest ID for every quest of that dungeon they have (H), have finished (R), handed in (D)
+  or can pick up (P), split into parts under `MESSAGE_MAX` (250); part 1 replaces what was known. An
+  answer is read only from a member of your party (`ns.SenderIs`, the party's GUIDs), and one with a
+  letter it does not know, past `MAX_CODES` (200) quests or past `MAX_PARTS` (8) is dropped. The game
+  only says whether a member is on a quest (`C_QuestLog.IsUnitOnQuest`), so a member without the addon
+  shows "?" for the rest, and that live answer wins over a stale "can pick up". It uses the
+  `NaowhJournal` prefix with its own version letter, `P`, which Quest Share Requests' messages never
+  start with.
+- Pick Up All (`pickUpRoute`, off by default) is a waypoint route through the givers of the quests you
+  can pick up or carry on, one stop per giver, nearest first from where you stand (each next stop the
+  nearest to the one before), through `ns.PlaceWaypointRoute`, so Journeys plans the way when it is on.
+  A quest that starts inside the dungeon has no giver to walk to and is left out.
 - Accept Shared Dungeon Quests counts every ID the data knows (a quest, its versions, its
   chain's steps, its lead-in); QoL's skip key leaves one open to look at, and with QoL's Accept
   Quests on, that takes every quest already.

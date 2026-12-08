@@ -208,6 +208,8 @@ ns.FEATURES = {
         showBreadcrumbs = false,
         undermineReals = false,
         pvpGuide = false,
+        partyQuests = false,
+        pickUpRoute = false,
     },
     statWeights = {
         enabled = false,

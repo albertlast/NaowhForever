@@ -52,6 +52,11 @@ local function SectionFirstClicked(link)
     if row.onFirst then row.onFirst(row.linkArg, link) end
 end
 
+local function SectionSecondClicked(link)
+    local row = link:GetParent()
+    if row.onSecond then row.onSecond(row.linkArg, link) end
+end
+
 local function PaintLink(link, text, onClick, tip, tipLine)
     Parts.SetLink(link, text)
     link.disabled, link.tip, link.tipLine = onClick == nil, tip, tipLine
@@ -74,13 +79,16 @@ local function NewSection(view)
     row.first = Parts.Link(row, SectionFirstClicked)
     row.first:SetPoint("RIGHT", row.link, "LEFT", -LINK_GAP, 0)
     row.first:Hide()
+    row.second = Parts.Link(row, SectionSecondClicked)
+    row.second:Hide()
     row:SetScript("OnMouseUp", SectionClicked)
     return row
 end
 
 local function SetSection(row, title, count, open, onToggle, linkText, onLink, linkArg, linkTip, linkTipLine,
-        firstText, onFirst)
+        firstText, onFirst, secondText, onSecond)
     row.onToggle, row.onLink, row.linkArg, row.onFirst = onToggle, onLink, linkArg, onFirst
+    row.onSecond = onSecond
     row:EnableMouse(onToggle ~= nil)
     row.arrow:SetShown(onToggle ~= nil)
     row.arrow:SetRotation(open and OPEN_TURN or 0)
@@ -96,8 +104,16 @@ local function SetSection(row, title, count, open, onToggle, linkText, onLink, l
     end
     row.first:SetShown(firstText ~= nil and linkText ~= nil)
     if firstText then PaintLink(row.first, firstText, onFirst) end
+    local leftmost = firstText and row.first or row.link
+    row.second:SetShown(secondText ~= nil and linkText ~= nil)
+    if secondText then
+        PaintLink(row.second, secondText, onSecond)
+        row.second:ClearAllPoints()
+        row.second:SetPoint("RIGHT", leftmost, "LEFT", -LINK_GAP, 0)
+        leftmost = row.second
+    end
     if linkText then
-        row.text:SetPoint("BOTTOMRIGHT", firstText and row.first or row.link, "BOTTOMLEFT", -LINK_GAP, TITLE_RISE - LINK_RISE)
+        row.text:SetPoint("BOTTOMRIGHT", leftmost, "BOTTOMLEFT", -LINK_GAP, TITLE_RISE - LINK_RISE)
     end
     return row:GetParent().tightTitles and SECTION_TIGHT_H or SECTION_H
 end

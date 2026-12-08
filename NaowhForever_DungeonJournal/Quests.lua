@@ -48,8 +48,13 @@ local TEXT_LOST_IF = ns.L("Lost if you take %s first.")
 local TEXT_LOSES = ns.L("Taking it loses %s for good.")
 local TEXT_ONE_VERSION = ns.L("Only one of its versions can be done: taking another loses it.")
 local TEXT_STEP_TIP = "%s: %s"
+local TEXT_PICK_UP_ROUTE = ns.L("Dungeon quest givers")
+local TEXT_NO_GIVERS = ns.L("No quest to pick up here has a known quest giver.")
+local TEXT_GIVER_JOIN = ", "
+local OTHER_CONTINENT = 100000
 
 local requested = {}
+local givers = {}
 local paths = {}
 local stubs = {}
 local stepAfter
@@ -603,6 +608,69 @@ function Q.Waypoint(quest)
     elseif why then
         ns.Print(why)
     end
+end
+
+local function GiverSpot(map, x, y)
+    local c, pos = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(x / PERCENT, y / PERCENT))
+    if c then return { c = c, x = pos.x, y = pos.y } end
+end
+
+local function Apart(a, b)
+    if not (a and b) or a.c ~= b.c then return OTHER_CONTINENT end
+    local dx, dy = a.x - b.x, a.y - b.y
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+local function AddGiver(stops, quest, kind)
+    local _, map, x, y, note = Destination(quest, kind)
+    if not map or note == TEXT_ENTRANCE or not ns.CanPlaceWaypoint(map) then return end
+    local name = Q.Name(quest)
+    for _, stop in ipairs(stops) do
+        if stop[2] == map and stop[3] == x and stop[4] == y then
+            stop[1] = stop[1] .. TEXT_GIVER_JOIN .. name
+            return
+        end
+    end
+    stops[#stops + 1] = { name, map, x, y, TEXT_QUEST_GIVER, spot = GiverSpot(map, x, y) }
+end
+
+local function NearestFirst(stops)
+    local x, y, _, c = UnitPosition("player")
+    local at = x and not issecretvalue(x) and { c = c, x = x, y = y } or nil
+    wipe(givers)
+    for i = 1, #stops do givers[i] = stops[i] end
+    for i = 1, #stops do
+        local best, bestApart
+        for k = 1, #givers do
+            local apart = Apart(at, givers[k].spot)
+            if not bestApart or apart < bestApart then best, bestApart = k, apart end
+        end
+        stops[i] = table.remove(givers, best)
+        at = stops[i].spot
+    end
+    return stops
+end
+
+function Q.PickUpStops(data)
+    local stops = {}
+    local withLow = S.Get("showLowQuests")
+    for _, quest in ipairs(data.quests) do
+        local kind = Kind(quest)
+        if (kind == "pickup" or kind == "next") and Q.ForMe(quest) and not IsHidden(quest)
+                and (withLow or not Grey(quest)) then
+            AddGiver(stops, quest, kind)
+        end
+    end
+    return NearestFirst(stops)
+end
+
+function Q.PickUpAll(data)
+    local stops = Q.PickUpStops(data)
+    if #stops == 0 then
+        ns.Print(TEXT_NO_GIVERS)
+        return false
+    end
+    return ns.PlaceWaypointRoute(TEXT_PICK_UP_ROUTE, stops)
 end
 
 function Q.Track(id)

@@ -123,6 +123,7 @@
     <Script file="Sharing.lua"/>
     <Script file="ShareQuests.lua"/>
     <Script file="AcceptShared.lua"/>
+    <Script file="PartyQuests.lua"/>
     <Script file="Quartermasters.lua"/>
     <Script file="ItemProbe.lua"/>
     <Script file="Wings.lua"/>
@@ -164,6 +165,7 @@
     <Script file="View\QuestPanel.lua"/>
     <Script file="View\HistoryRows.lua"/>
     <Script file="View\TeamRow.lua"/>
+    <Script file="View\PartyGrid.lua"/>
     <Script file="View\RollRows.lua"/>
     <Script file="View\BossPanel.lua"/>
     <Script file="UI\ListParts.lua"/>

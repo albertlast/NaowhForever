@@ -11356,3 +11356,13 @@ L["Type /nf windows reset to put the game's windows back in their usual place an
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset: 게임 창을 원래 위치와 크기로"
 L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [지역 또는 #지도ID] <x> <y> [이름], 또는 /nf way here: 웨이포인트 (/way도 가능)"
 L["No zone called %s."] = "%s(이)라는 지역이 없습니다."
+
+L["Dungeon quest givers"] = "던전 퀘스트 제공자"
+L["No quest to pick up here has a known quest giver."] = "여기서 받을 퀘스트 중 제공자 위치가 알려진 것이 없습니다."
+L["Pick Up All"] = "모두 받기"
+L["Party Quests"] = "파티 퀘스트"
+L["Cannot take it"] = "받을 수 없음"
+L["Not known: they need Naowh Forever"] = "알 수 없음: Naowh Forever가 필요합니다"
+L["Party Quest Grid"] = "파티 퀘스트 표"
+L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "던전 퀘스트마다 파티원이 가졌는지, 완료했는지, 받을 수 있는지 보여줍니다."
+L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "던전 퀘스트에 모두 받기를 추가합니다: 가까운 순서로 모든 퀘스트 제공자를 잇는 경로입니다."

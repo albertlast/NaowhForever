@@ -20,6 +20,7 @@ local TEXT_QUESTS = ns.L("Dungeon Quests")
 local TEXT_BREADCRUMBS = ns.L("Breadcrumb Quests")
 local TEXT_TRACKER = ns.L("Tracker")
 local TEXT_SHARE_ALL = ns.L("Share All")
+local TEXT_PICK_UP_ALL = ns.L("Pick Up All")
 local TEXT_NO_QUESTS = ns.L("No quests here.")
 local TEXT_LOG_ONLY = ns.L("None of your quests are for this dungeon. Only My Quests at Max Level hides the rest.")
 local TEXT_REPUTATION = ns.L("Reputation")
@@ -54,6 +55,18 @@ end
 
 local function ShareAll(dungeon)
     J.Sharing.ShareAll(dungeon)
+end
+
+local function PickUpAll(dungeon)
+    Quests.PickUpAll(dungeon.quests)
+end
+
+local function PickUpText(list)
+    if not S.Get("pickUpRoute") then return nil end
+    for i = 1, #list do
+        local kind = list[i].kind
+        if kind == "pickup" or kind == "next" then return TEXT_PICK_UP_ALL end
+    end
 end
 
 local function QuestCount(dungeon, list)
@@ -160,7 +173,7 @@ end
 function ViewMixin:DrawQuests(list)
     local open = S.Get("questsOpen")
     self:Add("section", TEXT_QUESTS, QuestCount(self.dungeon, list), open, OpenQuests, TEXT_TRACKER, OpenTracker,
-        self.dungeon, nil, nil, IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll)
+        self.dungeon, nil, nil, IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll, PickUpText(list), PickUpAll)
     if open then
         for i = 1, #list do self:Add("quest", list[i], i) end
         self:DrawBreadcrumbs(self.dungeon)
@@ -214,13 +227,14 @@ function ViewMixin:DrawAside(dungeon)
     self:Begin(dungeon, nil)
     local list = self:QuestList(dungeon)
     self:Add("section", TEXT_QUESTS, QuestCount(dungeon, list), nil, nil, TEXT_TRACKER, OpenTracker, dungeon, nil, nil,
-        IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll)
+        IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll, PickUpText(list), PickUpAll)
     if #list == 0 then self:Note(dungeon.quests and Quests.NoneWhy(dungeon.quests) or TEXT_NO_QUESTS) end
     for i = 1, #list do
         self:Add("quest", list[i], i)
         if list[i].quest == self.openQuest then self:DrawQuestDetail(list[i]) end
     end
     self:DrawBreadcrumbs(dungeon)
+    self:DrawPartyGrid(dungeon, SECTION_SPACE)
     self:Finish()
 end
 
@@ -303,13 +317,16 @@ function ViewMixin:DrawTracker(dungeon)
 end
 
 function ViewMixin:DrawDungeonQuests(dungeon, list)
-    if #list > 0 then return self:DrawQuests(list) end
-    if not dungeon.quests then return end
-    local why = Quests.NoneWhy(dungeon.quests)
-    if not why then return end
-    self:Section(TEXT_QUESTS, QuestCount(dungeon, list))
-    self:Note(why)
-    self:Space(SECTION_SPACE)
+    if #list > 0 then
+        self:DrawQuests(list)
+    elseif dungeon.quests then
+        local why = Quests.NoneWhy(dungeon.quests)
+        if not why then return end
+        self:Section(TEXT_QUESTS, QuestCount(dungeon, list))
+        self:Note(why)
+        self:Space(SECTION_SPACE)
+    end
+    self:DrawPartyGrid(dungeon)
 end
 
 function ViewMixin:GatherWing(wing)

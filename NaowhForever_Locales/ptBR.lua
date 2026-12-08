@@ -11356,3 +11356,13 @@ L["Type /nf windows reset to put the game's windows back in their usual place an
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset: janelas do jogo de volta à posição e ao tamanho de sempre"
 L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [zona ou #IDdomapa] <x> <y> [nome], ou /nf way here: um ponto de referência (também /way)"
 L["No zone called %s."] = "Nenhuma zona chamada %s."
+
+L["Dungeon quest givers"] = "Doadores de missões da masmorra"
+L["No quest to pick up here has a known quest giver."] = "Nenhuma missão a pegar aqui tem um doador conhecido."
+L["Pick Up All"] = "Pegar todas"
+L["Party Quests"] = "Missões do grupo"
+L["Cannot take it"] = "Não pode pegá-la"
+L["Not known: they need Naowh Forever"] = "Desconhecido: precisa do Naowh Forever"
+L["Party Quest Grid"] = "Grade de missões do grupo"
+L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "Mostra quais missões de uma masmorra cada membro do grupo tem, já entregou ou pode pegar."
+L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "Adiciona Pegar todas às Missões da masmorra: uma rota até cada doador, o mais próximo primeiro."

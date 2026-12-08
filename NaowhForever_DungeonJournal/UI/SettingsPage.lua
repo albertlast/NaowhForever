@@ -365,6 +365,12 @@ local function DeclareTracker()
             Toggle("acceptShared", "Accept Shared Dungeon Quests",
                 "Accepts dungeon quests your group shares with you straight away.",
                 "hold skip modifier qol accept quests"),
+            Toggle("partyQuests", "Party Quest Grid",
+                "Shows which of a dungeon's quests each member of your group has, has done or can pick up.",
+                "group party member grid who needs sync"),
+            Toggle("pickUpRoute", "Pick Up All",
+                "Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first.",
+                "route giver waypoint pick up all quests"),
         },
     })
     tracker:Card({

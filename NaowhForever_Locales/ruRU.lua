@@ -11356,3 +11356,13 @@ L["Type /nf windows reset to put the game's windows back in their usual place an
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset: вернуть окна игры на обычное место и к обычному размеру"
 L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [зона или #IDкарты] <x> <y> [название], или /nf way here: точка маршрута (также /way)"
 L["No zone called %s."] = "Нет зоны с названием %s."
+
+L["Dungeon quest givers"] = "Выдающие задания подземелья"
+L["No quest to pick up here has a known quest giver."] = "Ни у одного задания здесь нет известного выдающего."
+L["Pick Up All"] = "Взять все"
+L["Party Quests"] = "Задания группы"
+L["Cannot take it"] = "Не может взять"
+L["Not known: they need Naowh Forever"] = "Неизвестно: нужен Naowh Forever"
+L["Party Quest Grid"] = "Таблица заданий группы"
+L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "Показывает, какие задания подземелья есть у каждого в группе, сданы или доступны."
+L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "Добавляет «Взять все» в задания подземелья: маршрут ко всем выдающим, от ближайшего."

@@ -11358,3 +11358,13 @@ L["Type /nf windows reset to put the game's windows back in their usual place an
 L["/nf windows reset: the game's windows back in their usual place and size"] = "/nf windows reset：將遊戲視窗恢復到原來的位置和大小"
 L["/nf way [zone or #mapID] <x> <y> [name], or /nf way here: a waypoint (also /way)"] = "/nf way [區域或 #地圖ID] <x> <y> [名稱]，或 /nf way here：設定路徑點（也可用 /way）"
 L["No zone called %s."] = "沒有名為 %s 的區域。"
+
+L["Dungeon quest givers"] = "地城任務發布者"
+L["No quest to pick up here has a known quest giver."] = "這裡沒有可接任務的發布者位置已知。"
+L["Pick Up All"] = "全部接取"
+L["Party Quests"] = "隊伍任務"
+L["Cannot take it"] = "無法接取"
+L["Not known: they need Naowh Forever"] = "未知：需要 Naowh Forever"
+L["Party Quest Grid"] = "隊伍任務表"
+L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = "顯示地城的每個任務隊伍成員是否已接、已完成或可接。"
+L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = "在地城任務中加入全部接取：依由近到遠前往每個任務發布者的路線。"
