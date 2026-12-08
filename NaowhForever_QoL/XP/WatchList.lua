@@ -49,7 +49,8 @@ local TEXT_STOP = ns.L("Stop Watching")
 local TEXT_ROW_HINT = ns.L("Right-click to move it or stop watching it.")
 local TEXT_ITEM_HINT = ns.L("Shift-click to link it, right-click to move it or stop watching it.")
 
-local panel, events, unlocked, closed, queued
+local panel, events, unlocked, closed, queued, hovered
+local hooked = 0
 local entries, pool = {}, {}
 local labels = {}
 local loading = {}
@@ -213,6 +214,25 @@ local function AddEmpty()
     return 1
 end
 
+local function Opacity()
+    if hovered and S.Get("watchListHoverSolid") then return 1 end
+    return S.Get("watchListAlpha")
+end
+
+local function HoverCheck()
+    if panel:IsMouseOver() then return end
+    panel:SetScript("OnUpdate", nil)
+    hovered = false
+    panel:Paint()
+end
+
+local function HoverStart()
+    if hovered or not S.Get("watchListHoverSolid") then return end
+    hovered = true
+    panel:Paint()
+    panel:SetScript("OnUpdate", HoverCheck)
+end
+
 function Render()
     local keys, n = Keys(), 0
     local bars = S.Get("watchListBars")
@@ -236,6 +256,8 @@ function Render()
         panel:SetTrackerWidth(WIDTH)
         C_Timer.After(NEXT_FRAME, Redraw)
     end
+    for i = hooked + 1, #panel.rows do panel.rows[i]:HookScript("OnEnter", HoverStart) end
+    hooked = #panel.rows
 end
 
 local function CollapsedTip(tooltip)
@@ -345,7 +367,11 @@ local function Build()
         load = LoadPosition, save = SavePosition, place = PLACE,
         mover = Mover, locked = Locked,
         maxHeight = function() return MAX_HEIGHT end,
+        opacity = Opacity,
     })
+    panel:HookScript("OnEnter", HoverStart)
+    panel.titleButton:HookScript("OnEnter", HoverStart)
+    panel.close:HookScript("OnEnter", HoverStart)
     panel:SetScale(S.Get("watchListScale"))
     panel:Place()
     panel:Paint()
@@ -400,6 +426,7 @@ local function OnSettingChanged(key, value)
     if key == "watchListScale" and panel then panel:SetScale(value) end
     if key == "watchList" then closed = nil end
     if key == "watchListBars" then Redraw() end
+    if (key == "watchListAlpha" or key == "watchListHoverSolid") and panel then panel:Paint() end
     if key == "enabled" or key == "watchList" or key == "watchListItems" then Apply() end
 end
 
@@ -428,5 +455,9 @@ ns.Shared.Settings.Page("QoL/XP", S):Card({
           help = "The window cannot be dragged. The HUD Editor still moves it." },
         { key = "watchListBars", label = "Progress Bars", toggle = true,
           help = "A bar under each reputation, and under each currency that has a cap." },
+        { key = "watchListAlpha", label = "Opacity", slider = St.OPACITY_RANGE, unit = "%", scale = St.PERCENT_SCALE,
+          help = "How solid the window's background is." },
+        { key = "watchListHoverSolid", label = "Solid on Hover", toggle = true,
+          help = "The background goes fully solid while the mouse is over the window." },
     },
 })

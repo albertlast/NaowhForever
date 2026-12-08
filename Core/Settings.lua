@@ -118,7 +118,7 @@ local S = UI.ModuleSettings("qol", {
     xpTickerPlayed = true, xpTickerPace = false, xpTickerSplitPlayed = true,
     xpTickerPos = { point = "CENTER", relPoint = "CENTER", x = -197, y = -322 },
     watchList = F.watchList, watchListItems = {}, watchListScale = 1, watchListLock = false,
-    watchListBars = false,
+    watchListBars = false, watchListAlpha = 1, watchListHoverSolid = false,
     groupXP = F.groupXP, groupXPShowSelf = true, groupXPRaid = false, groupXPWidth = 260,
     groupXPFont = "", groupXPFontSize = 12, groupXPOutline = "OUTLINE", groupXPTexture = "", groupXPBgAlpha = 0.85,
     healerMana = F.healerMana, healerManaWhere = "instance", healerManaShowSelf = true, healerManaDrinking = true,
