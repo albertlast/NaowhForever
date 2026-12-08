@@ -217,17 +217,28 @@ Check("craft costs stay off the tooltip until Craft Costs is on", S.Get("tooltip
 S.Set("tooltipCrafts", true)
 Check("on, a recipe item shows what it makes and sells for, then its materials and the profit",
     Hover(PATTERN) == "The Market\nItem 9002 x2 | 380c\nMaterials 60c | profit 320c")
-Check("an item nobody on the account makes names its profession, under its own price",
-    Hover(CAP) == "The Market\nMade by | Leatherworking\nMaterials 60c | profit 320c")
+Check("an item nobody on the account makes names its profession, under its own price, with what one craft makes",
+    Hover(CAP) == "The Market\nMade by | Leatherworking\nMaterials 60c, makes 2 | profit 320c")
 buy[LINEN] = nil
 Check("a material with no price says so", Hover(PATTERN) == "The Market\nItem 9002 x2 | 380c\nMaterials not all scanned | ")
 buy[LINEN] = 200
 local _, lossTip = Hover(CAP)
-Check("a loss reads as one", lossTip.lines[3] == "Materials 600c | loss 220c")
+Check("a loss reads as one", lossTip.lines[3] == "Materials 600c, makes 2 | loss 220c")
 buy[LINEN] = 20
 S.Set("tooltipStyle", "compact")
-Check("Compact adds them under its prices", Hover(CAP) == "Auction | 200c\nMade by | Leatherworking\nMaterials 60c | profit 320c")
+Check("Compact adds them under its prices", Hover(CAP) == "Auction | 200c\nMade by | Leatherworking\nMaterials 60c, makes 2 | profit 320c")
 S.Set("tooltipStyle", "detailed")
+t.scan[CAP] = nil
+Check("a recipe item whose output has no price still names it, with its count",
+    Hover(PATTERN) == "The Market\nItem 9002 x2 | \nMaterials 60c | ")
+t.scan[CAP] = 200
+ns.Professions.Shopping.Makes = function()
+    return { [CAP] = { recipe = CAP_SPELL, prof = LEATHERWORKING, need = { [LINEN] = 3 }, made = 2 } }
+end
+ns.Market.Crafts.Changed()
+Check("an item you make says what one craft makes", Hover(CAP) == "The Market\nMade by | You, \nMaterials 60c, makes 2 | profit 320c")
+ns.Professions.Shopping.Makes = function() return {} end
+ns.Market.Crafts.Changed()
 S.Set("tooltipCrafts", false)
 
 local ORE, BAR = 7101, 7102

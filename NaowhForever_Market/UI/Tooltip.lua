@@ -39,6 +39,7 @@ local TEXT_MADE_BY = ns.L("Made by")
 local TEXT_YOU = ns.L("You")
 local TEXT_WHO = "%s, %s"
 local TEXT_MATS = ns.L("Materials %s")
+local TEXT_MATS_MADE = ns.L("Materials %s, makes %d")
 local TEXT_PROFIT = ns.L("profit %s")
 local TEXT_LOSS = ns.L("loss %s")
 local TEXT_UNPRICED = ns.L("Materials not all scanned")
@@ -146,16 +147,21 @@ local function Via(text, row)
     return TEXT_VIA:format(text, outlet)
 end
 
-local function ProfitLine(row)
+local function Mats(cost, made)
+    if made and made > 1 then return TEXT_MATS_MADE:format(Coins(cost), made) end
+    return TEXT_MATS:format(Coins(cost))
+end
+
+local function ProfitLine(row, made)
     local up = row.profit >= 0
-    Add(TEXT_MATS:format(Coins(row.cost)),
+    Add(Mats(row.cost, made),
         Via((up and TEXT_PROFIT or TEXT_LOSS):format(Coins(math.abs(row.profit))), row),
         up and St.HAVE_RGB or St.RED_RGB)
 end
 
-local function QuoteLines(quote)
-    if quote.profit then return ProfitLine(quote) end
-    if quote.cost then return Add(TEXT_MATS:format(Coins(quote.cost)), "") end
+local function QuoteLines(quote, made)
+    if quote.profit then return ProfitLine(quote, made) end
+    if quote.cost then return Add(Mats(quote.cost, made), "") end
     Add(TEXT_UNPRICED, "")
 end
 
@@ -164,17 +170,16 @@ local function CostLines(itemID, known)
     local Crafts = Market.Crafts
     local quote = Crafts.Teaches(itemID)
     if quote then
-        if quote.sale then
-            local name = C_Item.GetItemNameByID(quote.output) or ""
-            Add(quote.made > 1 and TEXT_COUNT:format(name, quote.made) or name, Via(Coins(quote.sale), quote))
-        end
+        local name = C_Item.GetItemNameByID(quote.output) or ""
+        Add(quote.made > 1 and TEXT_COUNT:format(name, quote.made) or name,
+            quote.sale and Via(Coins(quote.sale), quote) or "")
         return QuoteLines(quote)
     end
     if known then return end
     quote = Crafts.Cost(itemID)
     if not quote then return end
     Add(TEXT_MADE_BY, quote.skill and C_Spell.GetSpellName(quote.skill) or "")
-    QuoteLines(quote)
+    QuoteLines(quote, quote.made)
 end
 
 local function CraftLines(itemID)
@@ -182,7 +187,7 @@ local function CraftLines(itemID)
     local made = Crafts.Made(itemID)
     if made then
         Add(TEXT_MADE_BY, Who(made))
-        if made.profit then ProfitLine(made) end
+        if made.profit then ProfitLine(made, made.made) end
     end
     CostLines(itemID, made ~= nil)
     local into = Crafts.Into(itemID)

@@ -8379,6 +8379,7 @@ L["Opens Buy with %d %s, what you are short of for one craft."] = true
 L["Puts the materials for one craft on your Shopping List, to buy on this character."] = true
 L["Made by"] = true
 L["Materials %s"] = true
+L["Materials %s, makes %d"] = true
 L["Materials not all scanned"] = true
 L["profit %s"] = true
 L["loss %s"] = true
