@@ -27,8 +27,12 @@ local TEXT_REMOVE = ns.L("Remove")
 local TEXT_UNCONFIRMED = ns.L("Not confirmed")
 local TEXT_CLEAR = ns.L("Clear All")
 local TEXT_CLEAR_ASK = ns.L("Remove every saved quest reward for this class?")
+local TEXT_CONFIRM = ns.L("Confirm All")
+local TEXT_CONFIRM_ASK_ONE = ns.L("Confirm %d reward marked Not confirmed? It is picked for this class when you hand the quest in.")
+local TEXT_CONFIRM_ASK = ns.L("Confirm %d rewards marked Not confirmed? They are picked for this class when you hand the quest in.")
 
-local window, view, summary
+local window, view, summary, confirm
+local unconfirmedCount = 0
 local ids = {}
 local requested = {}
 local names = {}
@@ -59,18 +63,26 @@ function Draw:Redraw()
     Rewards.List(ids)
     for _, questID in ipairs(ids) do names[questID] = QuestName(questID):lower() end
     table.sort(ids, ByName)
+    unconfirmedCount = 0
     for _, questID in ipairs(ids) do
         local itemID, unconfirmed = Rewards.ItemID(questID)
+        if unconfirmed then unconfirmedCount = unconfirmedCount + 1 end
         self:Add("item", itemID, QuestName(questID), unconfirmed and TEXT_UNCONFIRMED or "", RemoveReward, TEXT_REMOVE,
             nil, nil, nil, questID)
     end
     if #ids == 0 then self:Note(TEXT_EMPTY) end
     self:Fit(EVENTS)
     summary:SetText((#ids == 1 and TEXT_REWARD or TEXT_REWARDS):format(#ids))
+    confirm:SetShown(unconfirmedCount > 0)
 end
 
 local function ClearAll()
     ns.Confirm(TEXT_CLEAR_ASK, Rewards.Clear)
+end
+
+local function ConfirmAll()
+    local ask = unconfirmedCount == 1 and TEXT_CONFIRM_ASK_ONE or TEXT_CONFIRM_ASK
+    ns.Confirm(ask:format(unconfirmedCount), Rewards.ConfirmAll)
 end
 
 local function OnChange()
@@ -85,9 +97,11 @@ local function Build()
 
     local clear = ns.Button(window, TEXT_CLEAR, CLEAR_W, CLEAR_H, ClearAll)
     clear:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)
+    confirm = ns.Button(window, TEXT_CONFIRM, CLEAR_W, CLEAR_H, ConfirmAll)
+    confirm:SetPoint("RIGHT", clear, "LEFT", -PAD, 0)
     summary = ns.Font(window, SUMMARY_SIZE, nil, T.muted)
     summary:SetPoint("LEFT", window, "BOTTOMLEFT", INSET, FOOTER + PAD + CLEAR_H / 2)
-    summary:SetPoint("RIGHT", clear, "LEFT", -PAD, 0)
+    summary:SetPoint("RIGHT", confirm, "LEFT", -PAD, 0)
     summary:SetJustifyH("LEFT")
 
     local scroll = ns.UI.SlimScroll(window)

@@ -9698,6 +9698,9 @@ L["Releases your spirit when you die in a battleground, unless you can resurrect
 L["Full Color Map"] = true
 L["Shows the unexplored parts of the world map in full color, as if you had explored them."] = true
 L["Full Color Map on"] = true
+L["Confirm All"] = true
+L["Confirm %d reward marked Not confirmed? It is picked for this class when you hand the quest in."] = true
+L["Confirm %d rewards marked Not confirmed? They are picked for this class when you hand the quest in."] = true
 L["Mute Sounds"] = true
 L["Silences the game sounds you pick."] = true
 L["Auction House Bell"] = true

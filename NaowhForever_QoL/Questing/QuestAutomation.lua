@@ -137,6 +137,14 @@ function QuestRewards.Clear()
     Changed()
 end
 
+function QuestRewards.ConfirmAll()
+    local picks = Picks()
+    for questID, itemID in pairs(picks) do
+        if type(itemID) == "number" and itemID < 0 then picks[questID] = -itemID end
+    end
+    Changed()
+end
+
 local function OnRewardButton(rewardsFrame, index)
     if ns.GamepadStandDown() then return end
     local button = rewardsFrame.RewardButtons[index]

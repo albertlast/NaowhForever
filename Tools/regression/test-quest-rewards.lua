@@ -1,8 +1,9 @@
 -- Run with Lua 5.1 from the repository root: the saved quest rewards list reads, removes and clears the picks,
 -- keeps them per class and hands old classless picks to the first class to log in, unconfirmed until that class picks
 -- them again, tolerates damaged entries, and falls back to the title kept at save time; the window's X removes that
--- quest's pick, and its subtitle stays on one line that stops before the close button, loaded with the Shared files
--- and the window against stubs.
+-- quest's pick, its Confirm All asks first and confirms only this class's unconfirmed picks and is hidden when there are
+-- none, and its subtitle stays on one line that stops before the close button, loaded with the Shared files and the
+-- window against stubs.
 local Load = dofile("Tools/regression/load_files.lua")
 local TocFiles = dofile("Tools/regression/toc_files.lua")
 
@@ -58,6 +59,7 @@ local db, account = { questRewards = { [10] = 111, [20] = 222, [30] = 333, bad =
     PALADIN = { [10] = 999, [50] = 555 } } }, {}
 local class = "DRUID"
 local settings = {}
+local buttons, confirms = {}, {}
 local S = { Get = function(key) return settings[key] end, Set = function() end, DB = function() return db end }
 local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     QoLSettings = S, Print = NOTHING, Apply = NOTHING, AccountSettings = function() return account end,
@@ -73,13 +75,16 @@ local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regressi
     Border = function() return { SetColor = NOTHING } end,
     AccentBorder = function() return { SetColor = NOTHING } end,
     AllowOffscreen = NOTHING,
-    Button = function(parent, text)
+    Button = function(parent, text, _, _, onClick)
         local button = Frame(parent)
         if text == "x" then parent.closeButton = button end
+        button.onClick = onClick
+        buttons[text] = button
         return button
     end,
     UIFontPath = function() return "font" end,
     UIScale = function() return 1 end,
+    Confirm = function(text, onYes) confirms[#confirms + 1] = { text = text, yes = onYes } end,
     UI = { Keep = NOTHING, SlimScroll = function(parent) return Frame(parent) end, CloseOnEscape = NOTHING },
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -222,6 +227,21 @@ mine = db.questRewards.DRUID
 check("its X removes that quest's reward only", mine[20] == nil and mine[10] == 111 and mine[30] == -333)
 while #timers > 0 do table.remove(timers, 1)() end
 check("and the row goes", Find(20) == nil and Find(10) ~= nil)
+
+local confirmAll = buttons["Confirm All"]
+check("Confirm All shows while a pick is not confirmed", confirmAll.shown == true)
+mine[40] = -444
+db.questRewards.PALADIN = { [60] = -666 }
+rewardView:Redraw()
+confirmAll.onClick()
+local asked = confirms[#confirms]
+check("Confirm All asks first, with the count", asked and asked.text:find("Confirm 2 rewards", 1, true) == 1
+    and mine[30] == -333 and mine[40] == -444)
+asked.yes()
+check("it confirms only this class's unconfirmed picks", mine[10] == 111 and mine[30] == 333 and mine[40] == 444
+    and db.questRewards.PALADIN[60] == -666)
+while #timers > 0 do table.remove(timers, 1)() end
+check("and Confirm All hides with none left", confirmAll.shown == false and Find(30).value.text == "")
 
 settings.enabled, settings.questTurnIn, settings.questRewardPicks = true, true, true
 ns.Apply()
