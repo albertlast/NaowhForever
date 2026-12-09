@@ -201,7 +201,7 @@ function ViewMixin:Begin(dungeon, boss, query, page)
     wipe(self.rankCache)
     wipe(self.upgradeCache)
     wipe(self.knownCache)
-    if self.keepHidden then
+    if self.keepHidden or self.tracker then
         self.dirty, self.questsDirty, self.partyDirty, self.bagsDirty = false, false, false, false
         self.drawnAt = GetTime()
         self.grouped = IsInGroup()
@@ -224,7 +224,7 @@ end
 
 function ViewMixin:Finish()
     Loot.RecordCounts(nil)
-    if self.keepHidden then self:CountRows() end
+    if self.keepHidden or self.tracker then self:CountRows() end
     self:Fit(STATE_EVENTS)
     if self.questsDrawn then
         RegisterAll(self, QUEST_EVENTS)
@@ -328,6 +328,10 @@ function ViewMixin:Flush()
         end
         return
     end
+    if self.tracker then
+        if not self:Unchanged() then self:Redraw() end
+        return
+    end
     local questsOnly = self.questsDirty and not self.dirty
     self.dirty, self.questsDirty = false, false
     if questsOnly and self:QuestsUnchanged() then return end
@@ -374,6 +378,12 @@ function ViewMixin:OnEvent(event, arg, success, _, _, outcome)
         return self:QueueFlush()
     elseif event == "UNIT_QUEST_LOG_CHANGED" and arg == "player" then
         return
+    elseif self.tracker and GROUP_EVENTS[event] then
+        self.partyDirty = true
+        return self:QueueFlush()
+    elseif self.tracker and event == "BAG_UPDATE_DELAYED" then
+        self.bagsDirty = true
+        return self:QueueFlush()
     end
     self:QueueRedraw()
 end

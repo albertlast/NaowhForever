@@ -1203,6 +1203,9 @@ in the pull request it opens.
 - A view listens only while shown, and only for what its page shows. A burst of events makes
   one redraw; a quest log update that changed no quest's state (an objective ticking up)
   redraws nothing.
+- The quest tracker checks a party member's quest log update, a roster update and a bag update the
+  way the map panel does while shut (party counts, whether you are in a group, the counts its draw
+  read), and redraws only when one changed: in a group they fire on every quest change and loot.
 - A recipe you know is read from its tooltip's "Already known" line, once per draw: learning
   it uses the item up, and the bags' update redraws.
 - A search lists a whole dungeon, every boss and its loot, when its name has the words typed or they are

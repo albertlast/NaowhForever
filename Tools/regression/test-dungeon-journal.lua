@@ -2126,6 +2126,48 @@ do
     picker.set(ragefireKey)
     check("picking another shows it", picker.get() == ragefireKey and tracker:IsShown())
     picker.set(deadmines.key)
+    -- Up, a party member's quest log, a roster or a bag update draws it again only when what it
+    -- shows changed.
+    do
+        local function RunTimers()
+            local timers = state.timers
+            state.timers = {}
+            for _, fn in ipairs(timers) do fn() end
+        end
+        RunTimers()
+        local trackerView
+        for _, made in ipairs(state.made) do
+            if rawget(made, "tracker") == true and rawget(made, "DrawTracker") then trackerView = made end
+        end
+        local drawTracker, drawn = trackerView.DrawTracker, 0
+        trackerView.DrawTracker = function(...)
+            drawn = drawn + 1
+            return drawTracker(...)
+        end
+        local function Event(event, arg)
+            trackerView.scripts.OnEvent(trackerView, event, arg)
+            RunTimers()
+        end
+        Event("UNIT_QUEST_LOG_CHANGED", "party1")
+        Event("GROUP_ROSTER_UPDATE")
+        Event("BAG_UPDATE_DELAYED")
+        check("the tracker up: party, roster and bag updates that change nothing leave it", drawn == 0)
+        state.party = { { name = "Ally", quests = {} } }
+        Event("GROUP_ROSTER_UPDATE")
+        check("joining a group draws it again, for its party counts", drawn == 1)
+        local shared = trackerView.questList[1].quest[ns.Journal.C.QUEST.ID]
+        state.party[1].quests[shared] = true
+        Event("UNIT_QUEST_LOG_CHANGED", "party1")
+        check("a party member taking one of its quests draws it again", drawn == 2)
+        Event("UNIT_QUEST_LOG_CHANGED", "party1")
+        check("and the same update after it does not", drawn == 2)
+        state.party = nil
+        Event("GROUP_ROSTER_UPDATE")
+        check("leaving the group draws it again", drawn == 3)
+        Event("PLAYER_EQUIPMENT_CHANGED")
+        check("other events still draw it", drawn == 4)
+        trackerView.DrawTracker = drawTracker
+    end
     ns.OpenQuestTracker(deadmines)
     check("and closes on a second click", not tracker:IsShown())
 
