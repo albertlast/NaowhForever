@@ -29,6 +29,7 @@ local QUIET = { ITEM_DATA_LOAD_RESULT = true, BAG_UPDATE_DELAYED = true, PLAYERB
 local REREAD = { APPLY = true, ADDON_LOADED = true, TRADE_SKILL_SHOW = true, TRADE_SKILL_CLOSE = true,
     TRADE_SKILL_DATA_SOURCE_CHANGED = true, TRADE_SKILL_NAME_UPDATE = true, NEW_RECIPE_LEARNED = true,
     SKILL_LINES_CHANGED = true, TRADE_SKILL_FAVORITES_CHANGED = true }
+local OPENS = { APPLY = true, ADDON_LOADED = true, TRADE_SKILL_SHOW = true }
 local EVENTS = { "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE",
     "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_NAME_UPDATE", "NEW_RECIPE_LEARNED",
     "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "PLAYER_REGEN_ENABLED",
@@ -618,6 +619,7 @@ local function OnEvent(_, event, name, loaded)
     if not hooked and ProfessionsFrame then HookBlizzard() end
     if REREAD[event] then W.stale = true end
     if event == "TRADE_SKILL_LIST_UPDATE" then W.listChanged = true end
+    if not (OPENS[event] or win and win:IsShown() or ProfessionsFrame and ProfessionsFrame:IsShown()) then return end
     if QUIET[event] or event == "TRADE_SKILL_LIST_UPDATE" then return Soon() end
     Queue()
 end
