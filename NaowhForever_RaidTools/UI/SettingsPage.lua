@@ -21,8 +21,7 @@ local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } 
 local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
 local SHAPE = { { ring = "Ring", disc = "Disc" }, { "ring", "disc" } }
-local HOUR_RANGE, MINUTE_RANGE = { 0, 23, 1 }, { 0, 59, 1 }
-local NEEDS_LIST, NEEDS_TIME = "Needs Raid List", "Needs At a Day and Time"
+local NEEDS_LIST = "Needs Raid List"
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
@@ -172,16 +171,11 @@ if not RT.STANDALONE_ON then
         },
     })
 
-    local function Timed() return RaidList.On() and S.Get("raidListOpen") == "time" end
-
     Settings.Page(RT.LIST_PAGE, S):Card({
         id = "raidList", name = "Raid List", switch = "raidList",
         help = "A shopping list of your raid consumables, counted in your bags and bank (/nf raidlist).",
         rows = {
             { key = "raidListOpen", label = "Open It", choice = RaidList.OPEN, needs = RaidList.On, why = NEEDS_LIST },
-            { key = "raidListDay", label = "Day", choice = RaidList.DAYS, needs = Timed, why = NEEDS_TIME },
-            { key = "raidListHour", label = "Hour", slider = HOUR_RANGE, needs = Timed, why = NEEDS_TIME },
-            { key = "raidListMinute", label = "Minute", slider = MINUTE_RANGE, needs = Timed, why = NEEDS_TIME },
             { label = "Open the List", buttonText = "Open", button = RaidList.Show, needs = RaidList.On,
               why = NEEDS_LIST },
             { label = "Put the Preset Back", buttonText = "Reset", button = RaidList.ResetToPreset,

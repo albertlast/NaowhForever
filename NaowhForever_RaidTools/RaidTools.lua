@@ -23,7 +23,7 @@ local S = ns.UI.ModuleSettings("raidTools", {
     markerBar = F.markerBar, markerBarShow = "raid", markerBarSize = 26, markerBarSpacing = 4,
     markerBarButtons = true, markerBarPull = 10, markerBarBackground = "card",
     markerBarPos = { point = "CENTER", relPoint = "CENTER", x = -160, y = 340 },
-    raidList = F.raidList, raidListOpen = "raid", raidListDay = "every", raidListHour = 19, raidListMinute = 30,
+    raidList = F.raidList, raidListOpen = "raid",
     probe = false,
     share = F.share,
 })

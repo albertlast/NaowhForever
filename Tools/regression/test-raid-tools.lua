@@ -2,7 +2,7 @@
 -- Import, pasted lines are added beside the ones already there, a boss with an encounter ID matches by
 -- it, a boss without one matches by the name the fight starts under, the old addon being enabled
 -- keeps the module off, the fight probe stays off until turned on, then logs a fight timed from its pull, and the
--- Raid List stays off until turned on, starts from a preset per character and opens once per raid or day.
+-- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
 -- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
 -- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
 -- and again for a raider who asks.
@@ -263,8 +263,8 @@ do
     env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
         GetSpecializationInfo = function() return nil, nil, nil, nil, "DAMAGER" end }
     env.IsInRaid = function() return raid end
-    env.C_Timer = { NewTicker = function() return { Cancel = none } end }
-    env.date = function(format) return format == "*t" and { wday = 2, hour = 20, min = 0 } or "2026-12-07" end
+    local resting = false
+    env.IsResting = function() return resting end
     List.Show = function() shown = shown + 1 end
     local boot = frames[#frames]
     boot.script(boot, "PLAYER_LOGIN")
@@ -288,9 +288,21 @@ do
         "a new one is, saved for this character")
     List.ResetToPreset()
     Check(#List.Entries() == count, "and Reset puts the preset back")
+    S.Set("raidListOpen", "city")
+    Check(events.events.PLAYER_UPDATE_RESTING and not events.events.GROUP_ROSTER_UPDATE,
+        "in a city or town, it waits to start resting instead of for a raid")
+    resting = true
+    events.script(events, "PLAYER_UPDATE_RESTING")
+    events.script(events, "PLAYER_ENTERING_WORLD")
+    Check(shown == 2, "and opens once on arriving")
+    resting = false
+    events.script(events, "PLAYER_UPDATE_RESTING")
+    resting = true
+    events.script(events, "PLAYER_UPDATE_RESTING")
+    Check(shown == 3, "and again on the next arrival")
     S.Set("raidListOpen", "time")
-    S.Set("raidListMinute", 30)
-    Check(shown == 2 and next(events.events) == nil, "at a day and time it opens once that day, without the raid event")
+    Check(S.Get("raidListOpen") == "raid" and events.events.GROUP_ROSTER_UPDATE and shown == 3,
+        "a saved day-and-time choice goes back to joining a raid")
     S.Set("raidList", false)
     Check(next(events.events) == nil, "turned off, it listens to nothing")
 end
