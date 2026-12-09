@@ -314,6 +314,8 @@ local S = UI.ModuleSettings("qol", {
     tradeFilterAllow = "",
     finderRoles = F.finderRoles, finderRolesTank = false, finderRolesHealer = false, finderRolesDps = false,
     finderNeedTank = false, finderNeedHealer = false, finderNeedDps = false,
+    finderClassWARRIOR = 0, finderClassPALADIN = 0, finderClassHUNTER = 0, finderClassROGUE = 0, finderClassPRIEST = 0,
+    finderClassSHAMAN = 0, finderClassMAGE = 0, finderClassWARLOCK = 0, finderClassDRUID = 0,
 
     mouseRing = F.mouseRing, mouseShape = "ring.tga", mouseSize = 48,
     mouseColor = { r = 1, g = 0.66, b = 0 }, mouseClassColor = false,
