@@ -1,6 +1,33 @@
 # Changelog
 
-## Unreleased
+## 1.9.2
+
+### Added
+- Dungeon Journal: the Runs tab shows each run's loot value (coins plus your loot at its vendor or
+  auction price), with an average, a per-hour rate, an all-runs total and each item's price. /nf,
+  Dungeon Journal, Journal, Run Panel, then the Journal's Runs tab.
+- Group Finder Roles: class picks on the Players tab show only, or hide, players of a class.
+- Raid Tools: boss reminders as text, bars, icons or circles, timed from the pull and spoken or with
+  a sound, with Export and Import (/nf > Raiding > Reminders).
+- Raid Tools: with BigWigs loaded, reminders set for a later phase start when the boss reaches that
+  stage (/nf > Raiding > Reminders > a reminder > Basics > Phases).
+- Raid Tools: a Marker Bar with raid markers, Ready Check and Pull Timer, and the Raid List of raid
+  consumables counted in your bags and bank (/nf > Raiding > Raid Tools).
+- Raid Tools: Share With the Raid sends the raid leader's boss reminders to everyone on a ready
+  check or pull timer, and to raiders who join later (/nf > Reminders > Reminder Options > Share
+  With the Raid).
+- Raid Tools: boss reminders can fire on a boss's cast (every cast, or picked ones such as 1,3 or
+  odd) or on a boss emote or yell (/nf > Reminders > a raid > a reminder > Trigger).
+- Raid Tools: a boss reminder can play its sound when its debuff lands on you or fades (/nf >
+  Reminders > a raid > a reminder > Sound).
+- Auction Prices: Guild Price Data uses prices your guild shares when your own scan is over an hour
+  old (QoL > Loot & Items > Auction Prices > Guild Price Data).
+
+### Changed
+- The Auctionator Prices and TSM Prices tooltips say they can also read another addon answering the
+  same price API.
+- Group Finder Roles: Groups and Players tabs replace the collapsible headers, and rows are more
+  compact.
 
 ### Fixed
 - Enemy Team: entering a battleground no longer throws an error. The list fills in as the game sends
@@ -11,6 +38,24 @@
 - The Market: the Sniper's Buy button now shows what it will buy and for how much. It was blank,
   so it was easy to miss.
 - Badges: scrolling the guild roster no longer throws a secret-value error on rows with a badge.
+- The Market: Upgrades now weighs each "of the" version of an item on its own and names the best one
+  under your price, and in the full window a click lists only that version (Market > Buy >
+  Upgrades).
+- PvP: the PvP switch now sits above every section of the PvP category and on each of its pages,
+  since it turns every PvP feature on or off (/nf pvp).
+- Auctionator Prices is offered whenever an addon answers Auctionator's price API, not only when
+  Auctionator itself is enabled.
+- Consumable Bar: Manual Crowd Pummeler can go on the Consumable Bar, under Other Consumables.
+- Shopping List: Add to List only adds the materials you still need, leaving out what is already in
+  your bags.
+- Group Finder Roles: players who signed up for more than one role show under each role you pick.
+- Group Finder Roles: "Groups need" counts UBRS as holding 2 tanks and 2 healers, and 5-player
+  dungeons 1 of each.
+- Group Finder Roles: refreshing removes delisted groups.
+- Mute Sounds: Mechanostrider now also silences the mount's footsteps (/nf > Interface > Declutter >
+  Mute Sounds).
+- BiS List: rankings, Pre-raid BiS, generated lists and the Quests tab no longer offer quest rewards
+  or quests only the other faction can get.
 
 ## 1.9.1
 
