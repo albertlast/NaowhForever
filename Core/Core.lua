@@ -1362,7 +1362,7 @@ end
 local reapplyEvents = CreateFrame("Frame")
 reapplyEvents:RegisterEvent("PLAYER_LOGIN")
 reapplyEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
-reapplyEvents:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+reapplyEvents:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
 reapplyEvents:SetScript("OnEvent", OnReapplyEvent)
 
 do

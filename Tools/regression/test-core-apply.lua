@@ -31,6 +31,7 @@ local env = setmetatable({
     CreateFrame = function()
         local frame = { events = {} }
         function frame.RegisterEvent(self, e) self.events[e] = true end
+        function frame.RegisterUnitEvent(self, e, unit) self.events[e] = unit or true end
         function frame.SetScript(self, _, fn) self.onEvent = fn end
         frames[#frames + 1] = frame
         return frame
@@ -63,6 +64,7 @@ timers[2].fn()
 check("and it applies", applied == 2)
 events:onEvent("PLAYER_SPECIALIZATION_CHANGED")
 check("a new spec queues it again", #timers == 3)
+check("spec is watched for the player only, not group members", events.events.PLAYER_SPECIALIZATION_CHANGED == "player")
 
 local ran = {}
 ns.OnApply(function() ran[#ran + 1] = "first" end)
