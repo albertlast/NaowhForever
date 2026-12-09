@@ -8701,6 +8701,10 @@ L["Tooltips, The Market and Professions use TSM's price, or another addon answer
 L[" |cff808080each, Auctionator|r"] = true
 L["Auctionator Prices"] = true
 L["Needs Auctionator"] = true
+L[" |cff808080each, guild|r"] = true
+L["Guild Price Data"] = true
+L["Needs a guild price sharing addon"] = true
+L["Tooltips, The Market and Professions use the prices your guild shares when your own scan is old."] = true
 L["Tooltips, The Market and Professions use Auctionator's price, or another addon answering its price API, then your scans and Naowh's prices."] = true
 L["Prices From"] = true
 L["TSM First"] = true

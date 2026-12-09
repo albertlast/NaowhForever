@@ -832,6 +832,12 @@ NaowhForever_QoL/
   from `ns.AuctionPrice` and would repeat the scan with no age. The tooltip line reads "each, Auctionator". The first
   price asked, or the auction house opening, registers once with `RegisterForDBUpdate` when the provider offers it,
   and each update refreshes Professions and The Market while the setting is on.
+- Guild Price Data (`ahGuild`, off) is asked after TSM and Auctionator and before scans over an hour old, from
+  a guild price-sharing addon's `ValuePrice` method on its global (`GUILD_ADDON`), which already merges its guildmates'
+  scans and its daily prices and caps the current price at the item's usual one. Its market is passed in (`Market`,
+  neutral at Blackwater), since without one it answers for whichever market its own window shows. The addon has no published API,
+  so the call goes through `pcall` and anything that is not a number is no price; a rename upstream turns the
+  source off instead of erroring. The tooltip line reads "each, guild". The row is unavailable without that global.
 - Prices From (`ahSource`, `tsm`) orders the two when both are on: TSM First is how it always worked, Auctionator
   First swaps them. Auto puts Auctionator first for an hour after its last scan of this house and TSM first
   otherwise. Neither addon's public API says when it last scanned: Auctionator's age is whole days per item

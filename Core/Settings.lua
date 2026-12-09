@@ -107,7 +107,7 @@ local S = UI.ModuleSettings("qol", {
     lootFeedGPHPos = { point = "CENTER", relPoint = "CENTER", x = -508, y = 282 },
     alertsPos = { point = "CENTER", relPoint = "CENTER", x = -519, y = 167 },
     ahPrices = F.ahPrices, ahCapture = F.ahCapture, ahTooltip = F.ahTooltip, ahCrates = F.ahCrates, ahWrits = F.ahWrits,
-    ahVendor = F.ahVendor, ahShare = F.ahShare, ahTsm = F.ahTsm, ahAuctionator = F.ahAuctionator,
+    ahVendor = F.ahVendor, ahShare = F.ahShare, ahTsm = F.ahTsm, ahAuctionator = F.ahAuctionator, ahGuild = F.ahGuild,
     ahSource = "tsm", ahAutoScan = F.ahAutoScan, ahAutoScanMinutes = 15,
     altCounts = F.altCounts, mailAlts = F.mailAlts, mailQuickAttach = F.mailQuickAttach, mailExpiry = F.mailExpiry,
     mailGroups = F.mailGroups,

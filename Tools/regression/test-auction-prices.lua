@@ -887,8 +887,8 @@ local tsm = { GetCustomPriceValue = function(source, item)
 end }
 local tsmRow
 for _, row in ipairs(t.card.rows) do if row.key == "ahTsm" then tsmRow = row end end
-Check("TSM Prices sits just above Prices From, the card's last row, and is unavailable without TSM",
-    tsmRow == t.card.rows[#t.card.rows - 1] and t.card.rows[#t.card.rows].key == "ahSource"
+Check("TSM Prices sits just above Prices From, and is unavailable without TSM",
+    tsmRow == t.card.rows[#t.card.rows - 2] and t.card.rows[#t.card.rows - 1].key == "ahSource"
     and tsmRow.needs() == false)
 t.env.TSM_API = tsm
 Check("with TSM loaded it is free, and off it asks TSM nothing", tsmRow.needs() == true
@@ -1041,6 +1041,58 @@ t.settings.Set("ahAuctionator", false)
 atrUpdate()
 t.settings.Set("ahAuctionator", true)
 Check("an update while Auctionator Prices is off is not counted as a scan", t.ns.AuctionPrice(10) == 555)
+
+t = Setup(true, false, true, nil, true)
+t.Priced({ [10] = 49, [20] = 70, [30] = 90 }, 7200)
+local guildRow = t.card.rows[#t.card.rows]
+Check("Guild Price Data is the card's last row and unavailable without the guild price addon",
+    guildRow.key == "ahGuild" and guildRow.needs() == false)
+t.settings.Set("ahGuild", true)
+Check("a stored on without the addon falls back to the scan", t.ns.AuctionPrice(10) == 49)
+t.env.GoonbergTerminal = { ValuePrice = function() return 1 end }
+Check("a global without its price methods is not a source", guildRow.needs() == false
+    and t.ns.AuctionPrice(10) == 49)
+local guildAsked = {}
+local guildHome, guildNeutral = { [10] = 333.6, [20] = 222 }, { [10] = 111 }
+t.env.GoonbergTerminal = {
+    Market = function(_, which) return which == "neutral" and guildNeutral or guildHome end,
+    ValuePrice = function(self, itemID, market)
+        guildAsked[#guildAsked + 1] = itemID
+        if self == t.env.GoonbergTerminal then return market[itemID] end
+    end,
+}
+t.settings.Set("ahGuild", false)
+Check("with the addon loaded it is free, and off it asks nothing", guildRow.needs() == true
+    and t.ns.AuctionPrice(10) == 49 and #guildAsked == 0)
+local guildRefreshes = 0
+t.ns.MarketRefresh = function() guildRefreshes = guildRefreshes + 1 end
+t.settings.Set("ahGuild", true)
+Check("turning it on refreshes The Market", guildRefreshes == 1)
+local guildPrice, guildAt = t.ns.AuctionPrice(10)
+Check("on, an item the guild prices is its price in whole copper, with no age", guildPrice == 333
+    and guildAt == nil)
+Check("an item the guild has no price for keeps the scan's", t.ns.AuctionPrice(30) == 90)
+lines = t.Tooltip(10)
+Check("its tooltip line says guild in place of an age", #lines == 1
+    and lines[1].right == "333c |cff808080each, guild|r")
+t.env.TSM_API = { GetCustomPriceValue = function(_, item) if item == "i:10" then return 555 end end }
+t.settings.Set("ahTsm", true)
+Check("TSM's price comes before the guild's", t.ns.AuctionPrice(10) == 555)
+Check("and the guild's before the old scan for an item TSM has no price for", t.ns.AuctionPrice(20) == 222)
+t.env.TSM_API = nil
+t.Advance(-6900)
+Check("a scan of your own under an hour old comes before the guild's", t.ns.AuctionPrice(10) == 49)
+t.Advance(6900)
+t.Npc(false)
+t.Territory("contested")
+t.Fire("AUCTION_HOUSE_SHOW")
+Check("at a neutral auction house it asks for the guild's neutral prices", t.ns.AuctionPrice(10) == 111)
+t.Fire("AUCTION_HOUSE_CLOSED")
+Check("and away from it for your faction's again", t.ns.AuctionPrice(10) == 333)
+t.env.GoonbergTerminal.ValuePrice = function() return "333" end
+Check("an answer that is not a number is no price", t.ns.AuctionPrice(10) == 49)
+t.env.GoonbergTerminal.ValuePrice = function() error("guild prices failed") end
+Check("an error inside the addon falls back to the scan", t.ns.AuctionPrice(10) == 49)
 
 t = Setup(true, false, true, nil, true)
 t.Priced({ [10] = 49, [20] = 70 }, 300)

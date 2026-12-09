@@ -39,6 +39,8 @@ local FRESH = SECONDS_PER_HOUR
 local SOURCES = { { auto = "Auto", tsm = "TSM First", auctionator = "Auctionator First" },
     { "auto", "tsm", "auctionator" } }
 local CALLER = "NaowhForever"
+local GUILD_ADDON = "GoonbergTerminal"
+local GUILD_NEUTRAL = "neutral"
 local function Tag() return ns.Color("accent", "Naowh AH") end
 local TEXT_SCAN = ns.L("Scan Prices")
 local TEXT_SCANNING = ns.L("Scanning...")
@@ -60,6 +62,7 @@ local TEXT_TIP = ns.L("Keeps the lowest buyout of every item on the auction hous
 local TEXT_EACH = ns.L(" |cff808080each, %s ago|r")
 local TEXT_EACH_TSM = ns.L(" |cff808080each, TSM|r")
 local TEXT_EACH_AUCTIONATOR = ns.L(" |cff808080each, Auctionator|r")
+local TEXT_EACH_GUILD = ns.L(" |cff808080each, guild|r")
 local TEXT_FILLING = "%d %s"
 local TEXT_CHEAPEST = ns.L("cheapest")
 local TEXT_REQUESTED = ns.L("Requested: %s")
@@ -335,6 +338,29 @@ local function AuctionatorFirst()
     return at ~= nil and GetServerTime() - at < FRESH
 end
 
+local function GuildAddon()
+    local addon = _G[GUILD_ADDON]
+    if type(addon) == "table" and type(addon.ValuePrice) == "function" and type(addon.Market) == "function" then
+        return addon
+    end
+end
+
+local function GuildAvailable()
+    return GuildAddon() ~= nil
+end
+
+local function GuildValue(addon, itemID)
+    return addon:ValuePrice(itemID, addon:Market(atNeutral and GUILD_NEUTRAL or nil))
+end
+
+local function GuildPrice(itemID)
+    if not S.Get("ahGuild") then return end
+    local addon = GuildAddon()
+    if not addon then return end
+    local ok, value = pcall(GuildValue, addon, itemID)
+    if ok and type(value) == "number" then return math.floor(value) end
+end
+
 local function AddonPrice(itemID)
     local first, second, firstTag, secondTag = TsmPrice, AuctionatorPrice, TEXT_EACH_TSM, TEXT_EACH_AUCTIONATOR
     if AuctionatorFirst() then first, second, firstTag, secondTag = second, first, secondTag, firstTag end
@@ -342,6 +368,8 @@ local function AddonPrice(itemID)
     if price then return price, firstTag end
     price = second(itemID)
     if price then return price, secondTag end
+    price = GuildPrice(itemID)
+    if price then return price, TEXT_EACH_GUILD end
 end
 
 function ns.AuctionSuffixPrice(itemID, link)
@@ -894,7 +922,7 @@ local function AddPrices(tooltip, id)
         price, priceAt = ns.AuctionPrice(id, select(2, TooltipUtil.GetDisplayedItem(tooltip)))
     end
     local at = ns.AuctionScanTime() or priceAt
-    if not (at or price or S.Get("ahTsm") or S.Get("ahAuctionator")) then return end
+    if not (at or price or S.Get("ahTsm") or S.Get("ahAuctionator") or S.Get("ahGuild")) then return end
     local bundles = crates and ns.WaylaidCrates[id]
     local cheapest = bundles and Cheapest(bundles)
     local requested = writs and ns.WritRequests[id]
@@ -946,7 +974,7 @@ local function OnSettingChanged(key)
     if key == "ahPrices" and button then button:SetShown(S.Get("ahPrices")) end
     if key == "ahCapture" then HookReplicate() end
     if key == "ahTooltip" or key == "ahCrates" or key == "ahWrits" or key == "ahVendor" then HookTooltip() end
-    if key == "ahTsm" or key == "ahAuctionator" or key == "ahSource" then
+    if key == "ahTsm" or key == "ahAuctionator" or key == "ahGuild" or key == "ahSource" then
         if ns.ProfWindowRefresh then ns.ProfWindowRefresh() end
         if ns.MarketRefresh then ns.MarketRefresh() end
         if ns.AuctionPricesChanged then ns.AuctionPricesChanged() end
@@ -1001,5 +1029,8 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
               .. "then your scans and Naowh's prices." },
         { key = "ahSource", label = "Prices From", choice = SOURCES, needs = { "ahAuctionator", "ahTsm" },
           help = "Which addon's price comes first; Auto prefers Auctionator right after it scans." },
+        { key = "ahGuild", label = "Guild Price Data", toggle = true,
+          needs = GuildAvailable, why = "Needs a guild price sharing addon",
+          help = "Tooltips, The Market and Professions use the prices your guild shares when your own scan is old." },
     },
 })

@@ -75,6 +75,7 @@ ns.FEATURES = {
         ahShare = false,
         ahTsm = false,
         ahAuctionator = false,
+        ahGuild = false,
         altCounts = false,
         mailAlts = false,
         mailQuickAttach = false,
