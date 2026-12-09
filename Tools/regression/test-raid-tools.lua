@@ -3,6 +3,9 @@
 -- it, a boss without one matches by the name the fight starts under, the old addon being enabled
 -- keeps the module off, the fight probe stays off until turned on, then logs a fight timed from its pull, and the
 -- Raid List stays off until turned on, starts from a preset per character and opens once per raid or day.
+-- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
+-- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
+-- and again for a raider who asks.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -290,6 +293,166 @@ do
     Check(shown == 2 and next(events.events) == nil, "at a day and time it opens once that day, without the raid event")
     S.Set("raidList", false)
     Check(next(events.events) == nil, "turned off, it listens to nothing")
+end
+
+-- Boss casts and emotes
+do
+    local pending, shown = {}, {}
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+    env.issecretvalue = function(v) return v == "secret" end
+    env.C_Timer = { NewTimer = function(delay, fn)
+        local timer = { delay = delay, fn = fn }
+        function timer:Cancel() self.cancelled = true end
+        pending[#pending + 1] = timer
+        return timer
+    end }
+    env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
+        GetSpecializationInfo = function() return 64 end }
+    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none }
+
+    local alert = Alerts.New()
+    alert.boss, alert.encounterID, alert.trigger, alert.castID, alert.casts = "Onyxia", 1084, "cast", 18435, "2+"
+    alert.text, alert.times, alert.lead, alert.auraSound, alert.emote = "Dodge", { 3 }, 4, "applied", "deep breath"
+    local copy = Alerts.Parse(Alerts.Line(alert))
+    Check(copy.trigger == "cast" and copy.castID == 18435 and copy.casts == "2+" and copy.auraSound == "applied"
+        and copy.emote == "deep breath", "a cast reminder keeps its trigger, casts and debuff sound through Export")
+    Check(Alerts.Parse("alert:Old;enc:1084;").trigger == "pull", "an older line is a pull reminder")
+    Check(Alerts.CastMatches("", 5) and Alerts.CastMatches("1, 3", 3) and not Alerts.CastMatches("1,3", 2)
+        and Alerts.CastMatches("2-4", 4) and not Alerts.CastMatches("2-4", 5) and Alerts.CastMatches("3+", 7)
+        and Alerts.CastMatches("odd", 1) and not Alerts.CastMatches("even", 1), "which casts reads lists, ranges and odd or even")
+
+    Alerts.Add(alert)
+    local emote = Alerts.New()
+    emote.boss, emote.encounterID, emote.trigger, emote.emote = "Onyxia", 1084, "emote", "Deep Breath"
+    Alerts.Add(emote)
+    local pulled = Alerts.New()
+    pulled.boss, pulled.encounterID, pulled.times = "Onyxia", 1084, { 30 }
+    Alerts.Add(pulled)
+    Check(#Alerts.For(1084, "Onyxia", ME) == 1, "cast and emote reminders are not timed from the pull")
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Fire(...) events.script(events, ...) end
+    Check(not events.events.UNIT_SPELLCAST_START, "boss casts are not listened to outside a fight")
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    Check(events.events.UNIT_SPELLCAST_START and events.events.CHAT_MSG_RAID_BOSS_EMOTE,
+        "a fight with cast and emote reminders listens for them")
+    local function Delays()
+        local out = {}
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled then out[#out + 1] = timer.delay end
+        end
+        table.sort(out)
+        return table.concat(out, ",")
+    end
+    Check(Delays() == "22", "only the pull reminder is timed at the pull")
+    Fire("UNIT_SPELLCAST_START", "boss1", "cast-1", 18435)
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "boss1", "cast-1", 18435)
+    Check(Delays() == "22", "the first cast, counted once, is not one picked")
+    Fire("UNIT_SPELLCAST_START", "raid4", "cast-2", 18435)
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    Check(Delays() == "22", "a player's cast and a hidden one count for nothing")
+    Fire("UNIT_SPELLCAST_START", "boss1", "cast-3", 18435)
+    Check(Delays() == "3,22", "the second cast fires it, its trigger time after the cast")
+    Fire("CHAT_MSG_RAID_BOSS_EMOTE", "Onyxia takes in a DEEP BREATH...", "Onyxia")
+    Check(#shown == 1 and shown[1].text == "New reminder", "an emote with the words fires at once")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+    Check(Delays() == "" and not events.events.UNIT_SPELLCAST_START, "the fight's end cancels them and stops listening")
+end
+
+-- Sharing with the raid
+do
+    strmatch = string.match
+    assert(loadfile("Libs/LibStub/LibStub.lua"))()
+    assert(loadfile("Libs/LibDeflate/LibDeflate.lua"))()
+    local wire = {}
+    local function Raider(name, rank)
+        local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Share.lua" })
+        env.LibStub = LibStub
+        env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+        env.issecretvalue = function() return false end
+        env.time, env.date = os.time, os.date
+        env.GetTime = function() return 1000 end
+        env.C_Timer = { After = function(_, fn) fn() end }
+        env.IsInRaid = function() return true end
+        env.UnitName = function() return name end
+        env.UnitIsGroupLeader = function() return rank == 2 end
+        env.UnitIsGroupAssistant = function() return rank == 1 end
+        env.Enum = { SendAddonMessageResult = { Success = 0 } }
+        env.C_ChatInfo = {
+            InChatMessagingLockdown = function() return false end,
+            RegisterAddonMessagePrefix = none,
+            SendAddonMessage = function(prefix, text, channel)
+                wire[#wire + 1] = { prefix = prefix, text = text, channel = channel, from = name .. "-Realm" }
+                return 0
+            end,
+        }
+        local roster = { { "Leader Forever", 2 }, { "Helper", 1 }, { "Raider", 0 }, { "Pleb", 0 } }
+        env.GetNumGroupMembers = function() return #roster end
+        env.GetUnitName = function(unit) return roster[tonumber(unit:match("%d+"))][1] end
+        env.GetRaidRosterInfo = function(i) return roster[i][1], roster[i][2], 1 end
+        local boot = frames[#frames]
+        boot.script(boot, "PLAYER_LOGIN")
+        RT.Settings.Set("share", true)
+        return RT, frames[#frames]
+    end
+    local function Deliver(events)
+        local list = wire
+        wire = {}
+        for _, m in ipairs(list) do events.script(events, "CHAT_MSG_ADDON", m.prefix, m.text, m.channel, m.from) end
+        return #list
+    end
+
+    local leader, leaderEvents = Raider("Leader", 2)
+    for i = 1, 30 do
+        local alert = leader.Alerts.New()
+        alert.name, alert.boss, alert.times, alert.text = "Breath " .. i, "Onyxia", { i * 10 }, ("Move out of the fire "):rep(3)
+        leader.Alerts.Add(alert)
+    end
+    local raider, raiderEvents = Raider("Raider", 0)
+    Check(#raider.Alerts.For(1084, "Onyxia", ME) == 0, "a raider starts with no boss reminders")
+    wire = {}
+    leader.Share.Send(true)
+    local count = #wire
+    Check(count > 1, "the leader's reminders go out in more than one message: " .. count)
+    for _, m in ipairs(wire) do Check(#m.text <= 255 and m.channel == "RAID", "each fits one raid addon message") end
+    Deliver(raiderEvents)
+    Check(#raider.Alerts.For(1084, "Onyxia", ME) == 30, "and arrive whole for the raider's fights")
+    Check(raider.Data().shared.from == "Leader", "marked as the leader's")
+    local mine = raider.Alerts.New()
+    mine.boss, mine.times = "Onyxia", { 10 }
+    mine.name, mine.text = "Breath 1", ("Move out of the fire "):rep(3)
+    raider.Alerts.Add(mine)
+    Check(#raider.Alerts.For(1084, "Onyxia", ME) == 30, "a reminder the raider already has is not doubled")
+    raider.Settings.Set("share", false)
+    Check(#raider.Alerts.For(1084, "Onyxia", ME) == 1, "with sharing off, only their own are used")
+    raider.Settings.Set("share", true)
+
+    raider.Share.Clear()
+    wire = { { prefix = "NaowhRaidTools", text = "1 A 0 0 0 ", channel = "RAID", from = "Raider-Realm" } }
+    Deliver(leaderEvents)
+    Deliver(raiderEvents)
+    Check(raider.Data().shared and #raider.Data().shared.alerts == 30, "a raider who asks gets them from the leader")
+    raider.Share.Clear()
+    local pleb = Raider("Pleb", 0)
+    for i = 1, 2 do
+        local alert = pleb.Alerts.New()
+        alert.boss, alert.times = "Onyxia", { i }
+        pleb.Alerts.Add(alert)
+    end
+    wire = {}
+    pleb.Share.Send(true)
+    Check(#wire == 0, "a raider who is not leader or assistant cannot send")
+    wire = { { prefix = "NaowhRaidTools", text = "1 S 5 1 1 junk", channel = "RAID", from = "Pleb-Realm" } }
+    Deliver(raiderEvents)
+    Check(raider.Data().shared == nil, "and messages from them are ignored")
 end
 
 print(("test-raid-tools: %d checks passed"):format(checks))

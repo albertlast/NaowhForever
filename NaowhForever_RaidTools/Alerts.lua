@@ -1,9 +1,11 @@
--- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, and read or written as text.
+-- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to the boss's casts and emotes, and read or written as text.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
 
 local TYPES = { text = "Text", bar = "Bar", icon = "Icon", circle = "Circle" }
+local TRIGGERS = { pull = true, cast = true, emote = true }
+local AURA_SOUNDS = { applied = true, removed = true }
 local TAUNTS = { 355, 6795, 31789, 62124 }
 local ALERT_TAG = "alert"
 local NEW_NAME = "New reminder"
@@ -98,6 +100,7 @@ function Alerts.New()
         phases = { 1 }, times = {}, ownTimes = false, phaseTimes = {},
         tts = true, say = "", ttsTimer = 5, countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "",
+        trigger = "pull", castID = 0, emote = "", casts = "", auraSound = "",
     }
 end
 
@@ -172,6 +175,11 @@ function Alerts.Line(alert)
         "classes:" .. SetText(alert.classes),
         "specs:" .. SetText(alert.specs),
         "names:" .. Clean(alert.names),
+        "when:" .. alert.trigger,
+        "castid:" .. alert.castID,
+        "emote:" .. Clean(alert.emote),
+        "casts:" .. Clean(alert.casts),
+        "dsound:" .. alert.auraSound,
     }
     return table.concat(parts, ";") .. ";"
 end
@@ -216,6 +224,11 @@ function Alerts.Parse(line)
     alert.roles = Set(fields.roles)
     alert.classes = Set(fields.classes)
     alert.names = fields.names or ""
+    alert.trigger = TRIGGERS[fields.when or ""] and fields.when or "pull"
+    alert.castID = tonumber(fields.castid) or 0
+    alert.emote = fields.emote or ""
+    alert.casts = fields.casts or ""
+    alert.auraSound = AURA_SOUNDS[fields.dsound or ""] and fields.dsound or ""
     return alert
 end
 
@@ -318,13 +331,37 @@ function Alerts.Remove(alert)
     end
 end
 
+function Alerts.Received()
+    local shared = RT.Data().shared
+    if not (RT.Settings.Get("share") and shared) then return nil end
+    return shared
+end
+
+function Alerts.All()
+    local list, shared = Alerts.List(), Alerts.Received()
+    if not shared or #shared.alerts == 0 then return list end
+    local all, seen = {}, {}
+    for i = 1, #list do
+        all[i] = list[i]
+        seen[Alerts.Line(list[i])] = true
+    end
+    for _, alert in ipairs(shared.alerts) do
+        if not seen[Alerts.Line(alert)] then all[#all + 1] = alert end
+    end
+    return all
+end
+
+local function Fights(alert, encounterID, name, me)
+    local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
+    return alert.enabled and match and Alerts.Loads(alert, me)
+end
+
 function Alerts.For(encounterID, name, me)
     local reminders = {}
-    local list = Alerts.List()
+    local list = Alerts.All()
     for i = 1, #list do
         local alert = list[i]
-        local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
-        if alert.enabled and match and Alerts.Loads(alert, me) then
+        if alert.trigger == "pull" and Fights(alert, encounterID, name, me) then
             for _, phase in ipairs(alert.phases) do
                 local times = Alerts.TimesFor(alert, phase)
                 for t = 1, #times do reminders[#reminders + 1] = Alerts.Reminder(alert, times[t], phase) end
@@ -332,6 +369,38 @@ function Alerts.For(encounterID, name, me)
         end
     end
     return reminders
+end
+
+function Alerts.Watches(encounterID, name, me)
+    local casts, emotes = {}, {}
+    local list = Alerts.All()
+    for i = 1, #list do
+        local alert = list[i]
+        if alert.trigger ~= "pull" and Fights(alert, encounterID, name, me) then
+            if alert.trigger == "cast" and alert.castID > 0 then
+                casts[alert.castID] = casts[alert.castID] or {}
+                table.insert(casts[alert.castID], alert)
+            elseif alert.trigger == "emote" and alert.emote:find("%S") then
+                emotes[#emotes + 1] = alert
+            end
+        end
+    end
+    return casts, emotes
+end
+
+function Alerts.CastMatches(rule, n)
+    rule = Trim(rule or ""):lower()
+    if rule == "" then return true end
+    if rule == "odd" then return n % 2 == 1 end
+    if rule == "even" then return n % 2 == 0 end
+    for item in rule:gmatch("[^,%s]+") do
+        local from = tonumber(item:match("^(%d+)%+$"))
+        local low, high = item:match("^(%d+)%-(%d+)$")
+        if from and n >= from then return true end
+        if low and n >= tonumber(low) and n <= tonumber(high) then return true end
+        if tonumber(item) == n then return true end
+    end
+    return false
 end
 
 function Alerts.Export(list)

@@ -6,6 +6,8 @@
     <Script file="View\Display.lua"/>
     <Script file="Engine.lua"/>
     <Script file="Probe.lua"/>
+    <Script file="Share.lua"/>
+    <Script file="AuraSounds.lua"/>
     <Script file="Markers.lua"/>
     <Script file="RaidList.lua"/>
     <Script file="UI\Widgets.lua"/>

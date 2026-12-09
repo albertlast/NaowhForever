@@ -21,9 +21,13 @@ NaowhForever_RaidTools/
   View/
     Display.lua                the reminders on screen, their speech and sounds, raid frame glows, and
                                Size and Move with its Edit panels (RT.Display)
-  Engine.lua                   schedules a boss's reminders from the encounter start; Test pull (RT.Engine)
+  Engine.lua                   schedules a boss's reminders from the encounter start and from its casts and
+                               emotes; Test pull (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
                                (RT.Probe)
+  Share.lua                    the leader's reminders sent to the raid, and asked for by late joiners (RT.Share)
+  AuraSounds.lua               reminders that sound when their debuff is on you, through the game's aura sounds
+                               (RT.AuraSounds)
   Markers.lua                  the marker bar (RT.Markers)
   RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
                                when its window opens on its own (RT.RaidList)
@@ -49,7 +53,19 @@ NaowhForever_RaidTools/
   (`ENCOUNTER_START` passes both). Hyjal Summit and The Barrow Deeps have no IDs or abilities in the
   Dungeon Journal's data yet; run `python Tools/build/raid_tools.py` once the journal has them.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
-  Import, never sent over addon messages.
+  Import. With Share With the Raid on, the raid leader's reminders also go to the raid as compressed
+  `NaowhRaidTools` addon messages in 200-byte chunks, on Send, a ready check or a pull timer, and to anyone
+  who asks after joining; a raider takes them only from the leader or an assistant on the roster and keeps
+  them apart from their own (`raidTools.shared`), replaced by the next set and left out of fights while the
+  switch is off. A set whose checksum the raider already has is not stored again, and the leader resends
+  the same set at most every 5 minutes unless asked. Nothing is sent in chat lockdown.
+- A cast reminder counts its boss spell's casts on boss1 to boss5 only. A cast that starts and then
+  succeeds counts once: by its cast GUID, or, when that is hidden, by not counting a success for a spell
+  that has had a cast start. A spell ID or emote text the game hides is skipped, so these reminders only
+  fire while the boss's casts and emotes are readable, which the fight probe shows.
+- A debuff sound is registered with `C_UnitAuras.AddAuraSound` for the player and the reminder's spell
+  while in a raid instance, and removed on leaving or on any change; the game plays it, so it needs no
+  aura reads. The game stops each sound after five seconds.
 - The separate addon this replaces (`ForeverRaidTools`) keeps the module off while it is enabled,
   asked by enable state as it loads, since it may load before or after this one. Its saved
   reminders do not move over: Export them there and Import them here.

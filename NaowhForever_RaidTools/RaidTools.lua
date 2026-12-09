@@ -25,6 +25,7 @@ local S = ns.UI.ModuleSettings("raidTools", {
     markerBarPos = { point = "CENTER", relPoint = "CENTER", x = -160, y = 340 },
     raidList = F.raidList, raidListOpen = "raid", raidListDay = "every", raidListHour = 19, raidListMinute = 30,
     probe = false,
+    share = F.share,
 })
 
 local STANDALONE = "ForeverRaidTools"
@@ -85,6 +86,7 @@ function RT.Data()
     if type(data.raidLists) ~= "table" then data.raidLists = {} end
     if type(data.moveHidden) ~= "table" then data.moveHidden = {} end
     if type(data.probe) ~= "table" then data.probe = {} end
+    if type(data.shared) ~= "table" or type(data.shared.alerts) ~= "table" then data.shared = nil end
     return data
 end
 

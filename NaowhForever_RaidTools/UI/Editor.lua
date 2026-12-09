@@ -1,4 +1,4 @@
--- Editor.lua: the reminder editor beside the Raids page's lists: its name, a live preview, and the Basics, Display, Sound and Load tabs (ns.RaidTools.Editor).
+-- Editor.lua: the reminder editor beside the Raids page's lists: its name, a live preview, and the Basics, Trigger, Display, Sound and Load tabs (ns.RaidTools.Editor).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -19,9 +19,13 @@ local TOGGLE_STEP = 24
 local TOGGLE_DROP = 4
 local CLASS_IDS = 13
 local SOUND_WIDTH = 200
+local AURA_SOUND_WIDTH = 240
 
-local TABS = { "Basics", "Display", "Sound", "Load" }
+local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
+local TRIGGERS = { { "pull", "Pull" }, { "cast", "Boss Cast" }, { "emote", "Boss Emote or Yell" } }
+local AURA_SOUND = { [""] = "Off", applied = "When it lands on me", removed = "When it fades from me" }
+local AURA_SOUND_ORDER = { "", "applied", "removed" }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
 local DEFAULT_COLOUR = { r = 1, g = 0.784, b = 0.239 }
 local DEFAULT_INK = { r = 0.961, g = 0.965, b = 0.973 }
@@ -34,7 +38,11 @@ local TEXT_NO_SOUND = "None"
 local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
-local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM THE PHASE'S START"
+local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM ITS PHASE OR TRIGGER"
+local TEXT_TRIGGER_HELP = "A cast or emote reminder comes up its trigger times after it, or at once with none, "
+    .. "and stays for Show This Early. Which casts: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
+local TEXT_AURA_SOUND_HELP = "Plays the sound above when the Display tab's spell is on you, in raids, "
+    .. "even when the game hides your auras."
 local TEXT_PHASES_HELP = "Phase 1 starts at the pull. Later phases start when BigWigs moves the boss to that stage, so they need BigWigs."
 local TEXT_SOUND = "SOUND"
 local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same moment."
@@ -227,6 +235,35 @@ function build.Basics(parent)
     Help(parent, x, top - W.LABEL_HEIGHT - (W.BUTTON_HEIGHT + W.GAP) * 2 - W.GAP, WIDTH - x, TEXT_SOUND_HELP)
 end
 
+function build.Trigger(parent)
+    local _, y = Cell(parent, 0, 0, 4, "WHEN IT FIRES")
+    local tiles = {}
+    for i, trigger in ipairs(TRIGGERS) do
+        local key = trigger[1]
+        local tile = W.Button(parent, trigger[2], false, function()
+            E.Flush()
+            E.alert.trigger = key
+            Changed()
+        end)
+        tile:SetWidth(i == #TRIGGERS and CELL_WIDTH * 2 + W.GAP or CELL_WIDTH)
+        tile:SetPoint("TOPLEFT", (i - 1) * (CELL_WIDTH + W.GAP), y)
+        tiles[key] = tile
+    end
+    refresh[#refresh + 1] = function(alert)
+        for key, tile in pairs(tiles) do W.Choose(tile, key == alert.trigger) end
+    end
+    TextCell(parent, 0, 1, 1, "BOSS SPELL ID",
+        function(alert) return alert.castID ~= 0 and alert.castID or "" end,
+        function(alert, value) alert.castID = tonumber(value) or 0 end)
+    TextCell(parent, 1, 1, 1, "WHICH CASTS",
+        function(alert) return alert.casts end,
+        function(alert, value) alert.casts = value end)
+    TextCell(parent, 2, 1, 2, "EMOTE OR YELL TEXT",
+        function(alert) return alert.emote end,
+        function(alert, value) alert.emote = value end)
+    Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
+end
+
 function build.Display(parent)
     TextCell(parent, 0, 0, 3, "TEXT: USE {SKULL} OR {CROSS} FOR MARKERS",
         function(alert) return alert.text end,
@@ -270,6 +307,16 @@ function build.Sound(parent)
     local x, y = Cell(parent, 2, 1, 2, "OR PLAY A SOUND")
     SoundPicker(parent, x, y)
     Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_SOUND_HELP)
+    x, y = Cell(parent, 0, 3, 2, "SOUND WHEN ITS DEBUFF IS ON ME")
+    local dropdown = UI.BuildDropdownControl(parent, AURA_SOUND_WIDTH, nil, AURA_SOUND, AURA_SOUND_ORDER,
+        function() return E.alert and E.alert.auraSound or "" end,
+        function(value)
+            E.alert.auraSound = value
+            Changed()
+        end)
+    dropdown:SetPoint("TOPLEFT", x, y)
+    refresh[#refresh + 1] = dropdown._refreshValue
+    Help(parent, 0, -4 * CELL_HEIGHT, WIDTH, TEXT_AURA_SOUND_HELP)
 end
 
 local function LoadCheck(parent, index, top, text, get, set)

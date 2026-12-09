@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: speech and the four reminder looks, the marker bar, and the Raid List.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: speech, the four reminder looks, sharing with the raid, the marker bar, and the Raid List.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -26,7 +26,10 @@ local NEEDS_LIST, NEEDS_TIME = "Needs Raid List", "Needs At a Day and Time"
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
-local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, probe = 60 }
+local TEXT_SHARED_TITLE = "Boss Reminders From the Leader"
+local TEXT_SHARED_CLEAR = "Clear the boss reminders the raid leader sent you?"
+local NEEDS_SHARE = "Needs Share With the Raid"
+local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, share = 55, probe = 60 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
@@ -117,6 +120,20 @@ if not RT.STANDALONE_ON then
             { key = "circleTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("circleTimer"),
               why = "Needs Show Timer" },
             TextLook("circle"),
+        },
+    })
+
+    page:Card({
+        id = "share", name = "Share With the Raid", order = ORDER.share, switch = "share",
+        help = "The raid leader's boss reminders reach everyone, sent on a ready check or pull timer.",
+        rows = {
+            { label = "Send Mine to the Raid", buttonText = "Send", needs = Needs("share"), why = NEEDS_SHARE,
+              help = "Sends your boss reminders now; needs leader or assistant.",
+              button = function() RT.Share.Send(true) end },
+            { label = "Reminders From the Leader", buttonText = "Show", needs = Needs("share"), why = NEEDS_SHARE,
+              button = function() ns.ShowCopyBox(TEXT_SHARED_TITLE, RT.Share.Text()) end },
+            { label = "Clear Them", buttonText = "Clear", needs = Needs("share"), why = NEEDS_SHARE,
+              button = function() ns.Confirm(TEXT_SHARED_CLEAR, RT.Share.Clear) end },
         },
     })
 

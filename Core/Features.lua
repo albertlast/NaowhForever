@@ -409,6 +409,7 @@ ns.FEATURES = {
         enabled = true,
         markerBar = false,
         raidList = false,
+        share = false,
     },
     trackingReminder = {
         enabled = false,

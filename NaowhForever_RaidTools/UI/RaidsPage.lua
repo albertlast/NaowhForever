@@ -34,6 +34,7 @@ local TEXT_ADD, TEXT_CUSTOM = "+", "+ Reminder"
 local TEXT_ABILITY = "Spell %d"
 local TEXT_TEST_PULL, TEXT_TEST_STOP = "Test pull", "Stop test"
 local TEXT_PHASES = "phase %s: "
+local TEXT_ON_CAST, TEXT_ON_EMOTE = "on cast %d: ", "on emote: "
 local TEXT_TEST_NOTHING = "Nothing to test for this boss: it has no reminders with times yet."
 local TEXT_ADD_HELP = "+ makes a new reminder for this ability. Click a reminder under it to edit it, right-click it for more."
 local TEXT_GROUP_HELP = "Tick to turn the whole group on or off."
@@ -52,9 +53,10 @@ local TEXT_IMPORTED = "%d boss reminders imported."
 local MENU = {
     text = { duplicate = "Duplicate", copy = "Copy %s", paste = "Paste %s", ungroup = "Remove from group",
         delete = "Delete" },
-    order = { "Display", "Sound", "Load" },
+    order = { "Trigger", "Display", "Sound", "Load" },
+    Trigger = { "trigger", "castID", "emote", "casts" },
     Display = { "type", "lead", "sticky", "hideTimer", "hideSwipe", "ticks", "taunt", "glow", "colour", "ink", "glowColour" },
-    Sound = { "tts", "say", "ttsTimer", "countdown", "sound" },
+    Sound = { "tts", "say", "ttsTimer", "countdown", "sound", "auraSound" },
     Load = { "roles", "classes", "specs", "names" },
 }
 
@@ -69,6 +71,7 @@ local Render
 
 local function Changed()
     Render()
+    RT.AuraSounds.Refresh()
 end
 
 local function BossAlerts(b)
@@ -110,7 +113,7 @@ local function AlertMenu(owner, alert)
         if copied then
             root:CreateButton(MENU.text.paste:format(copied.section), function()
                 for _, key in ipairs(MENU[copied.section]) do alert[key] = Copy(copied.values[key]) end
-                Render()
+                Changed()
             end)
         end
         if alert.group ~= "" then
@@ -257,6 +260,8 @@ end
 
 local function TimesText(alert)
     local times = Alerts.TimesText(Alerts.TimesFor(alert, alert.phases[1]))
+    if alert.trigger == "cast" then return "  " .. TEXT_ON_CAST:format(alert.castID) .. times end
+    if alert.trigger == "emote" then return "  " .. TEXT_ON_EMOTE .. times end
     if #alert.phases == 1 and alert.phases[1] == 1 then return "  " .. times end
     return "  " .. TEXT_PHASES:format(table.concat(alert.phases, ", ")) .. times
 end
