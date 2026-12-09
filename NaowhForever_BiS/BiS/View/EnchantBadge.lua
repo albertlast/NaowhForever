@@ -14,6 +14,7 @@ local DOT, DOT_RIM, DOT_HIT, DOT_IN = 6, 2, 14, 3
 local DOT_LIFT = 5
 local RIM_ALPHA = 0.85
 local TEXT_SIZE = 10
+local TEXT_MAX_WIDTH = 110 -- beside a slot, longer text is cut short so it stays inside the character window
 local ASK = "LF Enchanter: %s (%s), will tip"
 local TEXT_ENCHANTS = ns.L("Enchants: ")
 local TEXT_NOTHING_ON = ns.L("Nothing on it yet.")
@@ -199,7 +200,14 @@ function B.View.PaintPlannedEnchant(button, list, slot)
 end
 
 function B.View.EnchantText(parent)
-    return ns.Font(parent, TEXT_SIZE, "OUTLINE")
+    local text = ns.Font(parent, TEXT_SIZE, "OUTLINE")
+    text:SetWordWrap(false)
+    return text
+end
+
+local function Fit(text)
+    text:SetWidth(0)
+    if text:GetStringWidth() > TEXT_MAX_WIDTH then text:SetWidth(TEXT_MAX_WIDTH) end
 end
 
 function B.View.PaintEnchantText(text, link, enchanted, bare)
@@ -214,4 +222,5 @@ function B.View.PaintEnchantText(text, link, enchanted, bare)
     else
         text:SetText("")
     end
+    Fit(text)
 end

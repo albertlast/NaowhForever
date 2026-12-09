@@ -591,6 +591,8 @@ state.enchants = { [9] = 999999 }
 check("an enchant we do not know of is left alone", not E.ToDo(9) and E.Advise(9).onIt == nil)
 check("an enchant's effect in short: the five stats as one", E.Text(1891) == "+4 Stats" and E.Text(41) == "+2 Stamina"
     and E.Text(999999) == nil)
+check("a spell power enchant reads as spell power, a healing one as its healing",
+    E.Text(7662) == "+65 Spell Power" and E.Text(2505) == "+55 Healing" and E.Text(8212) == "+100 Healing")
 check("one without a fixed effect, a proc or a special, gives its name", E.Text(1900) == "Enchant 20034"
     and E.Text(911) == "Enchant 13890")
 local enchantText = B.View.EnchantText(wand)

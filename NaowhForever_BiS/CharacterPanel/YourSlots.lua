@@ -67,8 +67,10 @@ local function PlaceText(text, button, slot)
         text:SetPoint("BOTTOM", button, "TOP", 0, TEXT_GAP)
     elseif button.IsLeftSide then
         text:SetPoint("LEFT", button, "RIGHT", TEXT_GAP, 0)
+        text:SetJustifyH("LEFT")
     else
         text:SetPoint("RIGHT", button, "LEFT", -TEXT_GAP, 0)
+        text:SetJustifyH("RIGHT")
     end
 end
 

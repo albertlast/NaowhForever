@@ -22,6 +22,9 @@ local ENCHANT_PATTERN = "item:%d+:(%d*)"
 local ITEM_LINK = "item:%d"
 local ALL_STATS = "^%+(%d+) Strength, %+%1 Agility, %+%1 Stamina, %+%1 Intellect, %+%1 Spirit$"
 local TEXT_ALL_STATS = ns.L("+%s Stats")
+-- Spell power enchants list healing and damage both: the same number is spell power, else the healing.
+local HEAL_AND_DAMAGE = "^%+(%d+) Healing, %+(%d+) Spell Damage$"
+local TEXT_SPELL_POWER, TEXT_HEALING = ns.L("+%s Spell Power"), ns.L("+%s Healing")
 local NONE = {}
 
 local order, byEnchant
@@ -201,7 +204,10 @@ function E.Text(current)
     local enchant = ns.BiSEnchants[spell]
     if enchant.text and not enchant.proc then
         local all = enchant.text:match(ALL_STATS)
-        return all and TEXT_ALL_STATS:format(all) or enchant.text
+        if all then return TEXT_ALL_STATS:format(all) end
+        local heal, damage = enchant.text:match(HEAL_AND_DAMAGE)
+        if heal then return (heal == damage and TEXT_SPELL_POWER or TEXT_HEALING):format(heal) end
+        return enchant.text
     end
     -- A proc's text is a scoring average, so it shows the name instead, less "Enchant Boots - ".
     local name = C_Spell.GetSpellName(spell)

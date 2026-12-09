@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Fixed
+- Character panel: a spell power enchant beside a slot reads "+65 Spell Power" (a healing one, its
+  healing) instead of both numbers, and long enchant text is cut short to stay inside the window.
 - Raid Tools: Edit beside an unlocked display opens its settings instead of erroring.
 
 ## 1.9.2
