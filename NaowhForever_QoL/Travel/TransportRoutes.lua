@@ -81,7 +81,7 @@ ns.TransportRoutes = {
         { continent = 1, ax = -3314.7, ay = -5240.6, bx = -3230.6, by = -5259.5, at = 271.137, span = 2.999 },
         { continent = 1, ax = -3230.6, ay = -5259.5, bx = -3216.0, by = -5262.8, at = 274.136, span = 1.000 },
     } },
-    ["The Moonspray"] = { nauticus = 7, period = 316.254199, zones = { 1438, 1439 }, docks = {
+    ["The Moonspray"] = { nauticus = 7, period = 316.102300, zones = { 1438, 1439 }, docks = {
         { stop = "1438:Boat to Auberdine", place = "Rut'theran Village", arrive = 0.000, leave = 60.000 },
         { stop = "1439:Boat to Rut'theran Village", place = "Auberdine", arrive = 164.465, leave = 224.465 },
     }, triggers = {
@@ -129,7 +129,7 @@ ns.TransportRoutes = {
         { continent = 1, ax = -1090.4, ay = 502.8, bx = -1138.5, by = 467.2, at = 269.634, span = 2.396 },
         { continent = 1, ax = -1138.5, ay = 467.2, bx = -1192.6, by = 416.3, at = 272.030, span = 2.394 },
     } },
-    ["Zephras Isle - Dalaran"] = { nauticus = 13, period = 353.000000, zones = { 1416, 1421, 1424, 2521 }, docks = {
+    ["Zephras Isle - Dalaran"] = { nauticus = 13, period = 358.817100, zones = { 1416, 1421, 1424, 2521 }, docks = {
         { stop = "2521:Zeppelin to Dalaran", place = "High Order Dock", arrive = 0.000, leave = 59.200 },
         { stop = "1416:Zeppelin to Zephras Isle", place = "Dalaran", arrive = 183.953, leave = 243.972 },
     }, triggers = {
@@ -140,7 +140,7 @@ ns.TransportRoutes = {
         { continent = 2991, ax = 1973.9, ay = 251.2, bx = 2021.7, by = 294.3, at = 322.428, span = 2.405 },
         { continent = 2991, ax = 2021.7, ay = 294.3, bx = 2021.0, by = 344.3, at = 324.833, span = 2.400 },
     } },
-    ["Powderfuse Port - Steamwheedle Port"] = { nauticus = 14, period = 271.412500, zones = { 1446, 2548 }, docks = {
+    ["Powderfuse Port - Steamwheedle Port"] = { nauticus = 14, period = 271.035500, zones = { 1446, 2548 }, docks = {
         { stop = "2548:Boat to Steamwheedle Port", place = "Powderfuse Port", arrive = 0.000, leave = 60.000 },
         { stop = "1446:Boat to Powderfuse Port", place = "Steamwheedle Port", arrive = 133.442, leave = 193.442 },
     }, triggers = {
