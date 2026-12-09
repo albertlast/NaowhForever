@@ -28,6 +28,10 @@ local function Owned()
     return _G.Auctionator == stand
 end
 
+function ns.PriceShareOwned()
+    return Owned()
+end
+
 local function Price(itemID, link)
     if not Owned() then return end
     return (ns.AuctionPrice(itemID, link))

@@ -826,12 +826,12 @@ NaowhForever_QoL/
   data: the price history records it, other addons are answered from it, and TSM has no call for a whole list.
   A TSM price has no age, so the tooltip line reads "each, TSM". The row is unavailable without TSM loaded.
 - Auctionator Prices (`ahAuctionator`, off) does the same through Auctionator's public
-  `Auctionator.API.v1.GetAuctionPriceByItemID`, asked after TSM (see Prices From) and before our scans, so a player who scans with
-  Auctionator needs no scan of ours. It asks only while the Auctionator addon is loaded: Prices for Other Addons
-  sets `_G.Auctionator` to our own stand-in when Auctionator is not installed, and that stand-in answers from
-  `ns.AuctionPrice`. The tooltip line reads "each, Auctionator". The first Auctionator price asked, or the auction
-  house opening, registers once with `RegisterForDBUpdate`, and each update refreshes Professions and The Market
-  while the setting is on.
+  `Auctionator.API.v1.GetAuctionPriceByItemID`, asked after TSM (see Prices From) and before our scans, so a player who
+  scans with Auctionator needs no scan of ours. It asks while any addon answers that API, so another addon's
+  stand-in works too; only Prices for Other Addons' own stand-in is skipped (`ns.PriceShareOwned`), because it answers
+  from `ns.AuctionPrice` and would repeat the scan with no age. The tooltip line reads "each, Auctionator". The first
+  price asked, or the auction house opening, registers once with `RegisterForDBUpdate` when the provider offers it,
+  and each update refreshes Professions and The Market while the setting is on.
 - Prices From (`ahSource`, `tsm`) orders the two when both are on: TSM First is how it always worked, Auctionator
   First swaps them. Auto puts Auctionator first for an hour after its last scan of this house and TSM first
   otherwise. Neither addon's public API says when it last scanned: Auctionator's age is whole days per item

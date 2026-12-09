@@ -38,7 +38,6 @@ local TSM_ITEM = "i:"
 local FRESH = SECONDS_PER_HOUR
 local SOURCES = { { auto = "Auto", tsm = "TSM First", auctionator = "Auctionator First" },
     { "auto", "tsm", "auctionator" } }
-local AUCTIONATOR = "Auctionator"
 local CALLER = "NaowhForever"
 local function Tag() return ns.Color("accent", "Naowh AH") end
 local TEXT_SCAN = ns.L("Scan Prices")
@@ -290,8 +289,16 @@ local function TsmPrice(itemID)
     return TsmValue(TSM_SOURCE, itemID) or TsmValue(TSM_FALLBACK, itemID)
 end
 
-local function AuctionatorLoaded()
-    return C_AddOns.IsAddOnLoaded(AUCTIONATOR)
+local function AuctionatorAPI()
+    local addon = Auctionator
+    local v1 = type(addon) == "table" and type(addon.API) == "table" and addon.API.v1
+    if type(v1) ~= "table" or type(v1.GetAuctionPriceByItemID) ~= "function" then return end
+    if ns.PriceShareOwned and ns.PriceShareOwned() then return end
+    return v1
+end
+
+local function AuctionatorAvailable()
+    return AuctionatorAPI() ~= nil
 end
 
 local function AuctionatorScans()
@@ -307,16 +314,17 @@ local function OnAuctionatorUpdate()
     if ns.MarketRefresh then ns.MarketRefresh() end
 end
 
-local function WatchAuctionator()
-    if auctionatorHooked then return end
-    auctionatorHooked = true
-    pcall(Auctionator.API.v1.RegisterForDBUpdate, CALLER, OnAuctionatorUpdate)
+local function WatchAuctionator(v1)
+    if auctionatorHooked or not v1 or type(v1.RegisterForDBUpdate) ~= "function" then return end
+    auctionatorHooked = pcall(v1.RegisterForDBUpdate, CALLER, OnAuctionatorUpdate)
 end
 
 local function AuctionatorPrice(itemID)
-    if not (S.Get("ahAuctionator") and AuctionatorLoaded()) then return end
-    WatchAuctionator()
-    local ok, value = pcall(Auctionator.API.v1.GetAuctionPriceByItemID, CALLER, itemID)
+    if not S.Get("ahAuctionator") then return end
+    local v1 = AuctionatorAPI()
+    if not v1 then return end
+    WatchAuctionator(v1)
+    local ok, value = pcall(v1.GetAuctionPriceByItemID, CALLER, itemID)
     if ok then return value end
 end
 
@@ -830,7 +838,7 @@ local function OnEvent(_, event, added)
         if earlyAt == GetTime() then OnReplicate() end
         earlyAt = nil
         ShowButton()
-        if S.Get("ahAuctionator") and AuctionatorLoaded() then WatchAuctionator() end
+        if S.Get("ahAuctionator") then WatchAuctionator(AuctionatorAPI()) end
         if S.Get("ahAutoScan") then C_Timer.After(AUTO_DELAY, AutoScan) end
     elseif event == "AUCTION_HOUSE_CLOSED" then
         OnClosed()
@@ -984,13 +992,13 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           needs = ns.PriceShareFree, why = "Auctionator is installed",
           help = "Addons that read Auctionator's prices get these prices while Auctionator is not installed." },
         { key = "ahAuctionator", label = "Auctionator Prices", toggle = true,
-          needs = AuctionatorLoaded, why = "Needs Auctionator",
-          help = "Tooltips, The Market and Professions use Auctionator's price for an item, "
-              .. "and your own scans and Naowh's prices for an item Auctionator has no price for." },
+          needs = AuctionatorAvailable, why = "Needs Auctionator",
+          help = "Tooltips, The Market and Professions use Auctionator's price, or another addon answering its price API, "
+              .. "then your scans and Naowh's prices." },
         { key = "ahTsm", label = "TSM Prices", toggle = true,
           needs = TsmLoaded, why = "Needs TradeSkillMaster",
-          help = "Tooltips, The Market and Professions use TradeSkillMaster's lowest buyout for an item, "
-              .. "and your own scans and Naowh's prices for an item TSM has no price for." },
+          help = "Tooltips, The Market and Professions use TSM's price, or another addon answering its price API, "
+              .. "then your scans and Naowh's prices." },
         { key = "ahSource", label = "Prices From", choice = SOURCES, needs = { "ahAuctionator", "ahTsm" },
           help = "Which addon's price comes first; Auto prefers Auctionator right after it scans." },
     },

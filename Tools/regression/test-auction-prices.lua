@@ -913,10 +913,22 @@ t.settings.Set("ahTsm", true)
 lines = t.Tooltip(10)
 Check("with no scan at all a TSM price still shows", #lines == 1 and lines[1].right == "555c |cff808080each, TSM|r")
 
+t = Setup(true, false, true)
+t.Priced({ [10] = 49 }, 7200)
+local noAtrRow
+for _, row in ipairs(t.card.rows) do if row.key == "ahAuctionator" then noAtrRow = row end end
+Check("Auctionator Prices is unavailable without an addon answering its API",
+    noAtrRow and noAtrRow.needs() == false)
+t.settings.Set("ahAuctionator", true)
+Check("a stored on without a provider falls back to the scan", t.ns.AuctionPrice(10) == 49)
+t.env.Auctionator = 1
+Check("a stray Auctionator global is not a provider", noAtrRow.needs() == false
+    and t.ns.AuctionPrice(10) == 49)
+t.env.Auctionator = nil
+
 t = Setup(true, false, true, nil, true)
 t.Priced({ [10] = 49, [20] = 70 }, 7200)
-local atrAsked, atrLoaded, atrUpdates = {}, false, {}
-t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" and atrLoaded end
+local atrAsked, atrUpdates = {}, {}
 t.env.Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, itemID)
         atrAsked[#atrAsked + 1] = caller .. " " .. itemID
@@ -929,14 +941,11 @@ t.ns.MarketRefresh = function() marketRefreshes = marketRefreshes + 1 end
 t.ns.ProfWindowRefresh = function() profRefreshes = profRefreshes + 1 end
 local atrRow
 for _, row in ipairs(t.card.rows) do if row.key == "ahAuctionator" then atrRow = row end end
-Check("Auctionator Prices is unavailable while Auctionator is not loaded", atrRow and atrRow.needs() == false)
-t.settings.Set("ahAuctionator", true)
-Check("an Auctionator global without Auctionator loaded, such as Prices for Other Addons' own, is not asked",
-    t.ns.AuctionPrice(10) == 49 and #atrAsked == 0 and #atrUpdates == 0)
-atrLoaded = true
+Check("Auctionator Prices is free while an addon answers Auctionator's price API",
+    atrRow and atrRow.needs() == true)
 t.settings.Set("ahAuctionator", false)
-Check("with Auctionator loaded it is free, and off it asks Auctionator nothing", atrRow.needs() == true
-    and t.ns.AuctionPrice(10) == 49 and #atrAsked == 0)
+Check("off it asks the provider nothing", t.ns.AuctionPrice(10) == 49 and #atrAsked == 0
+    and #atrUpdates == 0)
 t.settings.Set("ahAuctionator", true)
 local atrPrice, atrAt = t.ns.AuctionPrice(10)
 Check("on, an item Auctionator prices is its price, with no age", atrPrice == 444 and atrAt == nil
@@ -971,13 +980,21 @@ Check("with Auctionator Prices off an update refreshes nothing", marketRefreshes
 t.settings.Set("ahAuctionator", true)
 t.ns.AuctionPrice(10)
 Check("turning it back on does not register again", #atrUpdates == 1)
+local askedBefore = #atrAsked
+t.ns.PriceShareOwned = function() return true end
+t.settings.Set("ahAuctionator", false)
+Check("Prices for Other Addons' own stand-in is not an Auctionator price source",
+    atrRow.needs() == false and t.ns.AuctionPrice(10) == 49 and #atrAsked == askedBefore)
+t.settings.Set("ahAuctionator", true)
+Check("even with Auctionator Prices on it is not asked", t.ns.AuctionPrice(10) == 49
+    and #atrAsked == askedBefore)
+t.ns.PriceShareOwned = nil
 t.env.Auctionator.API.v1.GetAuctionPriceByItemID = function() error("Auctionator failed") end
 Check("an error inside Auctionator falls back to the scan", t.ns.AuctionPrice(10) == 49)
 
 t = Setup(true, false, true, nil, true)
 t.Priced({ [10] = 49, [20] = 70, [30] = 90 }, 7200)
 local atrUpdate
-t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" end
 t.env.Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(_, itemID)
         if itemID == 10 or itemID == 30 then return 444 end
@@ -1038,7 +1055,6 @@ t.ns.AuctionSeen(10, 40, 3, true)
 t.ns.AuctionSeenDone()
 Check("and a price from listings you just looked at comes before it", t.ns.AuctionPrice(10) == 40
     and t.ns.AuctionPrice(20) == 555)
-t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" end
 t.env.Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function() return 444 end,
     RegisterForDBUpdate = function(_, callback) atrUpdate = callback end,
