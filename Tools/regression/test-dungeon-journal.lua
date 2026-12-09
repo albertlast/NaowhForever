@@ -6294,6 +6294,27 @@ do
     S.Set("runCompact", true)
     check("the compact panel leaves End This Run out", not finish:IsShown())
     S.Set("runCompact", false)
+
+    local bossRow
+    for _, frame in ipairs(state.made) do
+        if rawget(frame, "boss") and rawget(frame, "pills") and frame:IsShown() and not bossRow then bossRow = frame end
+    end
+    check("the full panel lists the bosses", bossRow ~= nil)
+    local openLoot, openPage = J.View.OpenBossLoot, J.OpenBossPage
+    local lootFor, pageFor
+    J.View.OpenBossLoot = function(boss, dungeon) lootFor = { boss, dungeon } end
+    J.OpenBossPage = function(dungeon, boss) pageFor = { boss, dungeon } end
+    bossRow.scripts.OnClick(bossRow, "RightButton")
+    check("right-clicking a boss opens its loot",
+        lootFor and lootFor[1] == bossRow.boss and lootFor[2] == J.Get("Deadmines") and pageFor == nil)
+    bossRow.scripts.OnClick(bossRow, "LeftButton")
+    check("clicking it still opens it in the Journal", pageFor and pageFor[1] == bossRow.boss)
+    J.View.OpenBossLoot, J.OpenBossPage = openLoot, openPage
+    bossRow.scripts.OnClick(bossRow, "RightButton")
+    check("the popup shows that boss's loot", J.View.BossLootShown(bossRow.boss))
+    bossRow.scripts.OnClick(bossRow, "RightButton")
+    check("right-clicking the boss again closes it", not J.View.BossLootShown(bossRow.boss))
+
     state.env.NaowhForever_ToggleRunPanel()
     check("the key binding again hides it", not J.RunPanel.IsShown())
 
