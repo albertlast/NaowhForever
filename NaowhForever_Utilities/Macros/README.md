@@ -140,6 +140,8 @@ Each layer uses only the ones above it. `M.Forge` holds the tabs' shared state (
   loaded: `GetMacroIndexByName` misses them earlier and every macro would be made twice.
 - `UPDATE_MACROS` fires when a macro is deleted, so a Smart Macro that did not fit is made once
   there is room.
+- Bag, level, item data, macro and roster events rewrite the Smart Macros once, on the next frame:
+  `GET_ITEM_INFO_RECEIVED` comes dozens at a time at login, and each rewrite walks the bags.
 - Macros cannot change in combat: a Smart Macro's write waits for `PLAYER_REGEN_ENABLED`, and
   every create, edit, delete and pickup refuses in combat.
 - Profile macros and shared strings come from other players, so one that runs a script (`/run`,

@@ -43,7 +43,7 @@ local PLACEHOLDER = "#showtooltip"
 local EXTRA_SUFFIX = "Extra"
 local LINE_BREAK = "\\n"
 
-local ready, pending
+local ready, pending, queued
 local warnedFull
 local lost = {}
 local warnedLong, warnedScript = {}, {}
@@ -208,14 +208,20 @@ local function Wanted()
     return any, bags
 end
 
-local function Listen(event, on)
-    if on then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+local function Listen(event, on, unit)
+    if not on then
+        events:UnregisterEvent(event)
+    elseif unit then
+        events:RegisterUnitEvent(event, unit)
+    else
+        events:RegisterEvent(event)
+    end
 end
 
 local function SyncEvents()
     local any, bags = Wanted()
     Listen("BAG_UPDATE_DELAYED", bags)
-    Listen("UNIT_LEVEL", bags)
+    Listen("UNIT_LEVEL", bags, "player")
     Listen("GET_ITEM_INFO_RECEIVED", bags)
     Listen("UPDATE_MACROS", any)
     Listen("GROUP_ROSTER_UPDATE", S.Get("enabled") and S.Get("focus") and S.Get("focusAnnounce"))
@@ -288,18 +294,26 @@ local function Reapply()
     Update()
 end
 
-local function OnEvent(_, event, unit, success)
-    if event == "UNIT_LEVEL" and unit ~= "player" then return end
-    if event == "GET_ITEM_INFO_RECEIVED" and (not success or C_Item.GetItemCount(unit) == 0) then return end
+local function RunQueued()
+    queued = false
+    Update()
+end
+
+local function OnEvent(_, event, item, success)
+    if event == "GET_ITEM_INFO_RECEIVED" and (not success or C_Item.GetItemCount(item) == 0) then return end
     if event == "PLAYER_ENTERING_WORLD" then
         ready = true
         SyncEvents()
-    elseif event == "PLAYER_REGEN_ENABLED" and not pending then
+        return Update()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if pending then Update() end
         return
     elseif event == "GROUP_ROSTER_UPDATE" and not (S.Get("focus") and S.Get("focusAnnounce")) then
         return
     end
-    Update()
+    if queued then return end
+    queued = true
+    C_Timer.After(0, RunQueued)
 end
 
 local function On() return S.Get("enabled") == true end

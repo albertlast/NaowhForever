@@ -63,6 +63,7 @@ local function Fixture(opts)
         setmetatable(fr, frameMeta)
         function fr:SetScript(k, fn) if k == "OnEvent" then self.handler = fn end end
         function fr:RegisterEvent(event) self.events[event] = true end
+        function fr:RegisterUnitEvent(event, unit) self.events[event] = unit end
         function fr:UnregisterEvent(event) self.events[event] = nil end
         function fr:UnregisterAllEvents() self.events = {} end
         function fr:SetAttribute(k, v) self.attrs[k] = v end
@@ -237,12 +238,16 @@ local function Fixture(opts)
     local t = { ns = ns, cards = cards, bindings = bindings, actions = actions, frame = Frame }
     -- The Food & Drink Bar's own event frame: the first frame its file makes.
     function t.FoodEvents() return frames[foodFirst] end
-    -- Timers run when the test lets a frame pass.
+    -- Timers run when the test lets a frame pass; due is reused so a measured frame makes no garbage.
+    local due = {}
     function t.Tick()
-        local due = {}
-        for i, fn in ipairs(timers) do due[i] = fn end
-        for i = #timers, 1, -1 do timers[i] = nil end
-        for _, fn in ipairs(due) do fn() end
+        local n = #timers
+        for i = 1, n do due[i], timers[i] = timers[i], nil end
+        for i = 1, n do
+            local fn = due[i]
+            due[i] = nil
+            fn()
+        end
     end
     -- An action button on the game's own bars: its slot, and the key text it shows.
     function t.ActionButton(slot, hotkey)
@@ -257,7 +262,8 @@ local function Fixture(opts)
     end
     function t.Fire(event, ...)
         for _, fr in ipairs(frames) do
-            if fr.events[event] then fr.handler(fr, event, ...) end
+            local want = fr.events[event]
+            if want == true or (want and want == ...) then fr.handler(fr, event, ...) end
         end
     end
     function t.FoodBar()
@@ -300,6 +306,7 @@ end
 do
     local t = Fixture({ settings = { health = true, trinket1 = true }, bags = { 929, 5509 } })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("no writes before PLAYER_ENTERING_WORLD", #t.macros, 0)
     t.Fire("PLAYER_ENTERING_WORLD")
     Check("health, healthstone then potion", t.Body("NF Health"),
@@ -316,6 +323,7 @@ do
         "#showtooltip\n/castsequence reset=combat item:929, item:5509")
     t.Bags({ 5509 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("potion first falls back to a stone", t.Body("NF Health"), "#showtooltip\n/use item:5509")
 end
 
@@ -331,6 +339,7 @@ do
         "#showtooltip\n/castsequence reset=combat item:13446, item:241650, item:3928")
     t.Bags({ 241650 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("health potion, Major Discolored alone", t.Body("NF Health Potion"), "#showtooltip\n/use item:241650")
     t = Fixture({ settings = { health = true, healthOrder = "potion" }, bags = { 17348, 11951 } })
     t.Fire("PLAYER_ENTERING_WORLD")
@@ -366,8 +375,10 @@ do
     Check("under-level bandage omitted", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:1251")
     t.Level(14)
     t.Fire("UNIT_LEVEL", "target")
+    t.Tick()
     Check("another unit leveling is ignored", t.Body("NF Health Potion"), "#showtooltip\n/use item:858")
     t.Fire("UNIT_LEVEL", "player")
+    t.Tick()
     Check("exact required level adds higher rank without bag change", t.Body("NF Health Potion"),
         "#showtooltip\n/castsequence reset=combat item:929, item:858")
 end
@@ -391,6 +402,7 @@ do
     t.Combat(true)
     t.Level(45)
     t.Fire("UNIT_LEVEL", "player")
+    t.Tick()
     Check("level change does not write macros in combat", t.Body("NF Drink"), "#showtooltip\n/use item:1179")
     Check("level change does not change secure bar in combat", t.FoodBar().buttons[2].attrs.item1, "item:1179")
     t.Combat(false)
@@ -409,13 +421,33 @@ do
     Check("unknown conjured drink requirement skipped", t.Body("NF Drink"), "#showtooltip\n/use item:1179")
     missing[929], missing[8079] = nil, nil
     t.Fire("GET_ITEM_INFO_RECEIVED", 929, false)
+    t.Tick()
     Check("failed cache event ignored", t.Body("NF Health Potion"), "#showtooltip\n/use item:858")
     t.Fire("GET_ITEM_INFO_RECEIVED", 929, true)
+    t.Tick()
     Check("loaded potion becomes eligible", t.Body("NF Health Potion"),
         "#showtooltip\n/castsequence reset=combat item:929, item:858")
     t.Fire("GET_ITEM_INFO_RECEIVED", 8079, true)
+    t.Tick()
     Check("loaded drink updates macro", t.Body("NF Drink"), "#showtooltip\n/use item:8079")
     Check("loaded drink updates bar", t.FoodBar().buttons[2].attrs.item1, "item:8079")
+end
+
+-- A burst of item data at login rewrites the macros once, on the next frame.
+do
+    local missing = { [929] = true }
+    local t = Fixture({ settings = { healthPotion = true, food = true }, levels = { [929] = 14 },
+        missing = missing, bags = { 929, 858, 4599 } })
+    t.Fire("PLAYER_ENTERING_WORLD")
+    local best, runs = t.ns.BestFoodAndDrink, 0
+    t.ns.BestFoodAndDrink = function(...) runs = runs + 1; return best(...) end
+    missing[929] = nil
+    for _ = 1, 30 do t.Fire("GET_ITEM_INFO_RECEIVED", 929, true) end
+    Check("item data burst waits for the frame", t.Body("NF Health Potion"), "#showtooltip\n/use item:858")
+    t.Tick()
+    Check("item data burst rewrites once", runs, 1)
+    Check("item data burst result", t.Body("NF Health Potion"),
+        "#showtooltip\n/castsequence reset=combat item:929, item:858")
 end
 
 -- Food and drink: conjured wins over a higher level, the best level wins otherwise.
@@ -425,6 +457,7 @@ do
     Check("food and drink", t.Body("NF Food"), "#showtooltip\n/use item:8932\n/use item:8079")
     t.Bags({ 5349, 8932 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("conjured food first, no drink", t.Body("NF Food"), "#showtooltip\n/use item:5349")
 end
 
@@ -441,9 +474,11 @@ do
     Check("bar's drink follows", t.FoodBar().buttons[2].attrs.item1, "item:1179")
     t.Bags({ 5349, 8079 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("conjured once nothing else is left", t.Body("NF Food"), "#showtooltip\n/use item:5349\n/use item:8079")
     t.Bags({ 5349, 4540, 8079, 1179 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     t.SetQoL("foodBarConjuredFirst", true)
     Check("switched back on", t.Body("NF Food"), "#showtooltip\n/use item:5349\n/use item:8079")
     Check("bar switched back", t.FoodBar().buttons[1].attrs.item1, "item:5349")
@@ -460,9 +495,11 @@ do
     Check("bar's drink is the biscuit", t.FoodBar().buttons[2].attrs.item1, "item:13724")
     t.Bags({ 13724, 8079 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("conjured drink still first", t.Body("NF Food"), "#showtooltip\n/use item:13724\n/use item:8079")
     t.Bags({ 13724, 238638 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("a higher level food still first", t.Body("NF Food"), "#showtooltip\n/use item:238638\n/use item:13724")
     t = Fixture({ class = "WARRIOR", qol = { foodBar = true }, bags = { 8932, 13724 } })
     t.Fire("PLAYER_ENTERING_WORLD")
@@ -480,6 +517,7 @@ do
     Check("cooked fish is not a drink", t.ns.IsDrink(4592), false)
     t.Bags({ 4592, 249866, 4541, 1179 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("plain food and drink of the same level first", t.Body("NF Food"), "#showtooltip\n/use item:4541\n/use item:1179")
     t = Fixture({ class = "ROGUE", qol = { foodBar = true }, level = 11, bags = { 4592 } })
     t.Fire("PLAYER_ENTERING_WORLD")
@@ -497,6 +535,7 @@ do
     Check("on: the bar keeps its food", t.FoodBar().buttons[1].attrs.item1, "item:8932")
     t.Bags({ 8932, 8079 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("on, none carried: the best other food", t.Body("NF Food"), "#showtooltip\n/use item:8932\n/use item:8079")
     t = Fixture({ settings = { food = true, foodWellFed = true }, level = 4, bags = { 4540, 4592 } })
     t.Fire("PLAYER_ENTERING_WORLD")
@@ -523,6 +562,7 @@ do
     Check("NF Food skips the tankard", t.Body("NF Food"), "#showtooltip\n/use item:8932\n/use item:8766")
     t.Bags({ 4696, 8932 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("no other drink: none", t.FoodBar().buttons[2].attrs.item1, nil)
 end
 
@@ -533,9 +573,11 @@ do
     Check("placeholder bandage macro without bandages", t.Body("NF Bandage"), "#showtooltip")
     t.Bags({ 14529 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("bandage on self", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:14529")
     t.Bags({})
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("bandage kept after the last is used", t.Body("NF Bandage"),
         "#showtooltip\n/use [@player] item:14529")
 end
@@ -552,6 +594,7 @@ do
         "#showtooltip\n/castsequence reset=combat item:929, item:929")
     t.Bags({ 929 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("stone macro keeps its item once the stone is gone", t.Body("NF Healthstone"), "#showtooltip\n/use item:5509")
     Check("one potion is a plain use", t.Body("NF Health Potion"), "#showtooltip\n/use item:929")
     t = Fixture({ settings = { healthstone = true, healthPotion = true } })
@@ -561,6 +604,7 @@ do
     Check("NF Health stays off", t.Body("NF Health"), nil)
     t.Bags({ 5509 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("placeholder filled when the stone arrives", t.Body("NF Healthstone"), "#showtooltip\n/use item:5509")
     Check("potion macro ignores a stone", t.Body("NF Health Potion"), "#showtooltip")
 end
@@ -619,6 +663,7 @@ do
     Check("script extra lines left out", t.Body("NF Mana"), "#showtooltip\n/use item:3827")
     Check("script extra lines: said once", #t.printed, 1)
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("script extra lines: not repeated", #t.printed, 1)
     t.Set("manaExtra", "/cqs\n/script print(1)")
     Check("a script on a later line is caught too", t.Body("NF Mana"), "#showtooltip\n/use item:3827")
@@ -642,12 +687,14 @@ do
     t.Combat(true)
     t.Bags({ 3827, 13444 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("no edit in combat", t.Body("NF Mana"), "#showtooltip\n/use item:3827")
     t.Combat(false)
     t.Fire("PLAYER_REGEN_ENABLED")
     Check("edited after combat", t.Body("NF Mana"), "#showtooltip\n/use item:13444")
     local _, before = t.Counts()
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     local _, after = t.Counts()
     Check("unchanged body not rewritten", after, before)
 end
@@ -672,10 +719,12 @@ do
         "/focus [@mouseover,exists,nodead][]\n/tm [@focus] 7")
     t.Group("party")
     t.Fire("GROUP_ROSTER_UPDATE")
+    t.Tick()
     Check("focus in a party", t.Body("NF Focus"),
         "/focus [@mouseover,exists,nodead][]\n/tm [@focus] 7\n/p Focus: %f")
     t.Group("raid")
     t.Fire("GROUP_ROSTER_UPDATE")
+    t.Tick()
     Check("focus in a raid", t.Body("NF Focus"),
         "/focus [@mouseover,exists,nodead][]\n/tm [@focus] 7\n/ra Focus: %f")
 end
@@ -688,6 +737,7 @@ do
     Check("profile switch keeps the macro", t.Body("NF Trinket 1"), "#showtooltip 13\n/use 13")
     t.Bags({ 929 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("macro off in this profile is not updated", t.Body("NF Health"),
         "#showtooltip\n/use item:5509")
     t.Profile({ trinket1 = true })
@@ -712,10 +762,12 @@ do
     local t = Fixture({ settings = { trinket1 = true, trinket2 = true }, max = 0 })
     t.Fire("PLAYER_ENTERING_WORLD")
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("nothing made when full", #t.macros, 0)
     Check("warned once", #t.printed, 1)
     t.SetMax(2)
     t.Fire("UPDATE_MACROS")
+    t.Tick()
     Check("made after a macro is deleted", t.Body("NF Trinket 1"), "#showtooltip 13\n/use 13")
 end
 
@@ -723,7 +775,10 @@ end
 do
     local t = Fixture({ settings = { healthPotion = true, mana = true }, lookupMisses = true })
     t.Fire("PLAYER_ENTERING_WORLD")
-    for _ = 1, 5 do t.Fire("UPDATE_MACROS") end
+    for _ = 1, 5 do
+        t.Fire("UPDATE_MACROS")
+        t.Tick()
+    end
     Check("each lost macro made once", #t.macros, 2)
     Check("each lost macro warned once", #t.printed, 2)
 end
@@ -764,6 +819,7 @@ do
     t.Combat(true)
     t.Bags({ 4599, 4599 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("no change in combat", food.attrs.item1, "item:5349")
     t.Combat(false)
     t.Fire("PLAYER_REGEN_ENABLED")
@@ -781,6 +837,7 @@ do
     Check("off, it listens to nothing, not even loading screens", heard, 0)
     t.Bags({ 1179 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("bag changes ignored while off", food.attrs.item1, "item:4599")
 end
 
@@ -996,6 +1053,7 @@ do
     Check("an announced focus: group changes too", Heard(), "BAG_UPDATE_DELAYED,UPDATE_MACROS,GROUP_ROSTER_UPDATE")
     t.Combat(true)
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("a change in combat waits for its end", t.Listening("PLAYER_REGEN_ENABLED"), true)
     t.Combat(false)
     t.Fire("PLAYER_REGEN_ENABLED")
@@ -1014,7 +1072,10 @@ do
         bags = { 1179, 8766, 5349, 4599, 929, 5509 } })
     t.Fire("PLAYER_ENTERING_WORLD")
     local Measure = dofile("Tools/regression/measure.lua")(function(label, ok) Check(label, ok, true) end)
-    Measure("a bag change", 0.05, function() t.Fire("BAG_UPDATE_DELAYED") end)
+    Measure("a bag change", 0.05, function()
+        t.Fire("BAG_UPDATE_DELAYED")
+        t.Tick()
+    end)
 end
 
 -- The Consumable Bar runs these macros by name: one it uses is written and kept current
@@ -1030,6 +1091,7 @@ do
     Check("a macro the bar uses is written anyway", t.Body("NF Health"), "#showtooltip\n/use item:5509")
     t.Bags({ 929 })
     t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
     Check("and kept current", t.Body("NF Health"), "#showtooltip\n/use item:929")
     used.health = nil
     t.ns.UpdateManagedMacros()
