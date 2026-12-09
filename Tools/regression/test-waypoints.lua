@@ -307,6 +307,25 @@ Check(pin.point[2] == UIParent and math.abs(pin.point[4] - W * 0.3) < 0.01 and p
     "clamped right, it sits on the ring around the middle, not at the screen's edge")
 Check(pin.arrow.shown and pin.arrow.rotation == 0 and not pin.beam.shown, "with the arrow out and no line down")
 Check(pin.card.point[1] == "RIGHT" and pin.card.point[3] == "LEFT", "the card on the screen's side of it")
+-- Nothing moved since the last frame: the pin is not resized, faded, moved or turned again.
+local setterCalls = 0
+local function CountCalls(fr, name)
+    fr[name] = function(...) setterCalls = setterCalls + 1 return Frame[name](...) end
+end
+for _, name in ipairs({ "SetScale", "SetAlpha", "SetPoint", "ClearAllPoints" }) do CountCalls(pin, name) end
+CountCalls(pin.arrow, "SetRotation")
+CountCalls(navBar.arrow, "SetRotation")
+driver.scripts.OnUpdate(driver, 0)
+Check(setterCalls == 0, "an unchanged frame sets nothing on the pin")
+nav.y = 640
+driver.scripts.OnUpdate(driver, 0)
+Check(math.abs(pin.arrow.rotation - math.atan2(100, 1440)) < 1e-9 and pin.arrow.rotation == navBar.arrow.rotation,
+    "a real turn still turns both arrows")
+for _, fr in ipairs({ pin, pin.arrow, navBar.arrow }) do
+    fr.SetScale, fr.SetAlpha, fr.SetPoint, fr.ClearAllPoints, fr.SetRotation = nil, nil, nil, nil, nil
+end
+nav.y = 540
+driver.scripts.OnUpdate(driver, 0)
 S.Set("waypointScale", 1.5)
 driver.scripts.OnUpdate(driver, 0)
 Check(math.abs(pin.point[4] * pin.scale - W * 0.3) < 0.01, "a bigger pin still sits on the ring")
@@ -457,8 +476,9 @@ playerMap = 1500
 nav.distance = 15
 driver.scripts.OnUpdate()
 Check(pin.card.dist.text ~= "Arrived" and cleared == clearedBefore, "15 yards out is not there at the default 5")
--- Arrival Distance moves where it counts as there.
+-- Arrival Distance moves where it counts as there. Settings are read when the pin is refreshed.
 settings.waypointArrive = 20
+events.scripts.OnEvent(events, "SUPER_TRACKING_CHANGED")
 driver.scripts.OnUpdate()
 settings.waypointArrive = nil
 Check(not pin:IsShown() and #played == playedBefore + 1, "within Arrival Distance it is over at once, with its sound, on a map inside the waypoint's")

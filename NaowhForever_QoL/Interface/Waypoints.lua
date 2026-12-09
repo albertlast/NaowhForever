@@ -48,6 +48,7 @@ local DAY = ns.QoLConstants.SECONDS_PER_DAY
 local PERCENT = ns.QoLConstants.PERCENT
 local SAME_SPOT = 0.05
 local DOWN = -math.pi / 2
+local TURN_STEP = 0.005
 local NO_TIME = -1
 local STAGE_H = 190
 local SCALE_RANGE, FADE_NEAR_RANGE, ARRIVE_RANGE = St.SCALE_RANGE, { 0, 100, 5 }, { 5, 100, 5 }
@@ -297,6 +298,7 @@ function Look.PaintPin(pin, o)
     Art.Tint(pin.check, shapeArt and shapeArt.check or forever and GAME.HEX_RIM or T.bg)
     pin.arrow:SetShown(edge and not forever)
     pin.arrow:SetRotation(o.angle or 0)
+    pin.turned = o.angle or 0
     if game then
         game.arrow:SetShown(edge and forever)
         game.arrow:SetRotation((o.angle or 0) - GAME.QUARTER)
@@ -417,6 +419,7 @@ function Look.PaintNav(nav, o)
     local turn = o.mode ~= "arrived" and o.angle ~= nil
     nav.arrow:SetShown(turn and not forever)
     nav.arrow:SetRotation(o.angle or 0)
+    nav.turned = o.angle or 0
     if game then
         game.arrow:SetShown(turn and forever)
         game.arrow:SetRotation((o.angle or 0) - GAME.QUARTER)
@@ -430,6 +433,8 @@ function Look.PaintNav(nav, o)
 end
 
 function Look.Turn(frame, angle)
+    if frame.turned and math.abs(angle - frame.turned) < TURN_STEP then return end
+    frame.turned = angle
     frame.arrow:SetRotation(angle)
     if frame.game then frame.game.arrow:SetRotation(angle - GAME.QUARTER) end
 end
@@ -544,22 +549,32 @@ local function PlaceNav()
 end
 
 local function SizePin(mode, yards)
-    local scale = S.Get("waypointScale")
-    local near = S.Get("waypointFadeNear")
+    local scale = shown.scale
+    local near = shown.fadeNear
     local alpha = 1
     if mode == "world" then
         scale = scale * (1 - (1 - FAR_SCALE) * math.min(yards / FAR, 1))
         if near > 0 and yards < near then alpha = FADE_FLOOR + (1 - FADE_FLOOR) * yards / near end
     end
-    pin:SetScale(scale)
-    pin:SetAlpha(alpha)
+    if scale ~= pin.scaled then
+        pin:SetScale(scale)
+        pin.scaled = scale
+    end
+    if alpha ~= pin.faded then
+        pin:SetAlpha(alpha)
+        pin.faded = alpha
+    end
     return scale
 end
 
 local function PlaceAtEdge(cx, cy, dx, dy, scale, ring)
     local t = ring > 0 and 1 / ring or 0
-    pin:ClearAllPoints()
-    pin:SetPoint("CENTER", UIParent, "CENTER", dx * t / scale, dy * t / scale)
+    local x, y = dx * t / scale, dy * t / scale
+    if x ~= pin.edgeX or y ~= pin.edgeY then
+        pin:ClearAllPoints()
+        pin:SetPoint("CENTER", UIParent, "CENTER", x, y)
+        pin.edgeX, pin.edgeY = x, y
+    end
     pin.onNav = false
     lastX, lastY = cx + dx * t, cy + dy * t
     return math.abs(dx) >= math.abs(dy) and (dx > 0 and "right" or "left") or (dy > 0 and "top" or "bottom")
@@ -571,6 +586,7 @@ local function PlaceOnSpot(nx, ny, scale)
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", navFrame, "CENTER", 0, lift)
         pin.onNav = true
+        pin.edgeX, pin.edgeY = nil, nil
     end
     lastX, lastY = nx, ny + lift * scale
 end
@@ -612,7 +628,7 @@ local function Sample(yards)
 end
 
 local function WalkSeconds(yards)
-    if not S.Get("waypointTime") then return nil end
+    if not shown.walk then return nil end
     Sample(yards)
     if closing then return yards / closing end
     local speed = GetUnitSpeed("player")
@@ -656,7 +672,7 @@ local function Update()
     local dx, dy = nx - cx, ny - cy
     local angle = math.atan2(dy, dx)
     local ring = math.sqrt((dx / (UIParent:GetWidth() * EDGE_RING)) ^ 2 + (dy / (UIParent:GetHeight() * EDGE_RING)) ^ 2)
-    local clamped, edgeOn = C_Navigation.WasClampedToScreen(), S.Get("waypointEdge")
+    local clamped, edgeOn = C_Navigation.WasClampedToScreen(), shown.edgeOn
     outside = edgeOn and yards > EDGE_NEAR and ring > (outside and EDGE_BACK or 1)
     local mode = (clamped or outside) and "edge" or "world"
     local behind = clamped and math.abs(angle - DOWN) < BEHIND
@@ -667,7 +683,7 @@ local function Update()
     else
         PlaceOnSpot(nx, ny, scale)
     end
-    local near = S.Get("waypointArrive")
+    local near = shown.arrive
     CheckReached(yards, near)
     if yards > REACHED + LEAVE_MARGIN then seenAway = true end
     if yards > near + LEAVE_MARGIN then seenFar = true end
@@ -735,6 +751,8 @@ local function Retitle()
     shown.ground = shown.user or kind == types.Corpse
     shown.card, shown.beam = S.Get("waypointCard"), S.Get("waypointBeam") and shown.ground
     shown.cardAlpha = S.Get("waypointCardAlpha")
+    shown.scale, shown.fadeNear = S.Get("waypointScale"), S.Get("waypointFadeNear")
+    shown.edgeOn, shown.arrive, shown.walk = S.Get("waypointEdge"), S.Get("waypointArrive"), S.Get("waypointTime")
     pin.onNav = false
 end
 
@@ -800,9 +818,11 @@ function Arrived()
     local scale = S.Get("waypointScale")
     pin:SetScale(scale)
     pin:SetAlpha(1)
+    pin.scaled, pin.faded = scale, 1
     pin:ClearAllPoints()
     pin:SetPoint("CENTER", UIParent, "BOTTOMLEFT", lastX / scale, lastY / scale)
     pin.onNav = false
+    pin.edgeX, pin.edgeY = nil, nil
     shown.mode = "arrived"
     if shown.onRoute then
         local route, _, _, nextTitle = ns.WaypointRoute()
