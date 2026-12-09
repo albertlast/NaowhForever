@@ -103,9 +103,9 @@ local function Counted(event, spellID, castGUID)
 end
 
 local function OnCast(event, unit, castGUID, spellID)
-    if issecretvalue(unit) or issecretvalue(spellID) or not unit:match(BOSS_UNIT) then return end
+    if issecretvalue(unit) or issecretvalue(spellID) then return end
     local list = casts[spellID]
-    if not list or not Counted(event, spellID, castGUID) then return end
+    if not list or not unit:match(BOSS_UNIT) or not Counted(event, spellID, castGUID) then return end
     local n = (castCount[spellID] or 0) + 1
     castCount[spellID] = n
     for _, alert in ipairs(list) do
