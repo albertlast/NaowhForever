@@ -1,12 +1,12 @@
 -- Run with Lua 5.1 from the repository root: Group Finder Roles.
--- Off it builds and hooks nothing. On, the Group Finder gets a Groups and a Players tab: the open tab's
--- rows move out from under the game's headers, the headers go, and listings that miss the role picks
--- or are delisted leave the list. Players match any role they signed up with; groups are counted
--- against what their size holds (UBRS: 2 tanks). Only the row under the mouse keeps its hover wash.
--- On the Players tab each class can be shown only or hidden. In chat messaging lockdown the game's list
--- is left untouched. The add-on never calls the Group Finder's own refresh nor sets the view's extent
--- calculator: whatever those write from add-on code is tainted, and the game's own list code then
--- errors on secret results or blocks the Group Finder's search.
+-- Off it builds and hooks nothing. On, the Group Finder gets a Groups and a Players tab over a list of
+-- our own: the game's list is only faded, never read into or written to, so nothing the add-on does
+-- reaches the Group Finder's own state (writing into its data provider made the game block its
+-- C_LFGList.Search). The open tab's listings that miss the role picks or are delisted are left out.
+-- Players match any role they signed up with; groups are counted against what their size holds
+-- (UBRS: 2 tanks). Rows are compact, take our clicks (select, or the game's menu on right-click),
+-- and the Group Finder's other parts can read our selection. In chat messaging lockdown our list
+-- goes and the game's comes back.
 local NOTHING = function() end
 local frames = {}
 local lockdown = false
@@ -21,6 +21,7 @@ local function Region()
     function r:SetHeight(h) self.height = h end
     function r:SetText(t) self.text = t end
     function r:GetText() return self.text end
+    function r:SetTextColor(red) self.red = red end
     function r:GetStringWidth() return 40 end
     function r:GetUnboundedStringWidth() return self.full or 40 end
     function r:SetAllPoints() end
@@ -35,6 +36,7 @@ local function Region()
     function r:IsVisible() return self.shown end
     function r:GetEffectiveScale() return 1 end
     function r:GetScale() return 1 end
+    function r:GetWidth() return 20 end
     return r
 end
 
@@ -48,6 +50,7 @@ local function Frame()
     function f:RegisterForClicks() end
     function f:SetFrameLevel() end
     function f:GetFrameLevel() return 1 end
+    function f:EnableMouse() end
     function f:CreateTexture() return Region() end
     function f:GetRegions() end
     function f:GetChildren() end
@@ -55,6 +58,29 @@ local function Frame()
     function f:HookScript(name, fn) self.hooked = self.hooked or {} self.hooked[name] = fn end
     frames[#frames + 1] = f
     return f
+end
+
+local function Row()
+    local entry = Frame()
+    entry.events = { LFG_LIST_SEARCH_RESULT_UPDATED = true }
+    entry.scripts.OnClick = function() error("the game's own row click ran") end
+    entry.NameSoloOffsetX, entry.NameSoloOffsetY, entry.NameGroupOffsetX, entry.NameGroupOffsetY = 5, 0, 0, 0
+    for _, key in ipairs({ "Name", "PartyIcon", "Level", "ClassIcon", "DiscordIcon", "NewPlayerFriendlyIcon",
+        "ActivityName", "PlaystyleLabel", "Highlight", "Selected" }) do
+        entry[key] = Region()
+    end
+    entry.Highlight.shown, entry.Selected.shown = false, false
+    entry.PartyIcon.GetPoint = function() return "TOPLEFT", entry, "TOPLEFT", 8, -14 end
+    entry.DataDisplay = Frame()
+    entry.DataDisplay.showDelistButton = true
+    entry.over = false
+    entry.IsMouseOver = function(self) return self.over end
+    entry.GetLeft = function() return 0 end
+    entry.GetRight = function() return 445 end
+    entry.GetWidth = function() return 445 end
+    entry.Name.GetLeft = function() return 27 end
+    entry.Name.full = 500
+    return entry
 end
 
 local listings = {
@@ -72,85 +98,63 @@ local activities = {
     [3] = { fullName = "Lower Blackrock Spire", maxNumPlayers = 5, mapID = 229 },
 }
 
-local view = { attached = true }
-local layouts = 0
-
-local function Changed()
-    if view.attached then layouts = layouts + 1 end
+local touched = {}
+local function Guarded(fields)
+    return setmetatable({}, {
+        __index = function(_, key)
+            if fields[key] ~= nil then return fields[key] end
+            touched[#touched + 1] = key
+            error("the add-on reached into the game's list: " .. tostring(key), 2)
+        end,
+        __newindex = function(_, key) error("the add-on wrote the game's list: " .. tostring(key), 2) end,
+    })
 end
 
-local function Node(data, parent)
-    local n = { data = data, nodes = {}, parent = parent }
-    function n:GetData() return self.data end
-    function n:GetNodes() return self.nodes end
-    function n:Insert(d)
-        Changed()
-        return Node(d, self)
-    end
-    if parent then parent.nodes[#parent.nodes + 1] = n end
-    return n
-end
-
-local root
-local provider = {}
-function provider:GetRootNode() return root end
-function provider:UncollapseAll() self.opened = true end
-function provider:Insert(data)
-    Changed()
-    return Node(data, root)
-end
-function provider:Invalidate() Changed() end
-function provider:Remove(node)
-    Changed()
-    local list = node.parent.nodes
-    for i, n in ipairs(list) do
-        if n == node then table.remove(list, i) return end
-    end
-end
-
-local function BuildTree()
-    root = Node({})
-    Node({ resultID = 1 }, root)
-    local groups = Node({ header = "Groups" }, root)
-    for _, id in ipairs({ 4, 5, 6, 7 }) do Node({ resultID = id }, groups) end
-    local players = Node({ header = "Players" }, root)
-    for _, id in ipairs({ 2, 3 }) do Node({ resultID = id }, players) end
-end
-
-local function Shown()
-    local ids = {}
-    for _, n in ipairs(root.nodes) do ids[#ids + 1] = n.data.resultID or n.data.header end
-    return table.concat(ids, " ")
-end
-
-function view:DetachDataProviderCallbacks() self.attached = false end
-function view:AttachDataProviderCallbacks() self.attached = true end
-function view:SetElementExtentCalculator(fn) self.calc = fn end
-function view:GetTemplateExtentFromElementData() return 30 end
-
-local rowFrames = {}
-local resultHooks, listHooks, rowHooks = {}, {}, {}
+local blizzAlpha = { box = 1, bar = 1 }
+local menus = {}
 local blizzardRefreshes = 0
+local resultHooks = {}
 local finder = Frame()
 finder.results, finder.totalResults, finder.searching, finder.searchFailed = { 1, 2, 3, 4, 5, 6, 7 }, 7, false, false
 finder.CategoryDropdown, finder.NoResultsFound = Frame(), Region()
-finder.ScrollBox = {
-    GetDataProvider = function() return provider end,
-    GetView = function() return view end,
-    EnumerateFrames = function() return ipairs(rowFrames) end,
-    IsMouseOver = function() return true end,
-}
+finder.ActivityDropdown = { selectedValues = {} }
+function finder.ActivityDropdown:ValueIsSelected(id)
+    for _, v in ipairs(self.selectedValues) do if v == id then return true end end
+    return false
+end
+finder.ScrollBox = Guarded({
+    AnchorOffsetLeft = 7, AnchorOffsetTop = -112, AnchorOffsetRight = -6, AnchorOffsetBottom = 40, ScrollBarWidth = 16,
+    GetFrameLevel = function() return 3 end,
+    SetAlpha = function(_, a) blizzAlpha.box = a end,
+})
+finder.ScrollBar = Guarded({ SetAlpha = function(_, a) blizzAlpha.bar = a end })
+function finder:CreateSearchEntryMenu(entry) menus[#menus + 1] = entry.resultID end
 local fromGame = false
 function finder.UpdateResults()
     assert(fromGame, "the add-on called the Group Finder's refresh")
     blizzardRefreshes = blizzardRefreshes + 1
-    BuildTree()
     for _, fn in ipairs(resultHooks) do fn(finder) end
 end
-function finder.UpdateResultList()
-    assert(fromGame, "the add-on called the Group Finder's list refresh")
-    BuildTree()
-    for _, fn in ipairs(listHooks) do fn(finder) end
+
+local box
+local function ScrollFrame(template)
+    local f = Frame()
+    if template ~= "WowScrollBoxList" then return f end
+    box = f
+    f.rows, f.pool = {}, {}
+    function f:SetDataProvider(data)
+        self.data = data
+        for _, entry in ipairs(self.rows) do self.pool[#self.pool + 1] = entry end
+        self.rows = {}
+        for i, item in ipairs(data.items) do
+            local entry = table.remove(self.pool) or Row()
+            self.rows[i] = entry
+            self.view.init(entry, item)
+        end
+    end
+    function f:ForEachFrame(fn) for _, entry in ipairs(self.rows) do fn(entry) end end
+    function f:EnumerateFrames() return ipairs(self.rows) end
+    return f
 end
 
 local settings = { enabled = true }
@@ -163,6 +167,7 @@ end
 local card
 local tips = {}
 local tabBar
+local zoneRows = 0
 local ns = { GamepadStandDown = function() return false end,
     QoLSettings = S,
     Apply = NOTHING,
@@ -172,9 +177,11 @@ local ns = { GamepadStandDown = function() return false end,
     Solid = function() return Region() end,
     Border = function() return { SetColor = NOTHING } end,
     Tooltip = function(frame, title, body) tips[#tips + 1] = { frame = frame, title = title, body = body } end,
+    ChatZonesFinderRow = function() zoneRows = zoneRows + 1 end,
     Shared = {
         Parts = {
             Press = NOTHING,
+            Tip = function() return true end,
             Tabs = function(_, _, items, onPick)
                 tabBar = Frame()
                 tabBar.items, tabBar.onPick = items, onPick
@@ -188,9 +195,11 @@ local ns = { GamepadStandDown = function() return false end,
     },
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
+local color = { r = 1, g = 1, b = 1 }
+local tooltip = setmetatable({}, { __index = function() return NOTHING end })
 local env = setmetatable({
     NaowhForever = ns,
-    CreateFrame = Frame,
+    CreateFrame = function(_, _, _, template) return ScrollFrame(template) end,
     UnitClass = function() return "Warrior", "WARRIOR" end,
     issecretvalue = function() return false end,
     issecrettable = function() return false end,
@@ -200,28 +209,61 @@ local env = setmetatable({
         GetSearchResultInfo = function(id)
             local l = listings[id]
             return l and { numMembers = l.numMembers, hasSelf = l.hasSelf, isDelisted = l.isDelisted,
-                activityIDs = { l.act or 1 } }
+                activityIDs = { l.act or 1 }, leaderName = "Leader" .. id, comment = "" }
         end,
         GetSearchResultLeaderInfo = function(id) return { lfgRoles = listings[id].roles, classFilename = listings[id].class } end,
         GetSearchResultPlayerInfo = function() return nil end,
         GetSearchResultMemberCounts = function(id) return listings[id].counts or {} end,
         GetActivityInfoTable = function(act) return activities[act] end,
+        GetActiveEntryInfo = function() return nil end,
     },
-    LFGBrowseSearchEntry_Update = NOTHING,
+    Enum = {
+        LFGEntryVoiceMode = { Discord = 1 },
+        AddOnRestrictionType = { Chat = 5 },
+        AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2 },
+    },
+    CreateDataProvider = function()
+        local data = { items = {} }
+        function data:Insert(item) self.items[#self.items + 1] = item end
+        function data:GetSize() return #self.items end
+        return data
+    end,
+    CreateScrollBoxListLinearView = function()
+        local view = {}
+        function view:SetElementExtent(h) self.extent = h end
+        function view:SetElementInitializer(template, fn) self.template, self.init = template, fn end
+        return view
+    end,
+    ScrollUtil = {
+        InitScrollBoxListWithScrollBar = function(scrollBox, _, view) scrollBox.view = view end,
+        AddManagedScrollBarVisibilityBehavior = NOTHING,
+    },
+    CreateAnchor = NOTHING,
+    ScrollBoxConstants = { RetainScrollPosition = true },
+    LFGUtil_GetActivityInfoName = function(a) return a and a.fullName end,
+    LFGBrowseUtil_GetBestDisplayTypeForActivityIDs = function() return 1, 5 end,
+    LFGBrowseGroupDataDisplay_Update = function(display, _, _, _, _, _, _, _, hasSelf)
+        display.delist = display.showDelistButton and hasSelf
+    end,
+    GetGeneralPlaystyleString = function() return "" end,
+    tContains = function(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end,
+    RAID_CLASS_COLORS = {}, NORMAL_FONT_COLOR = color, GRAY_FONT_COLOR = color, BRIGHTBLUE_FONT_COLOR = color,
+    LIGHTGREEN_FONT_COLOR = color, LIGHTGRAY_FONT_COLOR = color, LEVEL_ABBR = "Lvl",
+    GameTooltip = tooltip,
+    PlaySound = NOTHING,
+    SOUNDKIT = {},
     hooksecurefunc = function(t, name, fn)
         if t == S then setHooks[#setHooks + 1] = fn
         elseif t == ns then applyHooks[#applyHooks + 1] = fn
-        elseif t == "LFGBrowseSearchEntry_Update" then rowHooks[#rowHooks + 1] = name
         elseif t == finder and name == "UpdateResults" then resultHooks[#resultHooks + 1] = fn
-        elseif t == finder and name == "UpdateResultList" then listHooks[#listHooks + 1] = fn
         else error("unexpected hook " .. tostring(name)) end
     end,
 }, { __index = _G })
 env._G = env
 env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
-local function Game(name)
+local function Game()
     fromGame = true
-    finder[name](finder)
+    finder:UpdateResults()
     fromGame = false
 end
 local chunk = assert(loadfile("NaowhForever_QoL/Questing/FinderRoles.lua"))
@@ -229,6 +271,11 @@ local first = #frames
 setfenv(chunk, env)
 chunk()
 local events, boot = frames[first + 1], frames[first + 2]
+local changed = 0
+local was = ns.FinderRolesChanged
+ns.FinderRolesChanged = function() changed = changed + 1 was() end
+local drawn = {}
+ns.FinderRolesRowDrawn = function(entry) drawn[entry] = true end
 
 local function RunTimers()
     local due = timers
@@ -236,19 +283,16 @@ local function RunTimers()
     for _, fn in ipairs(due) do fn() end
 end
 
-local function Row(id, over)
-    local entry = Region()
-    entry.resultID = id
-    entry.Name, entry.PartyIcon, entry.PlaystyleLabel, entry.Highlight = Region(), Region(), Region(), Region()
-    entry.PartyIcon.GetPoint = function() return "TOPLEFT", entry, "TOPLEFT", 8, -14 end
-    entry.Highlight.shown = not over
-    entry.IsMouseOver = function() return over end
-    entry.GetLeft = function() return 0 end
-    entry.GetRight = function() return 445 end
-    entry.GetWidth = function() return 445 end
-    entry.Name.GetLeft = function() return 27 end
-    entry.Name.full = 500
-    return entry
+local function Shown()
+    local ids = {}
+    for _, item in ipairs(box.data.items) do ids[#ids + 1] = item.resultID end
+    return table.concat(ids, " ")
+end
+
+local function RowOf(id)
+    for _, entry in ipairs(box.rows) do
+        if entry.resultID == id then return entry end
+    end
 end
 
 local count = 0
@@ -262,29 +306,31 @@ end)
 Case("off by default: nothing built, hooked or listened to", function()
     boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
     assert(next(events.events) == nil)
-    assert(#rowHooks == 0 and #resultHooks == 0 and #listHooks == 0)
+    assert(#resultHooks == 0 and box == nil)
     assert(blizzardRefreshes == 0)
 end)
 
 Case("on before the Group Finder loads: waits for it", function()
     S.Set("finderRoles", true)
-    assert(events.events.ADDON_LOADED and #rowHooks == 0)
+    assert(events.events.ADDON_LOADED and #resultHooks == 0)
+    assert(events.events.LFG_LIST_SEARCH_RESULT_UPDATED and events.events.ADDON_RESTRICTION_STATE_CHANGED)
 end)
 
-Case("the Group Finder loads: hooks results, the list and rows; tabs open on Groups", function()
+Case("the Group Finder loads: one hook on its results, our list over its list, tabs open on Groups", function()
     env.LFGBrowseFrame = finder
     events.scripts.OnEvent(events, "ADDON_LOADED")
     assert(not events.events.ADDON_LOADED)
-    assert(#rowHooks == 1 and #resultHooks == 1 and #listHooks == 1)
+    assert(#resultHooks == 1 and box and box.view.extent < 72, "compact rows in a view of our own")
+    assert(box.view.template == "LFGBrowseNestedSearchEntryTemplate")
     assert(#tips == 16 and tips[1].title == "Tank" and tips[1].body == "Show players who signed up as Tank.")
     assert(tabBar and #tabBar.items == 2 and tabBar.shownTab == "groups")
+    assert(blizzAlpha.box == 0 and blizzAlpha.bar == 0, "the game's list is faded under ours")
 end)
 
-Case("Groups tab: headers go, groups move up, players and delisted groups leave", function()
-    layouts = 0
-    Game("UpdateResults")
+Case("Groups tab: groups only, players and delisted groups left out, the game's list untouched", function()
+    Game()
     assert(Shown() == "1 4 5 6", "got " .. Shown())
-    assert(layouts == 1, "a rebuild laid the list out " .. layouts .. " times")
+    assert(#touched == 0)
 end)
 
 Case("Groups need Tank: UBRS holds 2 tanks, a 5-player dungeon 1, LBRS on the same map 1", function()
@@ -344,7 +390,7 @@ Case("classes and roles both have to match; a player of unknown class stays", fu
     S.Set("finderRolesDps", true)
     assert(Shown() == "1 2", "got " .. Shown())
     listings[3].class = nil
-    Game("UpdateResults")
+    Game()
     assert(Shown() == "1 2 3", "got " .. Shown())
     listings[3].class = "MAGE"
     S.Set("finderRolesDps", false)
@@ -354,7 +400,7 @@ end)
 
 Case("every listing filtered: the hint says the picks did it", function()
     listings[1].hasSelf, listings[1].roles = false, { dps = true }
-    Game("UpdateResults")
+    Game()
     local hint
     for _, f in ipairs(frames) do
         if f.buttons and f.hint then hint = f.hint end
@@ -366,70 +412,104 @@ Case("every listing filtered: the hint says the picks did it", function()
     popup:Show()
     tabBar.onPick("groups")
     assert(not popup.shown, "the class picker closes on the Groups tab")
+    assert(not hint.shown)
     S.Set("finderClassMAGE", 1)
     assert(Shown() == "1 4 5 6", "class picks leave groups alone")
     S.Set("finderClassMAGE", 0)
 end)
 
-Case("a redraw of the list alone is filtered too", function()
-    Game("UpdateResultList")
+Case("our rows: compact, the game's row scripts and events off, no delist button, decorated", function()
+    local entry = RowOf(4)
+    assert(entry.height and entry.height < 72, "the frame is as tall as its slot")
+    assert(entry.Name.width and entry.Name.width < 445 - 27, "the name stops inside the row")
+    assert(next(entry.events) == nil, "the template's result event is unregistered")
+    assert(entry.scripts.OnEvent == nil)
+    assert(not RowOf(1).DataDisplay.delist, "your own listing has no delist button on our row")
+    assert(entry.Name.text == "Leader4" and entry.ActivityName.text == "Upper Blackrock Spire")
+    assert(drawn[entry] and zoneRows > 0, "the Group Finder and Chat Zones decorate our rows")
+end)
+
+Case("left-click selects a row for the Group Finder's panel, again clears it", function()
+    local entry = RowOf(5)
+    local before = changed
+    entry.scripts.OnClick(entry, "LeftButton")
+    assert(select(2, ns.FinderRolesSelected()) == 5 and entry.Selected.shown)
+    assert(changed > before, "the panel is told")
+    S.Set("finderNeedTank", S.Get("finderNeedTank"))
+    assert(select(2, ns.FinderRolesSelected()) == 5 and RowOf(5).Selected.shown, "a pick change keeps the pick")
+    RowOf(5).scripts.OnClick(RowOf(5), "LeftButton")
+    assert(select(2, ns.FinderRolesSelected()) == nil)
+end)
+
+Case("new results clear the pick, as the game's own list does", function()
+    RowOf(5).scripts.OnClick(RowOf(5), "LeftButton")
+    Game()
+    assert(select(2, ns.FinderRolesSelected()) == nil and not RowOf(5).Selected.shown)
+end)
+
+Case("listings outside the activity filter are dimmed, not left out", function()
+    finder.ActivityDropdown.selectedValues = { 3 }
+    Game()
     assert(Shown() == "1 4 5 6", "got " .. Shown())
+    assert(RowOf(4).Name.red == 0.3 and RowOf(6).Name.red == 1)
+    finder.ActivityDropdown.selectedValues = {}
+    Game()
 end)
 
-Case("rows keep the game's layout: no extent calculator, row frames left alone", function()
-    assert(view.calc == nil, "no extent calculator is set")
-    local entry = Row(4, false)
-    for _, fn in ipairs(rowHooks) do fn(entry) end
-    assert(entry.height == nil and entry.Name.width == nil, "the row frame is not resized")
+Case("right-click opens the game's own menu for the row; your own listing takes no clicks", function()
+    local entry = RowOf(6)
+    local told
+    local menuHook = ns.FinderRolesMenu
+    ns.FinderRolesMenu = function(id) told = id end
+    entry.scripts.OnClick(entry, "RightButton")
+    ns.FinderRolesMenu = menuHook
+    assert(menus[#menus] == 6 and told == 6, "the Group Finder is told which listing the menu is for")
+    local mine = RowOf(1)
+    mine.scripts.OnClick(mine, "LeftButton")
+    mine.scripts.OnClick(mine, "RightButton")
+    assert(select(2, ns.FinderRolesSelected()) == nil and menus[#menus] == 6)
 end)
 
-Case("after a redraw only the row under the mouse keeps its hover wash", function()
-    rowFrames = { Row(4, false), Row(5, true) }
-    Game("UpdateResultList")
-    RunTimers()
-    assert(not rowFrames[1].Highlight.shown, "a stale wash goes")
-    assert(rowFrames[2].Highlight.shown, "the hovered row keeps its wash")
-    rowFrames = {}
+Case("hover washes only the row under the mouse", function()
+    local entry = RowOf(4)
+    entry.scripts.OnEnter(entry)
+    assert(entry.Highlight.shown)
+    entry.scripts.OnLeave(entry)
+    assert(not entry.Highlight.shown)
 end)
 
-Case("a group that delists while shown leaves the list without the game's refresh", function()
-    RunTimers()
+Case("a group that delists while shown leaves our list without the game's refresh", function()
     local before = blizzardRefreshes
     listings[5].isDelisted = true
-    local entry = Row(5, false)
-    for _, fn in ipairs(rowHooks) do fn(entry) end
+    events.scripts.OnEvent(events, "LFG_LIST_SEARCH_RESULT_UPDATED", 5)
     RunTimers()
     assert(Shown() == "1 4 6", "got " .. Shown())
     assert(blizzardRefreshes == before)
     listings[5].isDelisted = nil
-    Game("UpdateResults")
+    Game()
 end)
 
-Case("chat messaging lockdown: the game's list is left untouched", function()
-    S.Set("finderNeedTank", true)
+Case("chat lockdown: our list goes, the game's list comes back, and returns after", function()
+    RowOf(4).scripts.OnClick(RowOf(4), "LeftButton")
+    events.scripts.OnEvent(events, "ADDON_RESTRICTION_STATE_CHANGED", 5, 1)
+    assert(blizzAlpha.box == 1 and blizzAlpha.bar == 1)
+    assert(ns.FinderRolesSelected() == false and select(2, ns.FinderRolesSelected()) == nil)
+    events.scripts.OnEvent(events, "ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
+    assert(blizzAlpha.box == 0 and ns.FinderRolesSelected())
     lockdown = true
-    layouts = 0
-    Game("UpdateResults")
-    assert(Shown() == "1 Groups Players", "got " .. Shown())
-    assert(layouts == 0, "nothing was removed or inserted")
-    local entry = Row(5, false)
-    listings[5].isDelisted = true
-    for _, fn in ipairs(rowHooks) do fn(entry) end
-    RunTimers()
-    assert(Shown() == "1 Groups Players", "a delisting does not rebuild either, got " .. Shown())
-    listings[5].isDelisted = nil
+    Game()
+    assert(blizzAlpha.box == 1 and not ns.FinderRolesSelected(), "the lockdown check covers a redraw too")
     lockdown = false
-    Game("UpdateResults")
-    assert(Shown() == "1 5", "filters again once lockdown ends")
-    S.Set("finderNeedTank", false)
+    Game()
+    assert(Shown() == "1 4 5 6", "got " .. Shown())
 end)
 
-Case("switched off: the list is left as the game builds it, events dropped", function()
+Case("switched off: our list goes, the game's list is as it was, events dropped", function()
     S.Set("finderRoles", false)
-    assert(Shown() == "1 Groups Players", "the game's headers come back, got " .. Shown())
-    assert(#root.nodes[2].nodes == 4 and #root.nodes[3].nodes == 2, "with every listing under them")
-    assert(view.calc == nil, "the extent calculator is removed")
+    assert(blizzAlpha.box == 1 and blizzAlpha.bar == 1)
+    assert(not ns.FinderRolesSelected())
     assert(next(events.events) == nil)
+    assert(#touched == 0, "the game's list was never read or written past its fade")
     for _, fn in ipairs(applyHooks) do fn() end
 end)
 

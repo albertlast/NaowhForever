@@ -42,6 +42,10 @@ local mode
 local picked = { browse = TAB_GROUP, listing = TAB_LISTING }
 
 function UI.Selected()
+    if ns.FinderRolesSelected then
+        local shown, id = ns.FinderRolesSelected()
+        if shown then return id and Listings.ById(id) end
+    end
     local selection = LFGBrowseFrame.selectionBehavior
     if not selection:HasSelection() then return nil end
     local node = selection:GetSelectedElementData()[1]
@@ -211,6 +215,15 @@ local function BuildApply()
         local entry = UI.Selected()
         if entry and entry.leader and GF.Filter.Solo(entry) then GF.Whispers.Invited(entry.leader) end
     end)
+    if ns.FinderRolesMenu then
+        local menuID
+        hooksecurefunc(ns, "FinderRolesMenu", function(id) menuID = id end)
+        hooksecurefunc(C_PartyInfo, "InviteUnit", function(name)
+            local entry = menuID and Listings.ById(menuID)
+            menuID = nil
+            if entry and entry.leader == name and GF.Filter.Solo(entry) then GF.Whispers.Invited(name) end
+        end)
+    end
 end
 
 local function PaintApply()
@@ -290,6 +303,7 @@ local function Install()
         frame:HookScript("OnHide", Panel.Refresh)
     end
     hooksecurefunc(LFGBrowseFrame, "UpdateButtonState", Panel.Refresh)
+    if ns.FinderRolesChanged then hooksecurefunc(ns, "FinderRolesChanged", Panel.Refresh) end
     Panel.Refresh()
     UI.Rows.Refresh()
 end

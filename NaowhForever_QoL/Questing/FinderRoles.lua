@@ -32,6 +32,15 @@ local SKIP_RGB = { r = 0.9, g = 0.25, b = 0.2 }
 local CLASS_ATLAS = "groupfinder-icon-class-%s"
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
+local ROW_TEMPLATE = "LFGBrowseNestedSearchEntryTemplate"
+local LIST_RAISE = 10
+local BAR_X, BAR_TOP, BAR_BOTTOM = 2, -4, 2
+local FADED = 0
+local LEVEL_GAP, NEWCOMER_GAP = 4, 2
+local MAX_TIP_MEMBERS = 10
+local TIP_ANCHOR = "ANCHOR_RIGHT"
+local DIMMED = { r = 0.3, g = 0.3, b = 0.3 }
+
 local TANK = { field = "tank", remaining = "TANK_REMAINING", atlas = "UI-LFG-RoleIcon-Tank-Micro-GroupFinder", name = "Tank" }
 local HEALER = { field = "healer", remaining = "HEALER_REMAINING", atlas = "UI-LFG-RoleIcon-Healer-Micro-GroupFinder", name = "Healer" }
 local DAMAGE = { field = "dps", remaining = "DAMAGER_REMAINING", atlas = "UI-LFG-RoleIcon-DPS-Micro-GroupFinder", name = "Damage" }
@@ -58,11 +67,17 @@ local function ClassKey(class)
 end
 for _, class in ipairs(CLASSES) do pickKeys[ClassKey(class)] = true end
 
-local finder, row
+local finder, row, list
+local selectedID
+local chatLocked = false
 local events = CreateFrame("Frame")
 
 local function On()
     return S.Get("enabled") and S.Get("finderRoles") and not ns.GamepadStandDown()
+end
+
+local function Active()
+    return On() and not chatLocked and not C_ChatInfo.InChatMessagingLockdown()
 end
 
 local function AnyPicked(set)
@@ -213,112 +228,391 @@ local function Visible(resultID)
     return not AnyPicked(NEEDS) or GroupWanted(resultID, info)
 end
 
-local built = {}
-local builtRoot
+local COMPACT_H = 42
+local TOP_Y = -4
+local NAME_MID = -10
+local ACTIVITY_MID = -30
+local EDGE_X = -26
+local COUNTS_EDGE = -2
+local NAME_END_GAP = 6
+local NAME_LINE = { { key = "Level", gap = 4, text = true }, { key = "ClassIcon", gap = 3 },
+    { key = "DiscordIcon", gap = 4 }, { key = "NewPlayerFriendlyIcon", gap = 2 } }
 
-local function Stash(root)
-    if root == builtRoot then return end
-    builtRoot = root
-    wipe(built)
-    for _, node in ipairs(root:GetNodes()) do
-        local entry = { data = node:GetData(), children = {} }
-        for _, child in ipairs(node:GetNodes()) do entry.children[#entry.children + 1] = child:GetData() end
-        built[#built + 1] = entry
+local function NameTail(entry)
+    local tail = NAME_END_GAP
+    for _, part in ipairs(NAME_LINE) do
+        local piece = entry[part.key]
+        if piece and piece:IsShown() then
+            local w = Plain(part.text and piece:GetStringWidth() or piece:GetWidth()) or 0
+            tail = tail + part.gap + w
+        end
     end
+    return tail
 end
+local PLAYSTYLE_GAP = 16
 
-local function Wanted(data)
-    return type(data) == "table" and data.resultID and Visible(data.resultID)
-end
+local INSET_MAX = 60
+local iconInset
 
-local rebuilding = false
-
-local function Rebuild()
-    if rebuilding or not finder or C_ChatInfo.InChatMessagingLockdown() then return end
-    local provider = finder.ScrollBox:GetDataProvider()
-    local root = provider and provider.GetRootNode and provider:GetRootNode()
-    if not (root and root == builtRoot and provider.Insert and provider.Remove) then return end
-    rebuilding = true
-    local view = finder.ScrollBox:GetView()
-    view:DetachDataProviderCallbacks()
-    local nodes = root:GetNodes()
-    for i = #nodes, 1, -1 do provider:Remove(nodes[i]) end
-    local on = On()
-    for _, entry in ipairs(built) do
-        if entry.data.resultID then
-            if not on or Wanted(entry.data) then provider:Insert(entry.data) end
-        elseif on then
-            for _, data in ipairs(entry.children) do
-                if Wanted(data) then provider:Insert(data) end
+local function RightmostShown(frame, best)
+    for _, parts in ipairs({ { frame:GetRegions() }, { frame:GetChildren() } }) do
+        for _, part in ipairs(parts) do
+            if part:IsVisible() then
+                if part.GetChildren then
+                    best = RightmostShown(part, best)
+                else
+                    local right = Plain(part:GetRight())
+                    if right then
+                        right = right * part:GetEffectiveScale()
+                        if not best or right > best then best = right end
+                    end
+                end
             end
+        end
+    end
+    return best
+end
+
+local function FirstText(frame)
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region:GetObjectType() == "FontString" and region:IsShown() then
+            local text = Plain(region:GetText())
+            if text and text ~= "" then return region end
+        end
+    end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child:IsShown() then
+            local found = FirstText(child)
+            if found then return found end
+        end
+    end
+end
+
+local function LeftmostGlyph(frame, best)
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region:GetObjectType() == "FontString" and region:IsVisible() then
+            local text = Plain(region:GetText())
+            local left, width, used = Plain(region:GetLeft()), Plain(region:GetWidth()), Plain(region:GetStringWidth())
+            if text and text ~= "" and left and width and used then
+                local justify = region:GetJustifyH()
+                if justify == "RIGHT" then left = left + width - used
+                elseif justify == "CENTER" then left = left + (width - used) / 2 end
+                left = left * region:GetEffectiveScale()
+                if not best or left < best then best = left end
+            end
+        end
+    end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child:IsVisible() then best = LeftmostGlyph(child, best) end
+    end
+    return best
+end
+
+local function RolesLabel(display)
+    local solo = display and display.Solo
+    if not (solo and solo:IsShown()) then return nil end
+    return FirstText(solo)
+end
+
+local function CompactRow(entry)
+    entry:SetHeight(COMPACT_H)
+    local point, rel, relPoint, x = entry.PartyIcon:GetPoint(1)
+    if point then
+        entry.PartyIcon:ClearAllPoints()
+        entry.PartyIcon:SetPoint(point, rel, relPoint, x, TOP_Y)
+    end
+    local display = entry.DataDisplay
+    local scale = Plain(display:GetScale()) or 1
+    display:ClearAllPoints()
+    display:SetPoint("RIGHT", entry, "TOPRIGHT", COUNTS_EDGE / scale, ACTIVITY_MID / scale)
+    local style = entry.PlaystyleLabel
+    local styleW = 0
+    local counts = display.RoleCount
+    local rowScale = entry:GetEffectiveScale()
+    if not iconInset and counts and counts:IsVisible() then
+        local blockRight, iconRight = Plain(counts:GetRight()), RightmostShown(counts)
+        if blockRight and iconRight then
+            local inset = blockRight * counts:GetEffectiveScale() - iconRight
+            if inset >= 0 and inset < INSET_MAX * rowScale then iconInset = inset end
+        end
+    end
+    local inset = (iconInset or 0) / rowScale
+    local anchor, dx = RolesLabel(display), 0
+    if not anchor and counts and counts:IsVisible() then
+        local glyph, blockLeft = LeftmostGlyph(counts), Plain(counts:GetLeft())
+        if glyph and blockLeft then
+            anchor, dx = counts, (glyph - blockLeft * counts:GetEffectiveScale()) / rowScale
+        end
+    end
+    style:ClearAllPoints()
+    if anchor then
+        style:SetPoint("LEFT", anchor, "LEFT", dx, NAME_MID - ACTIVITY_MID)
+        style:SetJustifyH("LEFT")
+        local text = Plain(style:GetText())
+        local anchorLeft, rowRight = Plain(anchor:GetLeft()), Plain(entry:GetRight())
+        if style:IsShown() and text and text ~= "" and anchorLeft and rowRight then
+            local fromRight = rowRight - anchorLeft * anchor:GetEffectiveScale() / rowScale - dx
+            styleW = math.max(fromRight, Plain(style:GetStringWidth()) or 0) + PLAYSTYLE_GAP
+        end
+    else
+        if counts then
+            style:SetPoint("RIGHT", counts, "RIGHT", -inset, NAME_MID - ACTIVITY_MID)
         else
-            local header = provider:Insert(entry.data)
-            for _, data in ipairs(entry.children) do header:Insert(data) end
+            style:SetPoint("RIGHT", entry, "TOPRIGHT", EDGE_X, NAME_MID)
+        end
+        style:SetJustifyH("RIGHT")
+        local text = Plain(style:GetText())
+        if style:IsShown() and text and text ~= "" then
+            styleW = (Plain(style:GetStringWidth()) or 0) + PLAYSTYLE_GAP - EDGE_X - inset
         end
     end
-    view:AttachDataProviderCallbacks()
-    provider:Invalidate()
-    rebuilding = false
+    if ns.ChatZonesFinderRow then ns.ChatZonesFinderRow(entry) end
+    local full = Plain(entry.Name:GetUnboundedStringWidth())
+    local left, rowLeft, rowW = Plain(entry.Name:GetLeft()), Plain(entry:GetLeft()), Plain(entry:GetWidth())
+    if full and left and rowLeft and rowW then
+        local room = rowW - (left - rowLeft) - styleW - NameTail(entry)
+        entry.Name:SetWidth(math.max(1, math.min(full + 1, room)))
+    end
 end
 
-local function Prune()
-    if not finder then return end
-    local provider = finder.ScrollBox:GetDataProvider()
-    local root = provider and provider.GetRootNode and provider:GetRootNode()
-    if not (root and root.GetNodes) then return end
-    Stash(root)
-    if On() then Rebuild() end
-end
-
-local rebuildQueued = false
-local QueueRebuild
-
-local sweepQueued = false
-
-local function SweepHighlights()
-    sweepQueued = false
-    if not (finder and finder:IsShown()) then return end
-    local inList = finder.ScrollBox:IsMouseOver()
-    for _, entry in finder.ScrollBox:EnumerateFrames() do
-        local wash = entry.Highlight
-        if wash and entry.resultID then
-            local over = inList and entry:IsShown() and entry:IsMouseOver()
-            if wash:IsShown() ~= over then wash:SetShown(over) end
+local function ActivityText(info, mine)
+    if info.hasSelf then return LFG_SELF_LISTING, LIGHTGREEN_FONT_COLOR end
+    local shown, matched = info.activityIDs, false
+    if mine then
+        local same = {}
+        for _, id in ipairs(mine.activityIDs) do
+            if tContains(info.activityIDs, id) then same[#same + 1] = id end
         end
+        if #same > 0 then shown, matched = same, true end
     end
-end
-
-local function QueueSweep()
-    if sweepQueued then return end
-    sweepQueued = true
-    C_Timer.After(0, SweepHighlights)
-end
-
-local function RowUpdated(entry)
-    if not On() then return end
-    QueueSweep()
-    if not entry.resultID or rebuildQueued then return end
-    local info = Readable(C_LFGList.GetSearchResultInfo(entry.resultID))
-    local delisted = info and info.isDelisted
-    local mine = info and info.hasSelf
-    if not issecretvalue(delisted) and delisted and (issecretvalue(mine) or not mine) then QueueRebuild() end
-end
-
-local function AllHidden()
-    local results = finder.results
-    if finder.searching or finder.searchFailed or not results or #results == 0
-        or C_ChatInfo.InChatMessagingLockdown() then return false end
-    for i = 1, #results do
-        if Visible(results[i]) then return false end
+    local color = matched and BRIGHTBLUE_FONT_COLOR or GRAY_FONT_COLOR
+    if #shown == 1 then
+        return LFGUtil_GetActivityInfoName(C_LFGList.GetActivityInfoTable(shown[1])), color
     end
+    return (matched and LFGBROWSE_ACTIVITY_MATCHING_COUNT or LFGBROWSE_ACTIVITY_COUNT):format(#shown), color
+end
+
+local function MatchesFilters(info)
+    local dropdown = finder.ActivityDropdown
+    if #dropdown.selectedValues == 0 then return true end
+    for _, id in ipairs(info.activityIDs) do
+        if dropdown:ValueIsSelected(id) then return true end
+    end
+    return false
+end
+
+local function Fill(entry)
+    local id = entry.resultID
+    local info = Readable(C_LFGList.GetSearchResultInfo(id))
+    if not info then
+        entry:Hide()
+        return false
+    end
+    entry:Show()
+    local solo = info.numMembers == 1
+    local member = solo and Readable(C_LFGList.GetSearchResultPlayerInfo(id, 1))
+    entry.PartyIcon:SetShown(not solo)
+    local known = member and member.classFilename and member.level
+    if known then
+        entry.Level:SetText(LEVEL_ABBR .. " " .. member.level)
+        entry.ClassIcon:SetAtlas(CLASS_ATLAS:format(member.classFilename:lower()), false)
+    end
+    entry.Level:SetShown(known and true or false)
+    entry.ClassIcon:SetShown(known and true or false)
+    if solo then
+        entry.Name:SetPoint("TOPLEFT", entry.PartyIcon, "TOPLEFT", entry.NameSoloOffsetX, entry.NameSoloOffsetY)
+        entry.NewPlayerFriendlyIcon:SetPoint("LEFT", entry.ClassIcon, "RIGHT", NEWCOMER_GAP, 0)
+    else
+        entry.Name:SetPoint("TOPLEFT", entry.PartyIcon, "TOPRIGHT", entry.NameGroupOffsetX, entry.NameGroupOffsetY)
+        entry.NewPlayerFriendlyIcon:SetPoint("LEFT", entry.DiscordIcon or entry.Name, "RIGHT", NEWCOMER_GAP, 0)
+    end
+    entry.isDelisted, entry.hasSelf = info.isDelisted, info.hasSelf
+    local text, color = ActivityText(info, C_LFGList.GetActiveEntryInfo())
+    local leader = Readable(C_LFGList.GetSearchResultLeaderInfo(id))
+    local nameColor = leader and leader.classFilename and RAID_CLASS_COLORS[leader.classFilename] or NORMAL_FONT_COLOR
+    local levelColor = GRAY_FONT_COLOR
+    if not MatchesFilters(info) then nameColor, levelColor, color = DIMMED, DIMMED, DIMMED end
+    entry.Name:SetWidth(0)
+    entry.Name:SetText(info.leaderName)
+    entry.Name:SetTextColor(nameColor.r, nameColor.g, nameColor.b)
+    local discord = info.voiceMode == Enum.LFGEntryVoiceMode.Discord
+    if entry.DiscordIcon then
+        entry.DiscordIcon:SetShown(discord)
+        entry.Level:SetPoint("BOTTOMLEFT", discord and entry.DiscordIcon or entry.Name, "BOTTOMRIGHT", LEVEL_GAP, 0)
+    end
+    entry.Level:SetTextColor(levelColor.r, levelColor.g, levelColor.b)
+    entry.ActivityName:SetText(text)
+    entry.ActivityName:SetTextColor(color.r, color.g, color.b)
+    entry.PlaystyleLabel:SetText(info.generalPlaystyle and GetGeneralPlaystyleString(info.generalPlaystyle) or "")
+    entry.NewPlayerFriendlyIcon:SetShown(info.newPlayerFriendly and true or false)
+    local displayType, maxPlayers = LFGBrowseUtil_GetBestDisplayTypeForActivityIDs(info.activityIDs)
+    LFGBrowseGroupDataDisplay_Update(entry.DataDisplay, displayType, maxPlayers,
+        C_LFGList.GetSearchResultMemberCounts(id), info.isDelisted, solo, member and member.lfgRoles,
+        info.comment, info.hasSelf)
     return true
 end
 
-local function UpdateHint()
-    row.hint:SetShown(AllHidden())
+local function Paint(entry)
+    local picked = entry.resultID == selectedID
+    entry.Selected:SetShown(picked)
+    entry.Highlight:SetShown(not picked and entry:IsMouseOver())
 end
 
-local function Paint(button)
+local function ShowTip(entry)
+    if not Parts.Tip(entry, TIP_ANCHOR) then return end
+    local id = entry.resultID
+    local info = Readable(C_LFGList.GetSearchResultInfo(id))
+    local name = info and Plain(info.leaderName)
+    if not name then
+        GameTooltip:Hide()
+        return
+    end
+    GameTooltip:SetText(name)
+    local activity = Plain(entry.ActivityName:GetText())
+    if activity then GameTooltip:AddLine(activity) end
+    local comment = Plain(info.comment)
+    if comment and comment ~= "" then
+        GameTooltip:AddLine(comment, LIGHTGRAY_FONT_COLOR.r, LIGHTGRAY_FONT_COLOR.g, LIGHTGRAY_FONT_COLOR.b, true)
+    end
+    local members = Plain(info.numMembers) or 0
+    for i = 1, math.min(members, MAX_TIP_MEMBERS) do
+        local p = Readable(C_LFGList.GetSearchResultPlayerInfo(id, i))
+        local who, level = p and Plain(p.name), p and Plain(p.level)
+        if who then
+            local color = RAID_CLASS_COLORS[Plain(p.classFilename) or ""] or NORMAL_FONT_COLOR
+            local right = level and (LEVEL_ABBR .. " " .. level) or ""
+            local zone = ns.ChatZonesMemberZone and ns.ChatZonesMemberZone(who, p.areaName)
+            if zone then right = right .. "  " .. zone end
+            GameTooltip:AddDoubleLine(who, right, color.r, color.g, color.b,
+                GRAY_FONT_COLOR.r, GRAY_FONT_COLOR.g, GRAY_FONT_COLOR.b)
+        end
+    end
+    GameTooltip:Show()
+end
+
+local function OnRowEnter(entry)
+    if not entry.Selected:IsShown() then entry.Highlight:Show() end
+    ShowTip(entry)
+end
+
+local function OnRowLeave(entry)
+    entry.Highlight:Hide()
+    GameTooltip:Hide()
+end
+
+local function ForEachRow(fn)
+    if list then list.box:ForEachFrame(fn) end
+end
+
+local function OnRowClick(entry, button)
+    if entry.isDelisted or entry.hasSelf then return end
+    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+    if button == "RightButton" then
+        ns.FinderRolesMenu(entry.resultID)
+        finder:CreateSearchEntryMenu(entry)
+        return
+    end
+    selectedID = selectedID ~= entry.resultID and entry.resultID or nil
+    ForEachRow(Paint)
+    ns.FinderRolesChanged()
+end
+
+local function Prepare(entry)
+    if entry.nfFinder then return end
+    entry.nfFinder = true
+    entry:UnregisterAllEvents()
+    entry:SetScript("OnEvent", nil)
+    entry:SetScript("OnClick", OnRowClick)
+    entry:SetScript("OnEnter", OnRowEnter)
+    entry:SetScript("OnLeave", OnRowLeave)
+    entry.DataDisplay.showDelistButton = false
+end
+
+local function Draw(entry)
+    if not Fill(entry) then return end
+    if ns.ChatZonesFinderRow then ns.ChatZonesFinderRow(entry) end
+    CompactRow(entry)
+    Paint(entry)
+    if GameTooltip:GetOwner() == entry then ShowTip(entry) end
+    ns.FinderRolesRowDrawn(entry)
+end
+
+local function InitRow(entry, data)
+    Prepare(entry)
+    entry.resultID = data.resultID
+    Draw(entry)
+end
+
+local function AllHidden(shown)
+    local results = finder.results
+    if shown > 0 or finder.searching or finder.searchFailed or not results or #results == 0 then return false end
+    return true
+end
+
+local function Redraw()
+    if not list then return end
+    local active = Active()
+    finder.ScrollBox:SetAlpha(active and FADED or 1)
+    finder.ScrollBar:SetAlpha(active and FADED or 1)
+    list:SetShown(active)
+    if not active then
+        row.hint:Hide()
+        if selectedID then
+            selectedID = nil
+            ns.FinderRolesChanged()
+        end
+        return
+    end
+    local data = CreateDataProvider()
+    local kept = false
+    if not (finder.searching or finder.searchFailed) then
+        for _, id in ipairs(finder.results or {}) do
+            if Visible(id) then
+                data:Insert({ resultID = id })
+                kept = kept or id == selectedID
+            end
+        end
+    end
+    if not kept then selectedID = nil end
+    list.box:SetDataProvider(data, ScrollBoxConstants.RetainScrollPosition)
+    row.hint:SetShown(AllHidden(data:GetSize()))
+    ns.FinderRolesChanged()
+end
+
+local function OnResults()
+    selectedID = nil
+    Redraw()
+end
+
+local rebuildQueued = false
+
+local function Rebuilt()
+    rebuildQueued = false
+    Redraw()
+end
+
+local function QueueRebuild()
+    if rebuildQueued then return end
+    rebuildQueued = true
+    C_Timer.After(0, Rebuilt)
+end
+
+local function OnResultUpdated(id)
+    if not (list and list:IsShown() and Active()) then return end
+    for _, entry in list.box:EnumerateFrames() do
+        if entry.resultID == id then
+            local info = Readable(C_LFGList.GetSearchResultInfo(id))
+            if not info or (Plain(info.isDelisted) and not Plain(info.hasSelf)) then
+                QueueRebuild()
+            else
+                Draw(entry)
+            end
+            return
+        end
+    end
+end
+
+local function PaintButton(button)
     local picked = S.Get(button.pick.key)
     local edge = picked and ns.THEME.accent or ns.THEME.line
     button.edge:SetColor(edge.r, edge.g, edge.b, 1)
@@ -347,7 +641,7 @@ local function PaintClasses()
 end
 
 local function PaintRow()
-    for _, button in ipairs(row.buttons) do Paint(button) end
+    for _, button in ipairs(row.buttons) do PaintButton(button) end
     PaintClasses()
     if tab ~= SOLO then row.classes:Hide() end
     for _, part in ipairs(PLAYERS.parts) do part:SetShown(tab == SOLO) end
@@ -357,35 +651,7 @@ end
 
 local function Refresh()
     PaintRow()
-    if not finder:IsShown() or finder.searching then return end
-    Rebuild()
-    UpdateHint()
-    if On() then QueueSweep() end
-end
-
-function QueueRebuild()
-    rebuildQueued = true
-    C_Timer.After(0, function()
-        rebuildQueued = false
-        Refresh()
-    end)
-end
-
-local function AfterUpdate()
-    Prune()
-    UpdateHint()
-    if On() then
-        SweepHighlights()
-        QueueSweep()
-    end
-end
-
-local function AfterListUpdate()
-    Prune()
-    if On() then
-        SweepHighlights()
-        QueueSweep()
-    end
+    Redraw()
 end
 
 local function OnClick(button)
@@ -499,27 +765,76 @@ local function MakeRow()
     row.hint:Hide()
 end
 
+local function MakeList()
+    local blizz = finder.ScrollBox
+    list = CreateFrame("Frame", nil, finder)
+    list:SetPoint("TOPLEFT", finder, "TOPLEFT", blizz.AnchorOffsetLeft, blizz.AnchorOffsetTop)
+    list:SetPoint("BOTTOMRIGHT", finder, "BOTTOMRIGHT", blizz.AnchorOffsetRight, blizz.AnchorOffsetBottom)
+    list:SetFrameLevel(blizz:GetFrameLevel() + LIST_RAISE)
+    list:EnableMouse(true)
+    list.box = CreateFrame("Frame", nil, list, "WowScrollBoxList")
+    list.box:EnableMouse(true)
+    list.bar = CreateFrame("EventFrame", nil, list, "MinimalScrollBar")
+    list.bar:SetPoint("TOPLEFT", list.box, "TOPRIGHT", BAR_X, BAR_TOP)
+    list.bar:SetPoint("BOTTOMLEFT", list.box, "BOTTOMRIGHT", 0, BAR_BOTTOM)
+    local view = CreateScrollBoxListLinearView()
+    view:SetElementExtent(COMPACT_H)
+    view:SetElementInitializer(ROW_TEMPLATE, InitRow)
+    ScrollUtil.InitScrollBoxListWithScrollBar(list.box, list.bar, view)
+    local withBar = {
+        CreateAnchor("TOPLEFT", list, "TOPLEFT"),
+        CreateAnchor("BOTTOMRIGHT", list, "BOTTOMRIGHT", -blizz.ScrollBarWidth, 0),
+    }
+    local withoutBar = { withBar[1], CreateAnchor("BOTTOMRIGHT", list, "BOTTOMRIGHT") }
+    ScrollUtil.AddManagedScrollBarVisibilityBehavior(list.box, list.bar, withBar, withoutBar)
+    list:Hide()
+end
+
 local function HookFinder()
     if finder then return end
     local frame = _G.LFGBrowseFrame
     if not frame then return end
     finder = frame
-    hooksecurefunc(finder, "UpdateResults", AfterUpdate)
-    if finder.UpdateResultList then hooksecurefunc(finder, "UpdateResultList", AfterListUpdate) end
-    if _G.LFGBrowseSearchEntry_Update then hooksecurefunc("LFGBrowseSearchEntry_Update", RowUpdated) end
+    hooksecurefunc(finder, "UpdateResults", OnResults)
     MakeRow()
+    MakeList()
     finder:HookScript("OnHide", function() row.classes:Hide() end)
 end
 
-local function OnEvent()
-    HookFinder()
-    if finder then
-        events:UnregisterEvent("ADDON_LOADED")
-        Refresh()
+local function OnEvent(_, event, ...)
+    if event == "ADDON_LOADED" then
+        HookFinder()
+        if finder then
+            events:UnregisterEvent("ADDON_LOADED")
+            Refresh()
+        end
+    elseif event == "LFG_LIST_SEARCH_RESULT_UPDATED" then
+        OnResultUpdated(...)
+    elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
+        local kind, state = ...
+        if kind == Enum.AddOnRestrictionType.Chat then
+            chatLocked = state ~= Enum.AddOnRestrictionState.Inactive
+            Redraw()
+        end
     end
 end
 
 events:SetScript("OnEvent", OnEvent)
+
+function ns.FinderRolesSelected()
+    local shown = list ~= nil and list:IsShown()
+    return shown, shown and selectedID or nil
+end
+
+function ns.FinderRolesEachRow(fn)
+    if list and list:IsShown() then ForEachRow(fn) end
+end
+
+function ns.FinderRolesChanged() end
+
+function ns.FinderRolesRowDrawn() end
+
+function ns.FinderRolesMenu() end
 
 local function Apply()
     if not On() then
@@ -530,6 +845,9 @@ local function Apply()
         end
         return
     end
+    chatLocked = false
+    events:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
+    events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     HookFinder()
     if not finder then
         events:RegisterEvent("ADDON_LOADED")

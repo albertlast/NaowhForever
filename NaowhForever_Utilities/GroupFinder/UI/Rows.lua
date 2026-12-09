@@ -298,12 +298,14 @@ end
 
 function Rows.Refresh()
     LFGBrowseFrame.ScrollBox:ForEachFrame(Decorate)
+    if ns.FinderRolesEachRow then ns.FinderRolesEachRow(Decorate) end
 end
 
 function Rows.Hook()
     if hooked then return end
     hooked = true
     hooksecurefunc("LFGBrowseSearchEntry_Update", Decorate)
+    if ns.FinderRolesRowDrawn then hooksecurefunc(ns, "FinderRolesRowDrawn", Decorate) end
 end
 
 for _, what in ipairs({ "card", "filter", "received", "declined", "invitedAs", "applied", "group", "asked", "players" }) do

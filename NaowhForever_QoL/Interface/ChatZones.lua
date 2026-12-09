@@ -375,6 +375,7 @@ local function UpdateRow(entry)
     fs:SetText(zone)
     fs:Show()
 end
+ns.ChatZonesFinderRow = UpdateRow
 
 local function LineRight(row)
     local right = row.Level and row.Level:IsShown() and row.Level:GetRight() or 0
@@ -421,6 +422,13 @@ local function ShowMemberZone(row, zones, right)
     fs:SetText(zone)
     fs:Show()
     return fs:GetStringWidth()
+end
+
+function ns.ChatZonesMemberZone(name, areaName)
+    if not FinderOn() then return nil end
+    if areaName and not Secret(areaName) and areaName ~= "" then return areaName end
+    local cached = Fresh(Key(name))
+    return cached and cached.zone
 end
 
 local function UpdateTooltip(tip, resultID)

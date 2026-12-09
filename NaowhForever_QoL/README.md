@@ -966,19 +966,34 @@ NaowhForever_QoL/
   is skipped, and a row or tooltip whose zone or size is secret shows none.
 - Group Finder Roles splits the Group Finder into a Groups and a Players tab, each with its own role
   buttons, because the game's collapsible Groups and Players headers hid results when folded and a
-  single list mixed groups with players looking for one. The list is a tree (your listing, then each
-  header over its rows). After each `UpdateResults`/`UpdateResultList` the tree the game built is
-  remembered (each node's data, which is the game's own table), then the top level is emptied and
-  the open tab's matching rows are inserted back flat, with no headers. Listings that do not match
-  are left out rather than hidden: a hidden row keeps its place, and with most rows hidden the
-  matches ended up below a long run of blank rows, out of sight. A pick or tab change, or a row that
-  delists while shown, rebuilds from the remembered tree; switching off puts the headers back. Each
-  insert or remove lays the whole list out again at once, so the view's data callbacks are detached for
-  the rebuild and the list is invalidated once at the end. The
-  Group Finder's own `UpdateResults` is never called from addon code: an earlier build did, and what
-  it wrote was then tainted, so listing a group made the game block the Group Finder's
-  `C_LFGList.Search` (ADDON_ACTION_BLOCKED). Your own listing shows on both tabs, and delisted
-  listings are left out.
+  single list mixed groups with players looking for one. The open tab's matching rows are shown in a
+  list of our own (a ScrollBox with its own data provider, view and selection) laid over the game's,
+  built from `LFGBrowseFrame.results` after each `UpdateResults`. The game's list and scroll bar are
+  only faded with SetAlpha and never read or written past that. The game's finder is a secure addon,
+  and any value addon code writes into its list (data provider inserts and removes, the view's data
+  callbacks, an element extent calculator) is tainted: the game's next search from its own
+  `LFG_LIST_ACTIVE_ENTRY_UPDATE` was then blocked when a group was listed (ADDON_ACTION_BLOCKED on
+  `C_LFGList.Search`). For the same reason the Group Finder's own `UpdateResults` is never called
+  from addon code. Listings that do not match are left out rather than hidden. A pick or tab change,
+  or a row that delists while shown, rebuilds our list; switching off shows the game's list again.
+  Your own listing shows on both tabs, and delisted listings are left out.
+- Our rows use the game's `LFGBrowseNestedSearchEntryTemplate` for its look, with the template's events
+  and scripts taken off and the row filled by our own code. The game's `LFGBrowseSearchEntry_Update`
+  is not called: its hover path drives the game's shared member tooltip and its frame pool, so the
+  tooltip is GameTooltip, with Zones in Group Finder's member zones (`ns.ChatZonesMemberZone`).
+  Chat Zones is run before a row is laid out as well as after, since it scales the counts block
+  that the layout places. Listings outside the game's activity filter are dimmed as the game's rows
+  are. The template's delist button is off (`showDelistButton`): its click would run the game's
+  delist and search from addon code. Left-click picks a row for the Group Finder module's Picked
+  Group and Apply; the pick clears on each new result list, as the game's selection does.
+  Right-click opens the game's own row menu (`LFGBrowseFrame:CreateSearchEntryMenu`) with Send
+  Message, Group Invite and Report; it runs from addon code, so Send Message can taint the chat box.
+  The game's Send Message and Group Invite buttons have no selection while our list shows, and your
+  own listing takes no clicks there (delist it from the Listing tab).
+- The Group Finder module reads our list through `ns.FinderRolesSelected` (shown, picked ID),
+  `ns.FinderRolesEachRow`, and post-hooks on `ns.FinderRolesChanged`, `ns.FinderRolesRowDrawn` and
+  `ns.FinderRolesMenu` (the listing a right-click menu was opened for),
+  so neither addon needs the other loaded.
 - Class picks are on the Players tab only, behind a button after the role buttons that opens the nine
   classes: there is no room for a second row under the tabs without moving the game's list, which
   would be another write to its frames. A click cycles a class through show only, hide and off; a
@@ -993,18 +1008,22 @@ NaowhForever_QoL/
   activity's `maxNumPlayers`. Forever's `*_REMAINING` counts still offered a tank spot to UBRS groups
   that had 2 tanks. Not the map: Lower and Upper Blackrock Spire share map 229. Other sizes use
   `*_REMAINING`.
-- Rows keep the game's height. An earlier build made them compact with an element extent
-  calculator on the list's view; that function, written by the add-on, stayed on the view for the
-  session and every layout ran through it, so the game's own row code was tainted and errored on the
-  secret search results in a battleground.
-- Hovering a listing makes the game refresh it, and the rebuild swaps row frames out from under the
-  mouse without OnLeave or OnEnter, so a hover wash stayed on a reused frame or blinked off the
-  hovered one. After any update, only the row the mouse is over shows its wash, at once and again on
-  the next frame.
+- Rows are compact: the game's row template is 72 px with name, dungeon and playstyle stacked and the
+  role counts centred on the right. Our view makes rows 42 px, and each row frame is set to that
+  height too, since the view spaces rows by the extent but leaves frames at the template's height,
+  so a row's hover and selection wash and its mouse area spilled onto the next.
+  The playstyle sits on the name line and the counts on the dungeon line. On player rows the
+  playstyle starts where the "Roles:" word does; on group rows where the tank count's digits start
+  (the count's justification decides where its letters begin), so it lines up whatever the icons.
+  The counts block is placed with its own scale divided out, since Zones in Group Finder scales it.
+  A name gets the room left before the playstyle and after the level and icons the row really shows
+  (group rows show none of them), instead of the game's fixed cap. Zones in Group Finder measures
+  its zone text against the counts, so it is run again after they move (`ns.ChatZonesFinderRow`),
+  or the zone was cut short.
 - The search results are secret in chat messaging lockdown (`SecretInChatMessagingLockdown`), so
-  while `C_ChatInfo.InChatMessagingLockdown()` is true the list is left as the game builds it, headers
-  and all: a rebuild then would leave add-on-made nodes and callbacks in the game's list, and its next
-  `UpdateResults` would run tainted and error on the secret fields.
+  while `C_ChatInfo.InChatMessagingLockdown()` is true, or `ADDON_RESTRICTION_STATE_CHANGED` says the
+  chat restriction is on, our list and the tabs' filtering step aside and the game's list shows
+  unfaded; they return when the restriction ends.
 - A guildmate's zone may have changed since the last roster, so guild chat from one not fresh
   asks for the roster again (the game throttles that).
 - The Co-Tank Frame's debuffs go through Blizzard's aura container (`CustomAuraContainerTemplate`),
