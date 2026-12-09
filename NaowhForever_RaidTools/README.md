@@ -1,0 +1,69 @@
+# Raid Tools
+
+Boss reminders shown as text, bars, icons or circles at the times you set from the pull, spoken or
+with a sound; a marker bar with Ready Check and Pull Timer; and the Raid List, a shopping list of
+raid consumables. Its pages sit in their own RAIDING band: Reminders (a page per raid, All Reminders
+and the reminder looks) and Raid Tools (the Marker Bar and the Raid List). Its switches and their
+defaults come from `ns.FEATURES.raidTools`.
+
+## Layout
+
+```
+NaowhForever_RaidTools/
+  NaowhForever_RaidTools.toc   its metadata, and one file line: RaidTools.xml
+  RaidTools.xml                every file, in load order
+  RaidTools.lua                the settings (ns.RaidToolsSettings), the module table (ns.RaidTools, RT) and
+                               the helpers its files share
+  Data/
+    Raids.lua                  Forever's raids, bosses and abilities, written by Tools/build/raid_tools.py
+  Alerts.lua                   the reminders: their saved form, the alert: line Export and Import use, and
+                               which ones load for a fight (RT.Alerts)
+  View/
+    Display.lua                the reminders on screen, their speech and sounds, raid frame glows, and
+                               Size and Move with its Edit panels (RT.Display)
+  Engine.lua                   schedules a boss's reminders from the encounter start; Test pull (RT.Engine)
+  Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
+                               (RT.Probe)
+  Markers.lua                  the marker bar (RT.Markers)
+  RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
+                               when its window opens on its own (RT.RaidList)
+  UI/
+    Widgets.lua                the Raids page's sizes and pieces built from Naowh Forever's own (RT.UI)
+    MoveBar.lua                the bar across the top during Size and Move: kinds to show, Save and Exit
+    TimesList.lua              the editor's list of trigger times
+    Editor.lua                 the reminder editor (RT.Editor)
+    RaidsPage.lua              the raid pages and All Reminders (ns.BuildRaidToolsTab)
+    RaidListWindow.lua         the Raid List window (/nf raidlist)
+    SettingsPage.lua           the settings cards: speech and looks, the marker bar, the Raid List
+  README.md                    this file
+```
+
+## Why
+
+- Forever closes the combat log, so a reminder fires at fixed times counted from `ENCOUNTER_START`
+  and every reminder is cancelled at `ENCOUNTER_END`. The game shows no phase change, so phase 1 is
+  timed from the pull and later phases only run with BigWigs loaded: its `BigWigs_SetStage` message
+  starts that phase's reminders, and phase 1's keep running from the pull. Its loader does not load on
+  demand, so `BigWigsLoader` is there by `PLAYER_LOGIN` whichever addon loaded first.
+- A reminder matches a fight by its encounter ID, or by its boss's name when the boss has no ID yet
+  (`ENCOUNTER_START` passes both). Hyjal Summit and The Barrow Deeps have no IDs or abilities in the
+  Dungeon Journal's data yet; run `python Tools/build/raid_tools.py` once the journal has them.
+- Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
+  Import, never sent over addon messages.
+- The separate addon this replaces (`ForeverRaidTools`) keeps the module off while it is enabled,
+  asked by enable state as it loads, since it may load before or after this one. Its saved
+  reminders do not move over: Export them there and Import them here.
+- The fight probe exists because the game gives no boss timings to read: with it on, each fight's encounter
+  ID and name, yells, emotes, boss casts and timeline events are saved with their time from the pull
+  (`raidTools.probe`, the newest 3000 lines), to set reminder times and fill in `Data/Raids.lua`. It
+  listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`.
+- The reminders are placed in their own Size and Move, not the HUD Editor, so the boss reminders stay
+  apart from the interface's elements; the Marker Bar is an element and stays in the HUD Editor. Size
+  and Move puts the options window away and brings it back on Save and Exit, and a boss pull ends it
+  without bringing the window back. The kinds hidden on its bar are saved in `raidTools.moveHidden`.
+- The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
+  first list is a preset for its class and role. Opened at a day and time, it opens once per day,
+  checked every 30 seconds only while that option is picked.
+- The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,
+  and a change in combat waits for `PLAYER_REGEN_ENABLED`. `IsRaidMarkerActive` can return a secret,
+  so the placed-marker line uses `SetAlphaFromBoolean`.

@@ -654,6 +654,7 @@ L["BiS List"] = true
 L["Blessings"] = true
 L["(%d owned)"] = true
 L["/nf shopping: the Professions Shopping List"] = true
+L["/nf raidlist: the Raid List of raid consumables"] = true
 L["Add an Item"] = true
 L["Add an item above, or click Add to List under a recipe: what you need to buy lands here."] = true
 L["Adds one more."] = true

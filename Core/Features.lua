@@ -405,6 +405,11 @@ ns.FEATURES = {
     raidDebuffs = {
         enabled = false,
     },
+    raidTools = {
+        enabled = true,
+        markerBar = false,
+        raidList = false,
+    },
     trackingReminder = {
         enabled = false,
         trackRacial = true,

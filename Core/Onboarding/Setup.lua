@@ -64,6 +64,8 @@ Setup.ITEMS = {
         blurb = ns.L("A druid's mana while shapeshifted.") },
     raidDebuffs = { addon = "NaowhForever_RaidDebuffs", db = "raidDebuffs", key = "enabled",
         blurb = ns.L("The raid debuffs on your target.") },
+    raidTools = { addon = "NaowhForever_RaidTools", db = "raidTools", key = "enabled",
+        blurb = ns.L("Boss reminders, a marker bar and a raid list.") },
     trackingReminder = { addon = "NaowhForever_TrackingReminder", db = "trackingReminder", key = "enabled",
         blurb = ns.L("Reminds you to turn on tracking.") },
     undermineReal = { addon = "NaowhForever_UndermineReal", db = "undermineReal", key = "enabled",

@@ -1,0 +1,132 @@
+-- Probe.lua: the fight probe, off unless turned on: logs each boss fight's ID and name, its yells, emotes, boss casts and timeline events, timed from the pull, for building reminders (RT.Probe).
+local ns = _G.NaowhForever
+
+local RT = ns.RaidTools
+local S = RT.Settings
+
+local MAX_LINES = 3000
+local BOSS_UNIT = "^boss%d$"
+local SECRET = "<secret>"
+local FIGHT_EVENTS = {
+    "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_RAID_BOSS_EMOTE",
+    "CHAT_MSG_RAID_BOSS_WHISPER", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START",
+    "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "ENCOUNTER_TIMELINE_EVENT_ADDED",
+}
+local CHAT_KIND = {
+    CHAT_MSG_MONSTER_YELL = "yell", CHAT_MSG_MONSTER_EMOTE = "emote", CHAT_MSG_MONSTER_SAY = "say",
+    CHAT_MSG_RAID_BOSS_EMOTE = "boss emote", CHAT_MSG_RAID_BOSS_WHISPER = "boss whisper",
+}
+local CAST_KIND = {
+    UNIT_SPELLCAST_START = "cast start", UNIT_SPELLCAST_SUCCEEDED = "cast", UNIT_SPELLCAST_CHANNEL_START = "channel",
+}
+
+local Probe = {}
+RT.Probe = Probe
+
+local events
+local pulled
+
+local function Show(v)
+    if issecretvalue(v) then return SECRET end
+    return tostring(v)
+end
+
+local function Add(line)
+    local log = RT.Data().probe
+    log[#log + 1] = line
+    if #log > MAX_LINES then table.remove(log, 1) end
+end
+
+local function Log(...)
+    local parts = { ("+%.1f"):format(GetTime() - pulled) }
+    for i = 1, select("#", ...) do parts[#parts + 1] = Show((select(i, ...))) end
+    Add(table.concat(parts, " "))
+end
+
+local function Health(unit)
+    local hp, max = UnitHealth(unit), UnitHealthMax(unit)
+    if issecretvalue(hp) or issecretvalue(max) or not max or max == 0 then return SECRET end
+    return ("%d%%"):format(hp / max * 100)
+end
+
+local function Bosses()
+    for i = 1, 5 do
+        local unit = "boss" .. i
+        if UnitExists(unit) then Log("boss", unit, UnitName(unit), Health(unit)) end
+    end
+end
+
+local function Fight(on)
+    for _, event in ipairs(FIGHT_EVENTS) do
+        if on then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+end
+
+local function OnEvent(_, event, ...)
+    if event == "ENCOUNTER_START" then
+        local encounterID, name, difficulty, size = ...
+        local zone, _, _, _, _, _, _, instanceID = GetInstanceInfo()
+        local version, build = GetBuildInfo()
+        pulled = GetTime()
+        Add(("== %s ENCOUNTER_START id=%s name=%s difficulty=%s size=%s zone=%s instance=%s client=%s.%s"):format(
+            date("%Y-%m-%d %H:%M:%S"), Show(encounterID), Show(name), Show(difficulty), Show(size), Show(zone),
+            Show(instanceID), version, build))
+        Fight(true)
+        Bosses()
+    elseif not pulled then
+        return
+    elseif event == "ENCOUNTER_END" then
+        local encounterID, name, _, _, success = ...
+        Log("ENCOUNTER_END", encounterID, name, success == 1 and "kill" or "wipe")
+        Fight(false)
+        pulled = nil
+    elseif CHAT_KIND[event] then
+        local text, source = ...
+        Log(CHAT_KIND[event], source, text, "boss1", Health("boss1"))
+    elseif CAST_KIND[event] then
+        local unit, _, spellID = ...
+        if issecretvalue(unit) or not unit:match(BOSS_UNIT) then return end
+        local name = not issecretvalue(spellID) and C_Spell.GetSpellName(spellID) or SECRET
+        Log(CAST_KIND[event], unit, UnitName(unit), spellID, name, Health(unit))
+    elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
+        Bosses()
+    elseif event == "ENCOUNTER_TIMELINE_EVENT_ADDED" then
+        local info = ...
+        if issecrettable(info) then
+            Log("timeline", SECRET)
+        else
+            Log("timeline", info.spellID, info.spellName, "duration", info.duration)
+        end
+    end
+end
+
+local function Apply()
+    local on = RT.On() and S.Get("probe") == true
+    if not on then
+        if events then events:UnregisterAllEvents() end
+        pulled = nil
+        return
+    end
+    if not events then
+        events = CreateFrame("Frame")
+        events:SetScript("OnEvent", OnEvent)
+    end
+    events:RegisterEvent("ENCOUNTER_START")
+    events:RegisterEvent("ENCOUNTER_END")
+end
+
+function Probe.Text()
+    return table.concat(RT.Data().probe, "\n")
+end
+
+function Probe.Clear()
+    wipe(RT.Data().probe)
+end
+
+hooksecurefunc(S, "Set", function(key)
+    if key == "enabled" or key == "probe" then Apply() end
+end)
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", Apply)

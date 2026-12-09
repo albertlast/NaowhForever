@@ -154,6 +154,21 @@ local CATEGORIES = {
           { name = "Battlegrounds", cards = { "PvP/Battlegrounds", "PvP/Flag" } },
           { name = "Nearby Enemies", cards = { "PvP/Nearby Enemies" } },
       } },
+    { name = "Reminders", band = "RAIDING", navIcon = "bell",
+      subtitle = "Reminders for each raid boss, on screen and spoken at the times you set.",
+      pages = {
+          { name = "Hyjal Summit", tab = "Raid Tools/Hyjal Summit" },
+          { name = "The Barrow Deeps", tab = "Raid Tools/The Barrow Deeps" },
+          { name = "Onyxia's Lair", tab = "Raid Tools/Onyxia's Lair" },
+          { name = "All Reminders", tab = "Raid Tools/All Reminders" },
+          { name = "Reminder Options", cards = { "@Raid Tools", "Raid Tools/Settings" } },
+      } },
+    { name = "Raid Tools", band = "RAIDING", navIcon = "person",
+      subtitle = "A marker bar with a ready check and pull timer, and a shopping list of raid consumables.",
+      pages = {
+          { name = "Marker Bar", cards = { "Raid Tools/Marker Bar" } },
+          { name = "Raid List", cards = { "Raid Tools/Raid List" } },
+      } },
 }
 
 local placed, whole, firstOf, moduleHome = {}, {}, {}, {}

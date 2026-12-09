@@ -1,0 +1,18 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- RaidTools.xml: Raid Tools' files, in load order. -->
+    <Script file="RaidTools.lua"/>
+    <Script file="Data\Raids.lua"/>
+    <Script file="Alerts.lua"/>
+    <Script file="View\Display.lua"/>
+    <Script file="Engine.lua"/>
+    <Script file="Probe.lua"/>
+    <Script file="Markers.lua"/>
+    <Script file="RaidList.lua"/>
+    <Script file="UI\Widgets.lua"/>
+    <Script file="UI\MoveBar.lua"/>
+    <Script file="UI\TimesList.lua"/>
+    <Script file="UI\Editor.lua"/>
+    <Script file="UI\RaidsPage.lua"/>
+    <Script file="UI\RaidListWindow.lua"/>
+    <Script file="UI\SettingsPage.lua"/>
+</Ui>

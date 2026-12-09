@@ -1,0 +1,174 @@
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: speech and the four reminder looks, the marker bar, and the Raid List.
+local ns = _G.NaowhForever
+
+local RT = ns.RaidTools
+local S = RT.Settings
+local RaidList = RT.RaidList
+
+local Settings = ns.Shared and ns.Shared.Settings
+if not Settings then return end
+local Group, Look = Settings.Group, Settings.Look
+
+local OFF = "Turn on Raid Tools"
+local SIZE_RANGE = { 8, 64, 1 }
+local VOLUME_RANGE, RATE_RANGE = { 0, 100, 1 }, { -10, 10, 1 }
+local SPACING_RANGE = { 0, 40, 1 }
+local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
+local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
+local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
+local PULL_RANGE = { 3, 30, 1 }
+local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
+local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
+local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
+local SHAPE = { { ring = "Ring", disc = "Disc" }, { "ring", "disc" } }
+local HOUR_RANGE, MINUTE_RANGE = { 0, 23, 1 }, { 0, 59, 1 }
+local NEEDS_LIST, NEEDS_TIME = "Needs Raid List", "Needs At a Day and Time"
+local TEXT_PROBE_TITLE = "Fight Probe"
+local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
+local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
+local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, probe = 60 }
+
+local function On() return RT.On() end
+local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
+
+local function TextLook(prefix)
+    return Look(prefix, { text = true, size = SIZE_RANGE, needs = On, why = OFF })
+end
+
+if not RT.STANDALONE_ON then
+    local page = Settings.Page(RT.PAGE, S)
+
+    page:Card({
+        id = "move", name = "Size and Move", order = ORDER.move,
+        help = "Places the reminders on screen, apart from the HUD Editor.",
+        rows = {
+            { label = "Place the Reminders", buttonText = "Move", button = function() RT.Display.Unlock() end,
+              needs = On, why = OFF },
+        },
+    })
+
+    page:Card({
+        id = "speech", name = "Speech", order = ORDER.speech, switch = "ttsOn",
+        help = "Reminders set to Speak It read their words aloud as they come up.",
+        rows = {
+            { key = "ttsVolume", label = "Volume", slider = VOLUME_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
+            { key = "ttsRate", label = "Speed", slider = RATE_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
+            { key = "countVoice", label = "Countdown Voice", choice = VOICE, needs = On, why = OFF,
+              help = "Naowh needs NaowhUI_Media; without it the countdown is spoken." },
+            { key = "showSpellName", label = "Spell Name When Blank", toggle = true, needs = On, why = OFF,
+              help = "A reminder with no text of its own shows its spell's name." },
+        },
+    })
+
+    page:Card({
+        id = "text", name = "Text Reminders", order = ORDER.text,
+        help = "Reminders shown as words in the middle of the screen. Place them with Size and Move.",
+        rows = {
+            { key = "textColor", label = "Color", colour = true, needs = On, why = OFF },
+            { key = "textSpacing", label = "Spacing", slider = SPACING_RANGE, needs = On, why = OFF },
+            { key = "textGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
+            TextLook("text"),
+            Look("text", { background = "card", needs = On, why = OFF }),
+        },
+    })
+
+    page:Card({
+        id = "bar", name = "Bar Reminders", order = ORDER.bar,
+        help = "Reminders shown as bars that empty as the moment comes. Place them with Size and Move.",
+        rows = {
+            Group("Size"),
+            { key = "barWidth", label = "Width", slider = BAR_WIDTH_RANGE, needs = On, why = OFF },
+            { key = "barHeight", label = "Height", slider = BAR_HEIGHT_RANGE, needs = On, why = OFF },
+            { key = "barSpacing", label = "Spacing", slider = SPACING_RANGE, needs = On, why = OFF },
+            { key = "barGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
+            { key = "barColor", label = "Bar Color", colour = true, needs = On, why = OFF },
+            { key = "barTextColor", label = "Text Color", colour = true, needs = On, why = OFF },
+            TextLook("bar"),
+            Look("bar", { bar = "Naowh Gradient", needs = On, why = OFF }),
+        },
+    })
+
+    page:Card({
+        id = "icon", name = "Icon Reminders", order = ORDER.icon,
+        help = "Reminders shown as the spell's icon with a cooldown swipe. Place them with Size and Move.",
+        rows = {
+            Group("Size"),
+            { key = "iconSize", label = "Size", slider = ICON_RANGE, needs = On, why = OFF },
+            { key = "iconSpacing", label = "Spacing", slider = SPACING_RANGE, needs = On, why = OFF },
+            { key = "iconGrow", label = "Grow", choice = GROW_ICONS, needs = On, why = OFF },
+            { key = "iconTimer", label = "Show Timer", toggle = true, needs = On, why = OFF },
+            { key = "iconSwipe", label = "Show Swipe", toggle = true, needs = On, why = OFF },
+            { key = "iconTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("iconTimer"),
+              why = "Needs Show Timer" },
+            TextLook("icon"),
+        },
+    })
+
+    page:Card({
+        id = "circle", name = "Circle Reminders", order = ORDER.circle,
+        help = "Reminders shown as a ring that fills as the moment comes. Place them with Size and Move.",
+        rows = {
+            Group("Size"),
+            { key = "circleSize", label = "Size", slider = CIRCLE_RANGE, needs = On, why = OFF },
+            { key = "circleShape", label = "Shape", choice = SHAPE, needs = On, why = OFF },
+            { key = "circleColor", label = "Color", colour = true, needs = On, why = OFF },
+            { key = "circleBack", label = "Show Background", toggle = true, needs = On, why = OFF },
+            { key = "circleTimer", label = "Show Timer", toggle = true, needs = On, why = OFF },
+            { key = "circleTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("circleTimer"),
+              why = "Needs Show Timer" },
+            TextLook("circle"),
+        },
+    })
+
+    page:Card({
+        id = "probe", name = "Fight Probe", order = ORDER.probe, switch = "probe",
+        help = "Records each boss fight: its encounter ID and name, then the yells, emotes, boss casts and "
+            .. "timeline events with their times from the pull. Send the log to Naowh so reminders can be built "
+            .. "for that boss. Off unless you turn it on.",
+        rows = {
+            { label = "Recorded Fights", buttonText = "Show", needs = Needs("probe"), why = "Needs Fight Probe",
+              button = function()
+                  local text = RT.Probe.Text()
+                  ns.ShowCopyBox(TEXT_PROBE_TITLE, text ~= "" and text or TEXT_PROBE_EMPTY)
+              end },
+            { label = "Clear the Log", buttonText = "Clear", needs = Needs("probe"), why = "Needs Fight Probe",
+              button = function() ns.Confirm(TEXT_PROBE_CLEAR, RT.Probe.Clear) end },
+        },
+    })
+
+    Settings.Page(RT.MARKERS_PAGE, S):Card({
+        id = "markerBar", name = "Marker Bar", switch = "markerBar",
+        help = "A bar of raid target and world markers, with Ready Check and Pull Timer buttons. In a raid it "
+            .. "needs the leader or an assistant. Place it in the HUD Editor.",
+        rows = {
+            { key = "markerBarShow", label = "Show", choice = RT.Markers.SHOW, needs = Needs("markerBar"),
+              why = "Needs Marker Bar" },
+            { key = "markerBarSize", label = "Button Size", slider = MARKER_RANGE, needs = Needs("markerBar"),
+              why = "Needs Marker Bar" },
+            { key = "markerBarSpacing", label = "Spacing", slider = MARKER_SPACING_RANGE, needs = Needs("markerBar"),
+              why = "Needs Marker Bar" },
+            { key = "markerBarButtons", label = "Ready Check and Pull", toggle = true, needs = Needs("markerBar"),
+              why = "Needs Marker Bar" },
+            { key = "markerBarPull", label = "Pull Timer", slider = PULL_RANGE, unit = "s",
+              needs = Needs("markerBarButtons"), why = "Needs Ready Check and Pull" },
+            Look("markerBar", { background = "card", needs = Needs("markerBar"), why = "Needs Marker Bar" }),
+        },
+    })
+
+    local function Timed() return RaidList.On() and S.Get("raidListOpen") == "time" end
+
+    Settings.Page(RT.LIST_PAGE, S):Card({
+        id = "raidList", name = "Raid List", switch = "raidList",
+        help = "A shopping list of your raid consumables, counted in your bags and bank (/nf raidlist).",
+        rows = {
+            { key = "raidListOpen", label = "Open It", choice = RaidList.OPEN, needs = RaidList.On, why = NEEDS_LIST },
+            { key = "raidListDay", label = "Day", choice = RaidList.DAYS, needs = Timed, why = NEEDS_TIME },
+            { key = "raidListHour", label = "Hour", slider = HOUR_RANGE, needs = Timed, why = NEEDS_TIME },
+            { key = "raidListMinute", label = "Minute", slider = MINUTE_RANGE, needs = Timed, why = NEEDS_TIME },
+            { label = "Open the List", buttonText = "Open", button = RaidList.Show, needs = RaidList.On,
+              why = NEEDS_LIST },
+            { label = "Put the Preset Back", buttonText = "Reset", button = RaidList.ResetToPreset,
+              needs = RaidList.On, why = NEEDS_LIST },
+        },
+    })
+end

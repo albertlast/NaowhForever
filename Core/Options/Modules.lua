@@ -202,6 +202,18 @@ local MODULES = {
       tabs = {
           { name = "Settings", reuse = true },
       } },
+    { name = "Raid Tools", navIcon = "bell", settings = "RaidToolsSettings",
+      addon = "NaowhForever_RaidTools",
+      subtitle = "Boss reminders on screen and spoken, a marker bar, and a raid shopping list.",
+      tabs = {
+          { name = "Hyjal Summit", build = "BuildRaidToolsTab", arg = "HyjalSummit", reuse = true },
+          { name = "The Barrow Deeps", build = "BuildRaidToolsTab", arg = "BarrowDeeps", reuse = true },
+          { name = "Onyxia's Lair", build = "BuildRaidToolsTab", arg = "OnyxiasLair", reuse = true },
+          { name = "All Reminders", build = "BuildRaidToolsTab", arg = "all", reuse = true },
+          { name = "Settings", reuse = true },
+          { name = "Marker Bar", reuse = true },
+          { name = "Raid List", reuse = true },
+      } },
     { name = "Druid Mana", navIcon = "bars", settings = "DruidManaSettings",
       addon = "NaowhForever_DruidMana", host = "NaowhForever_Combat",
       subtitle = "A druid's mana while shapeshifted, with the five second rule and shifts left.",

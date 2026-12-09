@@ -18,6 +18,7 @@ move-folders:
   NaowhForever/NaowhForever_Utilities: NaowhForever_Utilities
   NaowhForever/NaowhForever_Combat: NaowhForever_Combat
   NaowhForever/NaowhForever_QoL: NaowhForever_QoL
+  NaowhForever/NaowhForever_RaidTools: NaowhForever_RaidTools
   NaowhForever/NaowhForever_JourneysData: NaowhForever_JourneysData
   NaowhForever/NaowhForever_SearchIndex: NaowhForever_SearchIndex
   NaowhForever/NaowhForever_AuctionData: NaowhForever_AuctionData

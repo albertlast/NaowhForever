@@ -423,14 +423,14 @@ for i, mod in ipairs(LISTED) do
     check(mod.addon .. ": its icon and its line", tile.icon.tex.texture == ns.MEDIA .. "Navigation\\" .. mod.navIcon .. ".tga"
         and tile.blurb.text == w.ns.Setup.ITEMS[tile.key].blurb)
 end
-local MINIMALIST = "Quality of Life,Dungeon Journal,BiS List"
+local MINIMALIST = "Quality of Life,Dungeon Journal,BiS List,Raid Tools"
 local MINIMALIST_ON = #LISTED
 for _, addon in ipairs(w.ns.PRESETS.minimalist.modulesOff) do
     for _, mod in ipairs(LISTED) do
         if mod.addon == addon then MINIMALIST_ON = MINIMALIST_ON - 1 end
     end
 end
-check("Minimalist: Quality of Life, the Dungeon Journal and the BiS List", Picked() == MINIMALIST
+check("Minimalist: Quality of Life, the Dungeon Journal, the BiS List and Raid Tools", Picked() == MINIMALIST
     and Said(MINIMALIST_ON .. " of " .. #LISTED .. " on") ~= nil)
 local modulesPage = window.modules
 local function Reading()
@@ -461,7 +461,7 @@ local function Grouped()
     end
     return true
 end
-local page3H = 720 - St.WINDOW_HEADER - (26 + St.WINDOW_PAD * 2)
+local page3H = 790 - St.WINDOW_HEADER - (26 + St.WINDOW_PAD * 2)
 local function AboveFooter()
     for _, tile in ipairs(Tiles()) do
         if -tile.point[5] + tile.h > page3H then return false end
@@ -500,9 +500,11 @@ check("and moves it up to the end of the ones on, the same tile", InGroup(comple
     and Tile("Discovery") == completo and #Tiles() == #LISTED)
 Clicked(qol)
 check("Quality of Life off", not qol.on)
-local firstOff
-for _, tile in ipairs(Reading()) do if not firstOff and not tile.on then firstOff = tile end end
-check("moves down to the ones off, at their head", InGroup(qol) and Sorted() and firstOff == qol)
+local placedOff, listedOff = {}, {}
+for _, tile in ipairs(Reading()) do if not tile.on then placedOff[#placedOff + 1] = tile.name.text end end
+for _, tile in ipairs(Tiles()) do if not tile.on then listedOff[#listedOff + 1] = tile.name.text end end
+check("moves down to the ones off, at their head", InGroup(qol) and placedOff[1] == "Quality of Life"
+    and table.concat(placedOff, ",") == table.concat(listedOff, ","))
 local frames = #made
 Clicked(qol)
 check("on again: at the end of the ones on, after Discovery, with no new frames", qol.on and InGroup(qol)

@@ -6,7 +6,7 @@ local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
 
 local World = dofile("Tools/regression/setup_world.lua")
-local MINIMALIST_ON = { qol = true, journal = true, bis = true }
+local MINIMALIST_ON = { qol = true, journal = true, bis = true, raidTools = true }
 
 local function All(value)
     local out = {}
@@ -83,8 +83,8 @@ do
     local on = {}
     for id, value in pairs(minimal) do if value then on[#on + 1] = id end end
     table.sort(on)
-    check("Minimalist pre-selects Quality of Life, the Dungeon Journal and the BiS List: " .. Names(on),
-        Names(on) == "bis,journal,qol")
+    check("Minimalist pre-selects Quality of Life, the Dungeon Journal, the BiS List and Raid Tools: " .. Names(on),
+        Names(on) == "bis,journal,qol,raidTools")
     for id, item in pairs(Setup.ITEMS) do
         local listed = false
         for _, addon in ipairs(w.ns.PRESETS.minimalist.modulesOff) do listed = listed or addon == item.addon end
@@ -333,7 +333,7 @@ do
     for id, value in pairs(w.ns.Setup.ModuleDefaults(w.ns.Setup.KEEP)) do if value then on[#on + 1] = id end end
     table.sort(on)
     check("Minimalist from the Profiles page's Setups card: the same modules on, the rest off: " .. Names(on),
-        Names(on) == "bis,journal,qol")
+        Names(on) == "bis,journal,qol,raidTools")
     local tip = w.ns.PresetChanges("recommended")
     check("and its hover names what Everything Enabled turns back on", tip:find("Group Inspect", 1, true) ~= nil)
     w = Game({ account = { welcomeSeen = true }, root = { discovery = { enabled = true } } })
