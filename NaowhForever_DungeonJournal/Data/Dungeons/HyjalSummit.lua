@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 
 ns.Journal.AddDungeon("HyjalSummit", {
     name = "Hyjal Summit",
+    instance = 2981,
     new = true,
     raid = 20,
     note = "Opens on Forever on 9 December 2026. The boss order is the achievement's, not yet confirmed, and the loot shows in a later version of the addon, once it is known.",

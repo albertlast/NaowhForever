@@ -935,7 +935,6 @@ do
         J.Get("ScarletMonasteryLibrary").name == "Monasterio Escarlata - Biblioteca"
         and J.Get("ScarletMonasteryArmory").name == catalog["Scarlet Monastery - Armory"])
     check("and so do the Blackrock Spires", J.Get("UpperBlackrockSpire").name == "Cumbre de Roca Negra Superior")
-    check("a raid the game has no instance for yet keeps its English name", J.Get("HyjalSummit").name == "Hyjal Summit")
     for _, dungeon in ipairs(J.Dungeons()) do
         check("every other dungeon takes the game's name: " .. dungeon.english,
             not dungeon.instance or dungeon.name ~= dungeon.english)
