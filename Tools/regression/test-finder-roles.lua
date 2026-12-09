@@ -4,7 +4,7 @@
 -- reaches the Group Finder's own state (writing into its data provider made the game block its
 -- C_LFGList.Search). The open tab's listings that miss the role picks or are delisted are left out.
 -- Players match any role they signed up with; groups are counted against what their size holds
--- (UBRS: 2 tanks). Rows are compact, take our clicks (select, or the game's menu on right-click),
+-- (UBRS: 2 tanks). Rows are compact, take our clicks (select, or our invite menu on right-click),
 -- and the Group Finder's other parts can read our selection. In chat messaging lockdown our list
 -- goes and the game's comes back.
 local NOTHING = function() end
@@ -112,6 +112,8 @@ end
 
 local blizzAlpha = { box = 1, bar = 1 }
 local menus = {}
+local invited = {}
+local inGroup, leading = false, false
 local blizzardRefreshes = 0
 local resultHooks = {}
 local finder = Frame()
@@ -128,7 +130,7 @@ finder.ScrollBox = Guarded({
     SetAlpha = function(_, a) blizzAlpha.box = a end,
 })
 finder.ScrollBar = Guarded({ SetAlpha = function(_, a) blizzAlpha.bar = a end })
-function finder:CreateSearchEntryMenu(entry) menus[#menus + 1] = entry.resultID end
+function finder:CreateSearchEntryMenu() error("the add-on opened the game's row menu") end
 local fromGame = false
 function finder.UpdateResults()
     assert(fromGame, "the add-on called the Group Finder's refresh")
@@ -178,6 +180,19 @@ local ns = { GamepadStandDown = function() return false end,
     Border = function() return { SetColor = NOTHING } end,
     Tooltip = function(frame, title, body) tips[#tips + 1] = { frame = frame, title = title, body = body } end,
     ChatZonesFinderRow = function() zoneRows = zoneRows + 1 end,
+    ContextMenu = function(owner, generator)
+        local menu = { owner = owner, buttons = {} }
+        local root = {}
+        function root:CreateTitle(text) menu.title = text end
+        function root:CreateButton(text, fn)
+            local button = { text = text, fn = fn }
+            button.SetEnabled = function(_, on) button.enabled = on end
+            menu.buttons[#menu.buttons + 1] = button
+            return button
+        end
+        generator(owner, root)
+        menus[#menus + 1] = menu
+    end,
     Shared = {
         Parts = {
             Press = NOTHING,
@@ -251,6 +266,11 @@ local env = setmetatable({
     LIGHTGREEN_FONT_COLOR = color, LIGHTGRAY_FONT_COLOR = color, LEVEL_ABBR = "Lvl",
     GameTooltip = tooltip,
     PlaySound = NOTHING,
+    GROUP_INVITE = "Invite",
+    IsInGroup = function() return inGroup end,
+    UnitIsGroupLeader = function() return leading end,
+    UnitIsGroupAssistant = function() return false end,
+    C_PartyInfo = { InviteUnit = function(name) invited[#invited + 1] = name end },
     SOUNDKIT = {},
     hooksecurefunc = function(t, name, fn)
         if t == S then setHooks[#setHooks + 1] = fn
@@ -456,18 +476,35 @@ Case("listings outside the activity filter are dimmed, not left out", function()
     Game()
 end)
 
-Case("right-click opens the game's own menu for the row; your own listing takes no clicks", function()
-    local entry = RowOf(6)
+Case("right-click opens our menu: Group Invite for a player, never chat; your own listing takes no clicks", function()
+    local group = RowOf(6)
+    group.scripts.OnClick(group, "RightButton")
+    assert(#menus == 0, "a group has nothing to invite, so no menu")
+    tabBar.onPick("players")
+    local player = RowOf(2)
     local told
     local menuHook = ns.FinderRolesMenu
     ns.FinderRolesMenu = function(id) told = id end
-    entry.scripts.OnClick(entry, "RightButton")
+    player.scripts.OnClick(player, "RightButton")
     ns.FinderRolesMenu = menuHook
-    assert(menus[#menus] == 6 and told == 6, "the Group Finder is told which listing the menu is for")
+    local menu = menus[#menus]
+    assert(menu.owner == player and menu.title == "Leader2" and told == 2, "the Group Finder is told which listing the menu is for")
+    assert(#menu.buttons == 1 and menu.buttons[1].text == "Invite" and menu.buttons[1].enabled, "a player can be invited")
+    menu.buttons[1].fn()
+    assert(invited[#invited] == "Leader2")
+    inGroup = true
+    player.scripts.OnClick(player, "RightButton")
+    assert(not menus[#menus].buttons[1].enabled, "only a leader or assistant invites")
+    leading = true
+    player.scripts.OnClick(player, "RightButton")
+    assert(menus[#menus].buttons[1].enabled)
+    inGroup, leading = false, false
+    tabBar.onPick("groups")
+    local opened = #menus
     local mine = RowOf(1)
     mine.scripts.OnClick(mine, "LeftButton")
     mine.scripts.OnClick(mine, "RightButton")
-    assert(select(2, ns.FinderRolesSelected()) == nil and menus[#menus] == 6)
+    assert(select(2, ns.FinderRolesSelected()) == nil and #menus == opened)
 end)
 
 Case("hover washes only the row under the mouse", function()
