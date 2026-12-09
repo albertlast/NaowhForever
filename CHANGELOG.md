@@ -1,14 +1,31 @@
 # Changelog
 
-## Unreleased
+## 1.9.3
 
 ### Added
 - Raid Tools: the Raid List can open each time you enter a city or town (/nf > Raiding > Raid Tools
   > Raid List > Open It > When I Enter a City or Town).
+- Run Panel: right-click a boss to see its loot at your mouse; right-click it again to close it
+  (/nf, Dungeon Journal, Journal, Run Panel).
+- Buff Reminders: choose which elixir, scroll and Other Buffs groups remind you (/nf > Buffs &
+  Consumables > Buff Reminders > Elixirs to Remind, Scrolls to Remind, Other Buffs to Remind).
+- Professions: Price History (Buying and Selling, off) shows the chosen recipe's item's average
+  price over the last 7 days, how much it moved, and a line of its price and craft cost over two
+  weeks; Alt-click the recipe's icon or a reagent opens its Price Graph.
+- The Market: Craft Cost Line (Bags & Tooltips, off) draws what an item you can craft cost to make
+  each day on Price Graph and the item charts, with the day's profit after the cut on hover.
 
 ### Removed
 - Raid Tools: the Raid List's At a Day and Time choice is gone; a list set to it opens when you join a raid
   instead.
+
+### Changed
+- Group Finder Roles: right-click a player's listing to invite them. Send Message and Report aren't
+  offered while the role tabs show, so the chat box stays safe. (QoL > Questing & Group > Group
+  Finder Roles)
+- Raid Tools: Share With the Raid is gone, and boss reminders a raid leader sent you are cleared.
+  Use Export and Import to share reminders (/nf > Raiding > Reminders).
+- Dungeon Journal: its data is updated to WoW Forever build 1.60.1.71346.
 
 ### Fixed
 - Character panel: a spell power enchant beside a slot reads "+65 Spell Power" (a healing one, its
@@ -16,6 +33,21 @@
 - Raid Tools: Edit beside an unlocked display opens its settings instead of erroring.
 - Glimmer: with every Light Up option off, Enable Interact Key is no longer turned on at each login, and
   Quest Item Sparkle keeps working (/nf > Map & Travel > Object Highlights > Objects).
+- Group Finder Roles: no more Group Finder Lua errors in battlegrounds. (QoL > Questing & Group >
+  Group Finder Roles)
+- Find Treasure and Find Minerals reminders no longer hide each other; Find Treasure can be on
+  alongside your other tracking.
+- Town Map: with the Gamepad interface style, clicking a zone exit or dock pin on the world map no
+  longer risks blocked-action errors from the controller's action bar.
+- Group Finder Roles: listing a group no longer gets the Group Finder's search blocked. Rows are
+  compact again. (QoL > Questing & Group > Group Finder Roles)
+- The Market's Farm tab no longer rates zones with Black Lotus spawns, such as Burning Steppes and
+  Silithus, far above what they earn an hour.
+- Boat and Zeppelin Timers: the Moonspray, Powderfuse Port - Steamwheedle Port and Zephras Isle -
+  Dalaran countdowns no longer drift away from the ship.
+- Raids and parties no longer stutter when other players change specialization.
+- Boat and Zeppelin Timers: the Stormwind Harbor - Auberdine boat no longer shows "Arrives in" while
+  it is docked at Stormwind, and its countdown no longer drifts.
 
 ## 1.9.2
 
