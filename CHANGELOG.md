@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- Raid Tools: Edit beside an unlocked display opens its settings instead of erroring.
+
 ## 1.9.2
 
 ### Added

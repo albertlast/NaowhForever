@@ -378,8 +378,9 @@ local function Paint(text, lit)
     return table.concat(out)
 end
 
+-- A filter made only to show some cards (Raid Tools' edit panel) has no typed words, so nothing is lit.
 local function Mark(filter, text)
-    if not (filter and text) then return text end
+    if not (filter and filter.typed and text) then return text end
     local lit = LitLetters(filter, ns.Lower(text))
     if not lit then return text end
     return Paint(text, lit)

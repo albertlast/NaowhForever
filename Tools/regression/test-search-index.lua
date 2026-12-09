@@ -130,6 +130,8 @@ Check(Names("pg") == "" and Names("plys") == "", "help is matched only by a word
 Check(Names("sizzz") == "", "every letter typed is in the word")
 Check(UI.Search.Mark(UI.Search.Build(list, "sze"), "Bar Size") == "Bar <accent:S>i<accent:ze>",
     "the letters a close word matched are lit")
+Check(UI.Search.Mark({ all = {}, cards = { ["Raid Tools:circle"] = true } }, "Circle Reminders") == "Circle Reminders",
+    "a filter that only picks cards, with no typed words, lights nothing")
 do
     local Search = dofile("Tools/regression/settings_search.lua")({ ["Misc/Page"] = { { id = "talk", name = "Talk",
         rows = { { key = "cheat", label = "Cheat Sheet", toggle = true }, { key = "frame", label = "Chat Frame", toggle = true } } } } })
