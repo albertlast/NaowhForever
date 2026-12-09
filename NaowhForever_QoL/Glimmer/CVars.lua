@@ -64,7 +64,7 @@ end
 
 local function ApplySoft()
     if InCombatLockdown() then return Later(ApplySoft) end
-    if G.On() then
+    if G.Lighting() then
         Save(SOFT_SAVED, SoftNames())
         Write(C.INTERACT_CVAR, C.INTERACT_ON)
         for name, value in pairs(C.SOFT_CVARS) do Write(name, value) end
@@ -125,7 +125,7 @@ local function OnEvent(_, event, name)
     elseif event == "CVAR_UPDATE" then
         if writing or type(name) ~= "string" then return end
         name = name:lower()
-        if soft[name] then KeepSoft(soft[name]) end
+        if soft[name] and G.Lighting() then KeepSoft(soft[name]) end
         if watched[name] and S.Get("questSparkle") then SparkleAgain() end
     end
 end

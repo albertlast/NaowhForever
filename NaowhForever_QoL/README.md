@@ -2371,9 +2371,12 @@ NaowhForever_QoL/
   objects beyond reach, so they can light up dim before you get there. The range is capped at 15
   yards on the page because the client drops the soft target near there whatever is asked.
 - `SoftTargetInteract` is the game's Enable Interact Key checkbox (3 checked, 1 gamepad only).
-  Nothing lights up without it, so while Glimmer is on it is set again at every login and whenever
-  Glimmer applies its settings. A player who unchecks it mid-session keeps it off until then, and the
-  Glimmer card says nothing will light up.
+  Nothing lights up without it, so while Glimmer is on with at least one Light Up row ticked it is set
+  again at every login and whenever Glimmer applies its settings. A player who unchecks it mid-session
+  keeps it off until then, and the Glimmer card says nothing will light up.
+- With every Light Up row off, none of the soft target settings are written and the saved ones are put
+  back, as if Glimmer were off; Quest Item Sparkle still works, since it needs none of them. Players who
+  only want the sparkle keep their own Enable Interact Key.
 - `SoftTargetIconGameObject` 1 is needed too: with it at 0 the game picks the object as the soft
   target but never makes its nameplate, so nothing lights up. A setting Glimmer adds later is saved
   into the old values the first time it is written, so turning Glimmer off puts it back as well.

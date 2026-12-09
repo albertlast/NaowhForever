@@ -121,7 +121,7 @@ local function Detail()
 end
 
 local function Note()
-    if G.On() and not CVars.InteractOn() then return TEXT_INTERACT end
+    if G.Lighting() and not CVars.InteractOn() then return TEXT_INTERACT end
     if CVars.sparkleShown and not (G.On() and S.Get("questSparkle")) then return TEXT_RESTART end
 end
 

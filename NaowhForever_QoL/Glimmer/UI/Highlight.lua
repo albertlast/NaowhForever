@@ -25,7 +25,7 @@ local wantReady, wantSince
 local read = {}
 local queued, fullQueued, cvarsQueued = false, false, false
 local FULL_KEYS = { enabled = true, questSparkle = true, giverHideBar = true, giverOffset = true, corpse = true,
-    hideIcon = true }
+    hideIcon = true, ore = true, herb = true, quest = true, giver = true, chest = true, bobber = true }
 local BAR_PARTS = { "HealthBarsContainer", "LevelFrame", "PlayerLevelDiffFrame" }
 local CVAR_KEYS = { range = true, arc = true }
 
@@ -141,7 +141,7 @@ local function Attach(to, info)
 end
 
 local function Evaluate()
-    if not G.On() then return Release() end
+    if not G.Lighting() then return Release() end
     if Paused() then
         CVars.SetPlate(false)
         return Release()
@@ -210,10 +210,11 @@ end
 
 local function Apply()
     CVars.Apply()
-    if not G.On() then
+    if not G.Lighting() then
         if events then events:UnregisterAllEvents() end
         Release()
         FreeCog()
+        if G.On() then G.CheckOthers() end
         return
     end
     Build()
@@ -239,7 +240,7 @@ local function RunQueued()
     queued, fullQueued, cvarsQueued = false, false, false
     if full then return Apply() end
     if cvars then CVars.Apply() end
-    if G.On() and events then Evaluate() end
+    if G.Lighting() and events then Evaluate() end
 end
 
 local function OnSet(key)

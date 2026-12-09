@@ -47,6 +47,15 @@ function G.On()
     return S.Get("enabled") and true or false
 end
 
+-- Only lighting objects needs the soft target; the quest sparkle alone leaves Enable Interact Key to the player.
+function G.Lighting()
+    if not G.On() then return false end
+    for _, key in ipairs(CATEGORIES) do
+        if S.Get(key) then return true end
+    end
+    return false
+end
+
 function G.Plain(v)
     return not (issecretvalue and issecretvalue(v))
 end

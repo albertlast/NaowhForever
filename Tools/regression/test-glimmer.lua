@@ -911,6 +911,33 @@ do
     check("a lower-case name still puts the sparkle back", q.cvars.outlineModeShowLootEffectWhenDisabled == "1")
 end
 
+-- Nothing picked to light up: the sparkle stays, Enable Interact Key is the player's.
+do
+    local n = Session({ enabled = true, questSparkle = true, ore = false, herb = false, quest = false,
+        giver = false, chest = false, bobber = false })
+    n.Login()
+    check("no rows: Enable Interact Key left alone", n.cvars.SoftTargetInteract == "1"
+        and n.cvars.SoftTargetIconGameObject == "0" and n.account.glimmerSoftCVars == nil)
+    check("no rows: the sparkle is on", n.cvars.outlineModeShowLootEffectWhenDisabled == "1")
+    n.Fire("CVAR_UPDATE", "SoftTargetIconGameObject", "0")
+    check("no rows: the game's icon setting is not fought", n.cvars.SoftTargetIconGameObject == "0")
+    local listening = false
+    for _, f in ipairs(n.frames) do listening = listening or f.events.PLAYER_SOFT_INTERACT_CHANGED or false end
+    check("no rows: nothing listening for the soft target", not listening)
+    n.Set("ore", true)
+    check("a row on: the soft target is set", n.cvars.SoftTargetInteract == "3"
+        and n.account.glimmerSoftCVars.SoftTargetInteract == "1")
+    n.game.guid = GUID(COPPER)
+    n.Fire("PLAYER_SOFT_INTERACT_CHANGED", "", "x")
+    n.game.plate = Plate(n)
+    n.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check("a row on: the vein lights", Lit(n) ~= nil)
+    n.Set("ore", false)
+    check("last row off: the player's settings come back", n.cvars.SoftTargetInteract == "1"
+        and n.account.glimmerSoftCVars == nil and n.cvars.outlineModeShowLootEffectWhenDisabled == "1")
+    check("last row off: dark", Lit(n) == nil)
+end
+
 -- The outlines an older version turned off for the sparkle come back, and the sparkle stays.
 do
     local o = Session({ enabled = true, questSparkle = true })
