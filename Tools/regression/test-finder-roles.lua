@@ -2,10 +2,11 @@
 -- Off it builds and hooks nothing. On, the Group Finder gets a Groups and a Players tab: the open tab's
 -- rows move out from under the game's headers, the headers go, and listings that miss the role picks
 -- or are delisted leave the list. Players match any role they signed up with; groups are counted
--- against what their size holds (UBRS: 2 tanks). Result rows are compact and only the row under the
--- mouse keeps its hover wash. On the Players tab each class can be shown only or hidden. In chat
--- messaging lockdown the picks filter nothing. The add-on never calls the Group Finder's own refresh:
--- whatever that writes from add-on code is tainted, and the game then blocks the Group Finder's search.
+-- against what their size holds (UBRS: 2 tanks). Only the row under the mouse keeps its hover wash.
+-- On the Players tab each class can be shown only or hidden. In chat messaging lockdown the game's list
+-- is left untouched. The add-on never calls the Group Finder's own refresh nor sets the view's extent
+-- calculator: whatever those write from add-on code is tainted, and the game's own list code then
+-- errors on secret results or blocks the Group Finder's search.
 local NOTHING = function() end
 local frames = {}
 local lockdown = false
@@ -375,17 +376,11 @@ Case("a redraw of the list alone is filtered too", function()
     assert(Shown() == "1 4 5 6", "got " .. Shown())
 end)
 
-Case("result rows are compact; headers keep the template's extent", function()
-    assert(view.calc, "an extent calculator is set")
-    assert(view.calc(1, root.nodes[2]) < 72, "result rows are shorter than the template")
-    assert(view.calc(1, Node({ header = "x" })) == 30)
-end)
-
-Case("a row update sizes the frame to its slot and fits the name in the row", function()
+Case("rows keep the game's layout: no extent calculator, row frames left alone", function()
+    assert(view.calc == nil, "no extent calculator is set")
     local entry = Row(4, false)
     for _, fn in ipairs(rowHooks) do fn(entry) end
-    assert(entry.height and entry.height < 72, "the frame is as tall as its slot")
-    assert(entry.Name.width and entry.Name.width < 445 - 27, "the name stops inside the row")
+    assert(entry.height == nil and entry.Name.width == nil, "the row frame is not resized")
 end)
 
 Case("after a redraw only the row under the mouse keeps its hover wash", function()
@@ -410,11 +405,19 @@ Case("a group that delists while shown leaves the list without the game's refres
     Game("UpdateResults")
 end)
 
-Case("chat messaging lockdown: the picks filter nothing", function()
+Case("chat messaging lockdown: the game's list is left untouched", function()
     S.Set("finderNeedTank", true)
     lockdown = true
+    layouts = 0
     Game("UpdateResults")
-    assert(Shown() == "1 4 5 6", "got " .. Shown())
+    assert(Shown() == "1 Groups Players", "got " .. Shown())
+    assert(layouts == 0, "nothing was removed or inserted")
+    local entry = Row(5, false)
+    listings[5].isDelisted = true
+    for _, fn in ipairs(rowHooks) do fn(entry) end
+    RunTimers()
+    assert(Shown() == "1 Groups Players", "a delisting does not rebuild either, got " .. Shown())
+    listings[5].isDelisted = nil
     lockdown = false
     Game("UpdateResults")
     assert(Shown() == "1 5", "filters again once lockdown ends")

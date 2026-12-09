@@ -993,25 +993,18 @@ NaowhForever_QoL/
   activity's `maxNumPlayers`. Forever's `*_REMAINING` counts still offered a tank spot to UBRS groups
   that had 2 tanks. Not the map: Lower and Upper Blackrock Spire share map 229. Other sizes use
   `*_REMAINING`.
-- Rows are compact: the game's row template is 72 px with name, dungeon and playstyle stacked and the
-  role counts centred on the right. An element extent calculator makes result rows 42 px, and each row
-  frame is set to that height too, since the view spaces rows by the extent but leaves frames at the
-  template's height, so a row's hover and selection wash and its mouse area spilled onto the next.
-  The playstyle sits on the name line and the counts on the dungeon line. On player rows the
-  playstyle starts where the "Roles:" word does; on group rows where the tank count's digits start
-  (the count's justification decides where its letters begin), so it lines up whatever the icons.
-  The counts block is placed with its own scale divided out, since Zones in Group Finder scales it.
-  A name gets the room left before the playstyle and after the level and icons the row really shows
-  (group rows show none of them), instead of the game's fixed cap. Zones in Group Finder measures
-  its zone text against the counts, so it is run again after they move (`ns.ChatZonesFinderRow`),
-  or the zone was cut short.
+- Rows keep the game's height. An earlier build made them compact with an element extent
+  calculator on the list's view; that function, written by the add-on, stayed on the view for the
+  session and every layout ran through it, so the game's own row code was tainted and errored on the
+  secret search results in a battleground.
 - Hovering a listing makes the game refresh it, and the rebuild swaps row frames out from under the
   mouse without OnLeave or OnEnter, so a hover wash stayed on a reused frame or blinked off the
   hovered one. After any update, only the row the mouse is over shows its wash, at once and again on
   the next frame.
 - The search results are secret in chat messaging lockdown (`SecretInChatMessagingLockdown`), so
-  while `C_ChatInfo.InChatMessagingLockdown()` is true the role picks filter nothing; the tabs still
-  split groups from players where the member count is readable.
+  while `C_ChatInfo.InChatMessagingLockdown()` is true the list is left as the game builds it, headers
+  and all: a rebuild then would leave add-on-made nodes and callbacks in the game's list, and its next
+  `UpdateResults` would run tainted and error on the secret fields.
 - A guildmate's zone may have changed since the last roster, so guild chat from one not fresh
   asks for the roster again (the game throttles that).
 - The Co-Tank Frame's debuffs go through Blizzard's aura container (`CustomAuraContainerTemplate`),

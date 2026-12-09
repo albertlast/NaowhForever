@@ -375,7 +375,6 @@ local function UpdateRow(entry)
     fs:SetText(zone)
     fs:Show()
 end
-ns.ChatZonesFinderRow = UpdateRow
 
 local function LineRight(row)
     local right = row.Level and row.Level:IsShown() and row.Level:GetRight() or 0

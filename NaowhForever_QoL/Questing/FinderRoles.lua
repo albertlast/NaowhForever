@@ -209,7 +209,6 @@ local function Visible(resultID)
     local solo = Solo(info)
     if solo == nil then return true end
     if solo ~= (tab == SOLO) then return false end
-    if C_ChatInfo.InChatMessagingLockdown() then return true end
     if solo then return ClassWanted(resultID) and (not AnyPicked(PLAYERS) or PlayerWanted(resultID)) end
     return not AnyPicked(NEEDS) or GroupWanted(resultID, info)
 end
@@ -235,7 +234,7 @@ end
 local rebuilding = false
 
 local function Rebuild()
-    if rebuilding or not finder then return end
+    if rebuilding or not finder or C_ChatInfo.InChatMessagingLockdown() then return end
     local provider = finder.ScrollBox:GetDataProvider()
     local root = provider and provider.GetRootNode and provider:GetRootNode()
     if not (root and root == builtRoot and provider.Insert and provider.Remove) then return end
@@ -271,108 +270,6 @@ local function Prune()
     if On() then Rebuild() end
 end
 
-local COMPACT_H = 42
-local TOP_Y = -4
-local NAME_MID = -10
-local ACTIVITY_MID = -30
-local EDGE_X = -26
-local COUNTS_EDGE = -2
-local NAME_END_GAP = 6
-local NAME_LINE = { { key = "Level", gap = 4, text = true }, { key = "ClassIcon", gap = 3 },
-    { key = "DiscordIcon", gap = 4 }, { key = "NewPlayerFriendlyIcon", gap = 2 } }
-
-local function NameTail(entry)
-    local tail = NAME_END_GAP
-    for _, part in ipairs(NAME_LINE) do
-        local piece = entry[part.key]
-        if piece and piece:IsShown() then
-            local w = Plain(part.text and piece:GetStringWidth() or piece:GetWidth()) or 0
-            tail = tail + part.gap + w
-        end
-    end
-    return tail
-end
-local PLAYSTYLE_GAP = 16
-local compactOn = false
-
-local function RowExtent(_, node)
-    local data = node and node.GetData and node:GetData()
-    if type(data) == "table" and data.resultID then return COMPACT_H end
-    local view = finder.ScrollBox:GetView()
-    local ok, extent = pcall(view.GetTemplateExtentFromElementData, view, node)
-    return ok and type(extent) == "number" and extent or COMPACT_H
-end
-
-local function SetCompact(on)
-    local view = finder and finder.ScrollBox.GetView and finder.ScrollBox:GetView()
-    if not (view and view.SetElementExtentCalculator) or on == compactOn then return end
-    compactOn = on
-    view:SetElementExtentCalculator(on and RowExtent or nil)
-end
-
-local INSET_MAX = 60
-local iconInset
-
-local function RightmostShown(frame, best)
-    for _, list in ipairs({ { frame:GetRegions() }, { frame:GetChildren() } }) do
-        for _, part in ipairs(list) do
-            if part:IsVisible() then
-                if part.GetChildren then
-                    best = RightmostShown(part, best)
-                else
-                    local right = Plain(part:GetRight())
-                    if right then
-                        right = right * part:GetEffectiveScale()
-                        if not best or right > best then best = right end
-                    end
-                end
-            end
-        end
-    end
-    return best
-end
-
-local function FirstText(frame)
-    for _, region in ipairs({ frame:GetRegions() }) do
-        if region:GetObjectType() == "FontString" and region:IsShown() then
-            local text = Plain(region:GetText())
-            if text and text ~= "" then return region end
-        end
-    end
-    for _, child in ipairs({ frame:GetChildren() }) do
-        if child:IsShown() then
-            local found = FirstText(child)
-            if found then return found end
-        end
-    end
-end
-
-local function LeftmostGlyph(frame, best)
-    for _, region in ipairs({ frame:GetRegions() }) do
-        if region:GetObjectType() == "FontString" and region:IsVisible() then
-            local text = Plain(region:GetText())
-            local left, width, used = Plain(region:GetLeft()), Plain(region:GetWidth()), Plain(region:GetStringWidth())
-            if text and text ~= "" and left and width and used then
-                local justify = region:GetJustifyH()
-                if justify == "RIGHT" then left = left + width - used
-                elseif justify == "CENTER" then left = left + (width - used) / 2 end
-                left = left * region:GetEffectiveScale()
-                if not best or left < best then best = left end
-            end
-        end
-    end
-    for _, child in ipairs({ frame:GetChildren() }) do
-        if child:IsVisible() then best = LeftmostGlyph(child, best) end
-    end
-    return best
-end
-
-local function RolesLabel(display)
-    local solo = display and display.Solo
-    if not (solo and solo:IsShown()) then return nil end
-    return FirstText(solo)
-end
-
 local rebuildQueued = false
 local QueueRebuild
 
@@ -397,89 +294,20 @@ local function QueueSweep()
     C_Timer.After(0, SweepHighlights)
 end
 
-local function CompactRow(entry)
-    if On() then QueueSweep() end
-    if entry and entry.resultID and On() and not rebuildQueued then
-        local info = Readable(C_LFGList.GetSearchResultInfo(entry.resultID))
-        local delisted = info and info.isDelisted
-        local mine = info and info.hasSelf
-        if delisted and not issecretvalue(delisted) and not (mine and not issecretvalue(mine)) then QueueRebuild() end
-    end
-    if not (compactOn and entry and entry.resultID and entry.Name and entry.PartyIcon) then return end
-    entry:SetHeight(COMPACT_H)
-    local point, rel, relPoint, x = entry.PartyIcon:GetPoint(1)
-    if point then
-        entry.PartyIcon:ClearAllPoints()
-        entry.PartyIcon:SetPoint(point, rel, relPoint, x, TOP_Y)
-    end
-    local display = entry.DataDisplay
-    if display then
-        local scale = Plain(display:GetScale()) or 1
-        display:ClearAllPoints()
-        display:SetPoint("RIGHT", entry, "TOPRIGHT", COUNTS_EDGE / scale, ACTIVITY_MID / scale)
-    end
-    local style = entry.PlaystyleLabel
-    local styleW = 0
-    local counts = display and display.RoleCount
-    if style then
-        local rowScale = entry:GetEffectiveScale()
-        if not iconInset and counts and counts:IsVisible() then
-            local blockRight, iconRight = Plain(counts:GetRight()), RightmostShown(counts)
-            if blockRight and iconRight then
-                local inset = blockRight * counts:GetEffectiveScale() - iconRight
-                if inset >= 0 and inset < INSET_MAX * rowScale then iconInset = inset end
-            end
-        end
-        local inset = (iconInset or 0) / rowScale
-        local anchor, dx = RolesLabel(display), 0
-        if not anchor and counts and counts:IsVisible() then
-            local glyph, blockLeft = LeftmostGlyph(counts), Plain(counts:GetLeft())
-            if glyph and blockLeft then
-                anchor, dx = counts, (glyph - blockLeft * counts:GetEffectiveScale()) / rowScale
-            end
-        end
-        local label = anchor
-        style:ClearAllPoints()
-        if anchor then
-            style:SetPoint("LEFT", anchor, "LEFT", dx, NAME_MID - ACTIVITY_MID)
-            style:SetJustifyH("LEFT")
-            local text = Plain(style:GetText())
-            local anchorLeft, rowRight = Plain(anchor:GetLeft()), Plain(entry:GetRight())
-            if style:IsShown() and text and text ~= "" and anchorLeft and rowRight then
-                local fromRight = rowRight - anchorLeft * anchor:GetEffectiveScale() / rowScale - dx
-                styleW = math.max(fromRight, Plain(style:GetStringWidth()) or 0) + PLAYSTYLE_GAP
-            end
-        elseif counts then
-            style:SetPoint("RIGHT", counts, "RIGHT", -inset, NAME_MID - ACTIVITY_MID)
-        else
-            style:SetPoint("RIGHT", entry, "TOPRIGHT", EDGE_X, NAME_MID)
-        end
-        if not label then
-            style:SetJustifyH("RIGHT")
-            local text = Plain(style:GetText())
-            if style:IsShown() and text and text ~= "" then
-                styleW = (Plain(style:GetStringWidth()) or 0) + PLAYSTYLE_GAP - EDGE_X - inset
-            end
-        end
-    end
-    if ns.ChatZonesFinderRow then ns.ChatZonesFinderRow(entry) end
-    local full = Plain(entry.Name:GetUnboundedStringWidth())
-    local left, rowLeft, rowW = Plain(entry.Name:GetLeft()), Plain(entry:GetLeft()), Plain(entry:GetWidth())
-    if full and left and rowLeft and rowW then
-        local room = rowW - (left - rowLeft) - styleW - NameTail(entry)
-        entry.Name:SetWidth(math.max(1, math.min(full + 1, room)))
-    end
-end
-
-local function CompactAll()
-    if On() then QueueSweep() end
-    if not compactOn then return end
-    for _, entry in finder.ScrollBox:EnumerateFrames() do CompactRow(entry) end
+local function RowUpdated(entry)
+    if not On() then return end
+    QueueSweep()
+    if not entry.resultID or rebuildQueued then return end
+    local info = Readable(C_LFGList.GetSearchResultInfo(entry.resultID))
+    local delisted = info and info.isDelisted
+    local mine = info and info.hasSelf
+    if not issecretvalue(delisted) and delisted and (issecretvalue(mine) or not mine) then QueueRebuild() end
 end
 
 local function AllHidden()
     local results = finder.results
-    if finder.searching or finder.searchFailed or not results or #results == 0 then return false end
+    if finder.searching or finder.searchFailed or not results or #results == 0
+        or C_ChatInfo.InChatMessagingLockdown() then return false end
     for i = 1, #results do
         if Visible(results[i]) then return false end
     end
@@ -529,11 +357,9 @@ end
 
 local function Refresh()
     PaintRow()
-    SetCompact(On())
     if not finder:IsShown() or finder.searching then return end
     Rebuild()
     UpdateHint()
-    CompactAll()
     if On() then QueueSweep() end
 end
 
@@ -548,8 +374,10 @@ end
 local function AfterUpdate()
     Prune()
     UpdateHint()
-    CompactAll()
-    if On() then SweepHighlights() end
+    if On() then
+        SweepHighlights()
+        QueueSweep()
+    end
 end
 
 local function AfterListUpdate()
@@ -678,7 +506,7 @@ local function HookFinder()
     finder = frame
     hooksecurefunc(finder, "UpdateResults", AfterUpdate)
     if finder.UpdateResultList then hooksecurefunc(finder, "UpdateResultList", AfterListUpdate) end
-    if _G.LFGBrowseSearchEntry_Update then hooksecurefunc("LFGBrowseSearchEntry_Update", CompactRow) end
+    if _G.LFGBrowseSearchEntry_Update then hooksecurefunc("LFGBrowseSearchEntry_Update", RowUpdated) end
     MakeRow()
     finder:HookScript("OnHide", function() row.classes:Hide() end)
 end
