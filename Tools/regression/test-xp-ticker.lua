@@ -490,7 +490,12 @@ do
     now = now + 1
     tick()
     check("a new second sets two texts, the clocks", textsSet == before + 2)
-    now = now + 124
+    local reads = 0
+    setmetatable(splits[MAIN].levels[17], { __index = function() reads = reads + 1 end })
+    now = now + 1
+    tick()
+    check("a new second leaves the level history as it was", reads == 0)
+    now = now + 123
     tick()
     check("this level counts up", t.current.value.text == "2:05" and t.time.value.text == "2:05")
     s.ns.PauseXPTicker()

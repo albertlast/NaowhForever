@@ -41,7 +41,7 @@ local sessionStart, sessionXP = 0, 0
 local paused, pausedAt, pausedTotal = false, nil, 0
 local lastXP, lastXPMax
 local cur, anchor
-local historyKeys = {}
+local history = { keys = {} }
 local running = { level = 0, time = 0, partial = false }
 local trendBase, trendAt, trendDir = 0, 0, 0
 local LEGACY_BACKGROUND = { [true] = "card", [false] = "soft" }
@@ -776,21 +776,29 @@ local function Newest(a, b)
 end
 
 local function History()
-    wipe(historyKeys)
     local splits = cur and S.Get("xpTickerSplits") and Splits()
-    if not splits then return historyKeys end
+    local keys = history.keys
+    if not splits then
+        wipe(keys)
+        history.levels = nil
+        return keys
+    end
     local levels = splits.levels
     if Pace.dirty then
         Pace.dirty = false
         Pace.Tones(levels)
     end
-    for level, record in pairs(levels) do
-        if type(level) == "number" and level < cur.level and record.total then
-            historyKeys[#historyKeys + 1] = level
+    if history.levels ~= levels or history.level ~= cur.level then
+        history.levels, history.level = levels, cur.level
+        wipe(keys)
+        for level, record in pairs(levels) do
+            if type(level) == "number" and level < cur.level and record.total then
+                keys[#keys + 1] = level
+            end
         end
+        table.sort(keys, Newest)
     end
-    table.sort(historyKeys, Newest)
-    return historyKeys, levels, splits.reached
+    return keys, levels, splits.reached
 end
 
 local function Update()
