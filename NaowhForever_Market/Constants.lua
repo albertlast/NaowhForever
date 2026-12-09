@@ -21,6 +21,9 @@ ns.Market.C = {
     WORTH_TOP = 5,
     YIELD = { herb = 2, ore = 1.5 },
     OCCUPANCY = 1 / 3,
+    -- Black Lotus gives one flower, and a zone's 40-odd spawn points share about one live node.
+    NODE_YIELD = { [176589] = 1 },
+    NODE_OCCUPANCY = { [176589] = 1 / 40 },
     TRAVEL_SPEED = 10,
     GATHER_SECONDS = 4,
     SKIN_SECONDS = 20,

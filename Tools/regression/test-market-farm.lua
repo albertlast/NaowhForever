@@ -213,6 +213,19 @@ F.Zone(3)
 Check("a camp you cannot skin yet is shown but kept off the loop", #F.spots == 2 and #F.loop == 1
     and F.loop[1].id == CAT)
 
+local LOTUS, LOTUS_ITEM = 176589, 13468
+t.ns.Glimmer.NODES[LOTUS] = { "herb", 1, "Black Lotus" }
+t.ns.Professions.GatherNodes["Black Lotus"] = { "herb", 1, LOTUS_ITEM }
+t.scan[LOTUS_ITEM] = 1000
+t.ns.GlimmerSpots[5] = { LOTUS, 300, 300 }
+F.Changed()
+local lotus
+for _, zone in ipairs(F.Zones()) do
+    if zone.map == 5 then lotus = zone end
+end
+Check("a Black Lotus spawn point is one flower, rarely up", lotus.value == 950 and lotus.gain < lotus.value / 30)
+t.ns.GlimmerSpots[5] = nil
+
 local C = t.M.C
 local SMALLFISH, MUDSNAPPER, MACKEREL, SCHOOL = 6291, 6289, 6303, 180582
 local function Object(id, spawn) return "GameObject-0-1-2-3-" .. id .. "-" .. spawn end

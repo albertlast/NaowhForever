@@ -54,7 +54,11 @@ local function Net(item)
 end
 
 local function Value(objectID, kind, item)
-    return Runs.NodeValue(objectID) or Net(item) * (C.YIELD[kind] or 1)
+    return Runs.NodeValue(objectID) or Net(item) * (C.NODE_YIELD[objectID] or C.YIELD[kind] or 1)
+end
+
+local function Occupancy(objectID)
+    return C.NODE_OCCUPANCY[objectID] or C.OCCUPANCY
 end
 
 local function Wanted(kind)
@@ -240,9 +244,8 @@ local function ReadZone(G, mapID, all, camps, skill)
         if kind and Wanted(kind) and skill[kind] >= node[NEED] then
             local item = Item(all[i], node)
             if not hidden[item] then
-                local value = Value(all[i], kind, item)
-                Found(item, value, value * C.OCCUPANCY, C.OCCUPANCY * C.GATHER_SECONDS, all[i + 1] / scale,
-                    all[i + 2] / scale)
+                local value, up = Value(all[i], kind, item), Occupancy(all[i])
+                Found(item, value, value * up, up * C.GATHER_SECONDS, all[i + 1] / scale, all[i + 2] / scale)
             end
         end
     end
@@ -387,7 +390,8 @@ local function GatherZone(mapID)
             spot.x, spot.y = all[i + 1] / scale, all[i + 2] / scale
             spot.item = Item(id, node)
             spot.value = Value(id, kind, spot.item)
-            spot.gain, spot.work, spot.count = spot.value * C.OCCUPANCY, C.OCCUPANCY * C.GATHER_SECONDS, nil
+            local up = Occupancy(id)
+            spot.gain, spot.work, spot.count = spot.value * up, up * C.GATHER_SECONDS, nil
             spot.can, spot.wanted = skill[kind] >= node[NEED], Wanted(kind) and not hidden[spot.item]
             spot.reach = plan or spot.can
             local last = picked[id .. ":" .. all[i + 1] .. ":" .. all[i + 2]]
