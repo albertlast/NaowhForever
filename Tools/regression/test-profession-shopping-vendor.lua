@@ -174,6 +174,11 @@ P.Shopping = {
     end,
     Have = function() return have end,
     List = function() return crafts end,
+    Uncounted = function(itemID)
+        local credited = have[itemID] or 0
+        for _, craft in pairs(crafts) do credited = credited + (craft.got and craft.got[itemID] or 0) end
+        return math.max(0, (bags[itemID] or 0) - credited)
+    end,
     Redraw = function() redraws = redraws + 1 end,
 }
 P.ShoppingVendorView = { Hide = Noop, OnMerchantEvent = function() viewEvents = viewEvents + 1 end }

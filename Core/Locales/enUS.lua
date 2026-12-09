@@ -4541,7 +4541,7 @@ L["Puts the slot count at the top right of the card, and the Stack button at the
 L["Puts the cheapest item on your cursor, to drop or sell."] = true
 L["Puts the count just past the icon's edge."] = true
 L["Puts the key just past the icon's edge."] = true
-L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, whatever is in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = true
+L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, less what is already in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = true
 L["Puts the popup back where it first showed."] = true
 L["Puts the quiz back where it first opened."] = true
 L["Puts the text just past the icon's edge."] = true

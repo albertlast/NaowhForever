@@ -340,20 +340,12 @@ local function Find(itemID)
     end
 end
 
-local function Uncounted(itemID)
-    local credited = P.Shopping.Have()[itemID] or 0
-    for _, craft in pairs(P.Shopping.List()) do
-        credited = credited + (craft.got and craft.got[itemID] or 0)
-    end
-    return math.max(0, R.ItemCount(itemID) - credited)
-end
-
 local function ShoppingNeeds(onlyItem, lessOwned)
     local n, total = 0, 0
     for _, material in ipairs(P.Shopping.VendorMaterials()) do
         if not onlyItem or material.item == onlyItem then
             local index, price, stack, available = Find(material.item)
-            local want = index and material.qty - (lessOwned and Uncounted(material.item) or 0)
+            local want = index and material.qty - (lessOwned and P.Shopping.Uncounted(material.item) or 0)
             if want and want > 0 then
                 local buys = math.ceil(want / stack)
                 if available >= 0 then buys = math.min(buys, available) end

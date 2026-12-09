@@ -576,7 +576,7 @@ SyncShopping = function()
             if have > 0 then got[itemID] = have end
         end
         local info = { recipeID = entry.recipeID, name = entry.name, icon = entry.icon }
-        Shopping.Add(info, count, next(got) and got or nil, true, true, true)
+        Shopping.Add(info, count, got, true, true, true)
     end
     Shopping.Trim()
     Redraw()

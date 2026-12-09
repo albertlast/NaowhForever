@@ -10,6 +10,7 @@ local Load = dofile("Tools/regression/load_files.lua")
 -- Items: ore smelts to bars, two ore a bar; a sword takes bars. Arcanite is a transmute.
 local ORE, BAR, SWORD, THORIUM, CRYSTAL, ARCANITE, FLUX = 1, 2, 3, 4, 5, 6, 7
 local account, prices, vendor, own = {}, {}, {}, true
+local bags = {}
 local builtIn = {}
 local profSettings = {}
 local recipes, cooldownBase, cooldownLeft, dayCooldown = {}, {}, {}, {}
@@ -50,7 +51,8 @@ local env = {
     NaowhForever = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
         RealmName = function() return "Realm" end,
         Professions = { CharacterData = CharacterData,
-            Settings = { Get = function(key) return profSettings[key] end } },
+            Settings = { Get = function(key) return profSettings[key] end },
+            Recipes = { ItemCount = function(item) return bags[item] or 0 end } },
         AccountSettings = function() return account end,
         AuctionPrice = function(item) return prices[item] end,
         Print = function() end,
@@ -516,5 +518,66 @@ account.profShopping["Player-Bad"] = { [35] = { name = "c35", count = 1 } }
 check("an alt's list that cannot be planned says so", not pcall(SL.MaterialsOf, "Player-Bad", "Bad"))
 check("and this character's list is still read and written as its own", SL.List()[30] ~= nil and SL.List()[35] == nil
     and Only(Plan(), ORE, 4))
+
+-- Add to List leaves out what is already in your bags (Discord, 2026-12-07): Deviate Scale Belt, 10 Perfect
+-- Deviate Scale and 10 Deviate Scale a craft, with 4 and 7 in bags.
+local PERFECT, SCALE, BELT, CLOAK = 61, 62, 6466, 6467
+local BELT_EACH, CLOAK_EACH = 10, 5
+recipes[BELT] = { need = { [PERFECT] = BELT_EACH, [SCALE] = BELT_EACH } }
+recipes[CLOAK] = { need = { [SCALE] = CLOAK_EACH } }
+local said
+SL.Clear(); Reset(); Learned({})
+bags[PERFECT], bags[SCALE] = 4, 7
+env.NaowhForever.Print = function(msg) said = msg end
+check("belt: the craft goes on the list", SL.Add({ recipeID = BELT, name = "Belt" }, 1))
+env.NaowhForever.Print = function() end
+buy = Plan()
+check("belt, 4 and 7 in bags: 6 and 3 to buy", buy[PERFECT] == 6 and buy[SCALE] == 3)
+check("belt: the chat line names only what goes on the list",
+    said:find("6x item61", 1, true) and said:find("3x item62", 1, true) and not said:find("10x", 1, true))
+check("belt: the bags are claimed", SL.Uncounted(PERFECT) == 0 and SL.Uncounted(SCALE) == 0)
+SL.Add({ recipeID = BELT, name = "Belt" }, 1, nil, true)
+buy = Plan()
+check("belt added again: the second craft needs all of its own", buy[PERFECT] == 16 and buy[SCALE] == 13)
+SL.Step(BELT, -1)
+buy = Plan()
+check("stepped back to one craft: 6 and 3 again", buy[PERFECT] == 6 and buy[SCALE] == 3)
+SL.Add({ recipeID = CLOAK, name = "Cloak" }, 1, nil, true)
+buy = Plan()
+check("another recipe sharing a reagent: the scales the belt claimed are not counted twice",
+    buy[SCALE] == 3 + CLOAK_EACH and SL.List()[CLOAK].got == nil)
+SL.Remove(CLOAK)
+SL.Bought(SCALE, 1)
+bags[SCALE] = bags[SCALE] + 1
+buy = Plan()
+check("one bought through the list: the list goes down by one, not two", buy[SCALE] == 2 and buy[PERFECT] == 6
+    and SL.Uncounted(SCALE) == 0)
+SL.Remove(BELT)
+check("removed: nothing to buy and nothing left over", Empty(Plan()) and Empty(SL.Have()) and Empty(SL.List()))
+
+SL.Clear(); Reset()
+bags[PERFECT], bags[SCALE] = BELT_EACH, BELT_EACH
+said = nil
+env.NaowhForever.Print = function(msg) said = msg end
+check("all in bags: the craft goes on the list with nothing to buy and no chat line",
+    SL.Add({ recipeID = BELT, name = "Belt" }, 1) and SL.List()[BELT].count == 1 and Empty(Plan()) and said == nil)
+env.NaowhForever.Print = function() end
+SL.Step(BELT, 1)
+check("all in bags, stepped up: the next craft needs all of its own", Plan()[PERFECT] == BELT_EACH
+    and Plan()[SCALE] == BELT_EACH)
+SL.Clear(); Reset()
+bags[PERFECT], bags[SCALE] = 0, 15
+SL.Add({ recipeID = BELT, name = "Belt" }, 2, nil, true)
+SL.Step(BELT, -1)
+buy = Plan()
+check("stepped down below what the bags cover: no negative need, the spare scales freed",
+    buy[PERFECT] == BELT_EACH and buy[SCALE] == nil and SL.List()[BELT].got[SCALE] == BELT_EACH
+    and SL.Uncounted(SCALE) == 15 - BELT_EACH)
+SL.Clear(); Reset()
+bags[SCALE] = 7
+SL.Add({ recipeID = CLOAK, name = "Cloak" }, 1, { [SCALE] = 2 }, true, true)
+check("a claim passed in, as the Crafting Queue does, is kept as it is", Only(Plan(), SCALE, CLOAK_EACH - 2))
+SL.Clear(); Reset()
+for k in pairs(bags) do bags[k] = nil end
 
 print(("test-shopping-list-plan: %d checks passed"):format(checks))

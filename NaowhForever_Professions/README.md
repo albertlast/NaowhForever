@@ -696,6 +696,17 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   bought as they are, never made from parts; what was bought counts against them. Shift-click, a drag
   from the bags, an ID or an exact name adds one; the window is built on first open and listens to bag
   changes only while it shows.
+- Add to List takes off what is already in your bags, as the Crafting Queue does; so do the Consumables
+  picker, Add Plan to List and the Market's Add to List for an alt, which all go through `Shopping.Add`.
+  Your bags are counted as the reagent counts show them (`R.ItemCount`, no bank), less what the list bought
+  (`profShopHave`) and what crafts already on it claimed (`Shopping.Uncounted`), so adding the same craft
+  twice needs the second one in full. The claim is kept with the craft (`got`) when it is added, not counted
+  live: a craft stays on the list after it is made, and a live count would put its materials back once it
+  used them. A craft whose materials are all in your bags still goes on the list, with nothing to buy and no
+  chat line, so the Consumables picker keeps its count. Stepping a craft down trims its claim to the new count
+  and frees the rest for the next add; stepping up claims nothing more. The
+  Crafting Queue's re-sync does not see a claim made outside it, so with the queue on, a craft the
+  Consumables picker or the Market adds can count the same bags as a queued one.
 - The Market's Shopping List tab reads another character's list (`Shopping.MaterialsOf`) and counts a purchase
   on it (`Shopping.BoughtFor`) by that character's GUID, with this character's listeners left untold. An alt
   whose list is still under its name and realm, from before lists were kept by GUID, has it copied under its
@@ -878,8 +889,8 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   does not. `MERCHANT_SHOW` can reach this frame before the game's. That check skipped the buy in game
   whenever no `MERCHANT_UPDATE` followed.
 - Nobody sees the list before it buys, so it takes off what you carry that the list has not counted yet.
-  That is your bags (`R.ItemCount`) less what the list bought (`profShopHave`) and less what the Crafting
-  Queue took from your bags (each craft's `got`). Both are already off the list's need, so taking off all
+  That is your bags (`R.ItemCount`) less what the list bought (`profShopHave`) and less what each craft on it
+  took from your bags (its `got`). Both are already off the list's need, so taking off all
   you carry would count them twice and never buy the rest. The bank does not count: a craft needs it in
   your bags. Buy and Buy All still buy what the list shows.
 - A merchant closed right after buying (Esc) keeps counting the purchase for `CLOSE_SETTLE` seconds.

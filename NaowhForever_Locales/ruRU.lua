@@ -3588,7 +3588,7 @@ L["Puts the cheapest item at the far end of the row instead of next to its ancho
 L["Puts the cheapest item on your cursor, to drop or sell."] = "Берет самый дешевый предмет на курсор, чтобы выбросить или продать."
 L["Puts the count just past the icon's edge."] = "Ставит число сразу за краем значка."
 L["Puts the key just past the icon's edge."] = "Ставит клавишу сразу за краем значка."
-L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, whatever is in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = "Добавляет в список покупок материалы на указанное число изделий: все отмеченные реагенты, которых нет у торговцев, без учета содержимого сумок. Снимите отметку с реагента, чтобы пропустить. На аукционе список показывается рядом, чтобы проверить цены и купить все."
+L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, less what is already in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = "Добавляет в список покупок материалы на указанное число изделий: все отмеченные реагенты, которых нет у торговцев, за вычетом того, что уже есть в сумках. Снимите отметку с реагента, чтобы пропустить. На аукционе список показывается рядом, чтобы проверить цены и купить все."
 L["Puts the popup back where it first showed."] = "Возвращает окно туда, где оно появилось впервые."
 L["Puts the quiz back where it first opened."] = "Возвращает викторину туда, где она открылась впервые."
 L["Puts the text just past the icon's edge."] = "Ставит текст сразу за краем значка."

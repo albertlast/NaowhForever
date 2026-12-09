@@ -92,7 +92,8 @@ local function NewEnv(withModules)
     end
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Lower = string.lower,
         Professions = { CharacterData = CharacterData,
-            Settings = { DB = function() return profile end, Get = function() return false end } },
+            Settings = { DB = function() return profile end, Get = function() return false end },
+            Recipes = { ItemCount = function() return 0 end } },
         THEME = { muted = {} },
         HEALING_POTIONS = { 13446, 3928, 929, 118 },
         MANA_POTIONS = { 13444, 6149, 2455 },

@@ -3590,7 +3590,7 @@ L["Puts the cheapest item at the far end of the row instead of next to its ancho
 L["Puts the cheapest item on your cursor, to drop or sell."] = "將最便宜的物品放到游標上，以便丟棄或賣出。"
 L["Puts the count just past the icon's edge."] = "將數量放在圖示邊緣外側。"
 L["Puts the key just past the icon's edge."] = "將按鍵放在圖示邊緣外側。"
-L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, whatever is in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = "將該製作次數所需的材料放入你的購物清單：所有已勾選且商人不販售的材料，不論背包中已有多少。取消勾選材料即可略過。在拍賣場時清單會顯示在旁邊，可查詢價格並全部購買。"
+L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, less what is already in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = "將該製作次數所需的材料放入你的購物清單：所有已勾選且商人不販售的材料，扣除背包中已有的數量。取消勾選材料即可略過。在拍賣場時清單會顯示在旁邊，可查詢價格並全部購買。"
 L["Puts the popup back where it first showed."] = "將彈出視窗放回第一次顯示的位置。"
 L["Puts the quiz back where it first opened."] = "將問答放回第一次開啟的位置。"
 L["Puts the text just past the icon's edge."] = "將文字放在圖示邊緣外側。"

@@ -25,8 +25,8 @@ local TIP_DOCKED_HELP = ns.L("Opens your shopping list beside this window.")
 local TIP_QUEUE_HELP = ns.L("Opens your crafting queue, which stays open when this window closes.")
 local TIP_ADD = ns.L("Add to Shopping List")
 local TIP_ADD_HELP = ns.L("Puts the materials for that many crafts on your "
-    .. "shopping list: every checked reagent that vendors do not sell, whatever is in your "
-    .. "bags. Uncheck a reagent to leave it out. At the auction house the list shows beside "
+    .. "shopping list: every checked reagent that vendors do not sell, less what is already "
+    .. "in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside "
     .. "it, to check the prices and buy it all.")
 local TIP_CRAFTS, TIP_CRAFTS_HELP = ns.L("Crafts"), ns.L("How many crafts Add to List adds the materials for.")
 local TIP_ADD_QUEUE_HELP = ns.L("Queues this recipe and its prerequisites, then lists their missing materials.")

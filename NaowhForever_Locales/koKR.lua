@@ -3588,7 +3588,7 @@ L["Puts the cheapest item at the far end of the row instead of next to its ancho
 L["Puts the cheapest item on your cursor, to drop or sell."] = "최저가 아이템을 커서에 집어 버리거나 팔 수 있게 합니다."
 L["Puts the count just past the icon's edge."] = "개수를 아이콘 가장자리 바로 바깥에 둡니다."
 L["Puts the key just past the icon's edge."] = "단축키를 아이콘 가장자리 바로 바깥에 둡니다."
-L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, whatever is in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = "가방 내용과 관계없이 지정 횟수 제작분의 재료를 구매 목록에 넣습니다: 상인이 팔지 않는 체크된 재료 전부. 제외할 재료는 체크를 해제하세요. 경매장에서는 목록이 옆에 표시되어 가격을 확인하고 모두 구매할 수 있습니다."
+L["Puts the materials for that many crafts on your shopping list: every checked reagent that vendors do not sell, less what is already in your bags. Uncheck a reagent to leave it out. At the auction house the list shows beside it, to check the prices and buy it all."] = "지정 횟수 제작분의 재료를 구매 목록에 넣습니다: 상인이 팔지 않는 체크된 재료 중 가방에 이미 있는 만큼을 뺀 수량. 제외할 재료는 체크를 해제하세요. 경매장에서는 목록이 옆에 표시되어 가격을 확인하고 모두 구매할 수 있습니다."
 L["Puts the popup back where it first showed."] = "팝업을 처음 표시된 위치로 되돌립니다."
 L["Puts the quiz back where it first opened."] = "퀴즈를 처음 열린 위치로 되돌립니다."
 L["Puts the text just past the icon's edge."] = "텍스트를 아이콘 가장자리 바로 바깥에 둡니다."
