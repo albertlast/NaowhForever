@@ -13,6 +13,7 @@ local STUDIO_H = 120
 local ICON_RANGE, TOOLTIP_RANGE = { 12, 32, 1 }, { 80, 160, 5 }
 local SYSTEM_TEXT_RANGE, CLOCK_TEXT_RANGE, DATA_TEXT_RANGE = { 6, 24, 1 }, { 10, 36, 1 }, { 8, 24, 1 }
 local ALPHA_RANGE = ns.Shared.Style.ALPHA_RANGE
+local LATENCIES, LATENCY_ORDER = { home = "Home", world = "World" }, { "home", "world" }
 
 local TEXT_NO_CLOCK, TEXT_24H, TEXT_12H = ns.L("No clock"), ns.L("24-hour clock"), ns.L("12-hour clock")
 local TEXT_SUMMARY = ns.L("%s, %d buttons%s")
@@ -51,6 +52,9 @@ local ROWS = {
     { key = "showSystem", label = "Show FPS / MS", toggle = true },
     { key = "systemTooltip", label = "Tooltip", toggle = true, needs = "showSystem",
       help = "Latency and addon memory when you hover the readout." },
+    { key = "latency", label = "Latency", choice = { LATENCIES, LATENCY_ORDER }, needs = "showSystem",
+      help = "Which latency MS shows. Home is your connection to your realm: chat, mail and the Auction House. "
+          .. "World is your connection to the game world: combat, spells and movement." },
     Group("Size"),
     { key = "iconSize", label = "Icon Size", slider = ICON_RANGE },
     { key = "tooltipScale", label = "Tooltip Size", slider = TOOLTIP_RANGE, unit = "%",

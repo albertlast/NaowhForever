@@ -23,7 +23,6 @@ local code = table.concat({
     "local bar, S, On, Look, C = ...",
     assert(source:match("\n(local SYS_DROP, [^\n]*)"), "the readout's sizes"),
     assert(source:match("\n(local ROUND = [^\n]*)"), "ROUND"),
-    assert(source:match("\n(local HOME_LATENCY = [^\n]*)"), "HOME_LATENCY"),
     Slice("local function UpdateSystem()", "\nlocal function UpdateResting()"),
     "return { UpdateSystem = UpdateSystem }",
 }, "\n")
@@ -87,6 +86,12 @@ settings.showSystem = true
 writes = 0
 api.UpdateSystem()
 check("shown again, it is written again", writes == 1 and sys.shown)
+settings.latency = "world"
+api.UpdateSystem()
+check("World shows world latency", text.value:find("MS: |cffffff4090|r", 1, true) ~= nil)
+settings.latency = "home"
+api.UpdateSystem()
+check("Home shows home latency", text.value:find("MS: |cffff5940160|r", 1, true) ~= nil)
 
 Measure("a second of the ticker, numbers unchanged", 0.01, api.UpdateSystem)
 

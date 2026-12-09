@@ -22,7 +22,6 @@ local SYS_DROP, SYS_H_PAD, SYS_MIN_W, SYS_TEXT_PAD = C.SYS_DROP, C.SYS_H_PAD, 40
 local SYS_TIP_EVERY, SYS_RAISE = 1, 2
 local TICK, BADGE_TICKS, ROSTER_EVERY = 1, 10, 15
 local ROUND = C.ROUND
-local HOME_LATENCY = 3
 local COMBAT_DRIVER = "[combat] hide; show"
 
 local BAR_EVENTS = { "PLAYER_UPDATE_RESTING", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED", "GUILD_ROSTER_UPDATE",
@@ -63,7 +62,8 @@ local function UpdateSystem()
         sys.fps = nil
         return
     end
-    local fps, ms = math.floor(GetFramerate() + ROUND), math.floor(select(HOME_LATENCY, GetNetStats()))
+    local _, _, home, world = GetNetStats()
+    local fps, ms = math.floor(GetFramerate() + ROUND), math.floor(S.Get("latency") == "world" and world or home)
     if fps ~= sys.fps or ms ~= sys.ms then
         sys.fps, sys.ms = fps, ms
         Look.SystemText(sys.text, fps, ms)

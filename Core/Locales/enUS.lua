@@ -10074,3 +10074,6 @@ L["Price Graph and the item charts also draw what an item you can craft cost to 
 L["Median price and craft cost each day"] = true
 L["Craft cost: %s"] = true
 L["Profit after the cut: %s"] = true
+L["Latency"] = true
+L["World"] = true
+L["Which latency MS shows. Home is your connection to your realm: chat, mail and the Auction House. World is your connection to the game world: combat, spells and movement."] = true
