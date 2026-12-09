@@ -422,6 +422,10 @@ NaowhForever_Combat/AuraBuffs/
 - Consumables to Remind switches a kind off (`consumablePicks`: food, flask, scroll, battle): Kali wanted the
   other reminders without the scroll one, and a middle-click hides it only until a reload. The HUD Editor's
   sample keeps every kind, so the row can be placed with all of them off.
+- Elixirs, Scrolls and Other Buffs to Remind switch one group off for good (`groupPicks`, by `D.GROUP_KEY`:
+  `battle:Agility`, `scroll:Stamina`, `other:Rum`): Ns wanted to choose which carried elixirs remind instead of
+  every one in the bags. They are the groups that each get their own icon, so they apply only while that kind
+  needs one carried; with Only If I Carry One off for elixirs the single elixir icon stays.
 - Icon (Default or Last Used): Last Used shows the icon of the flask, elixir, scroll or weapon item
   used last (`lastIcons` in the account settings, food's is `lastFoodIcon`), taken from the item whose
   use spell `UNIT_SPELLCAST_SUCCEEDED` reports; a spell no built-in item uses is ignored, and

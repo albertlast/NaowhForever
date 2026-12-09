@@ -119,7 +119,7 @@ local function Fixture(opts)
         enabled = true,
         consumablesWorld = false, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = false,
         consumablesMinutes = 2,
-        onlyIfCarried = true, carriedPicks = {}, consumablePicks = { food = true, flask = true, scroll = true, battle = true }, hideResting = true,
+        onlyIfCarried = true, carriedPicks = {}, consumablePicks = { food = true, flask = true, scroll = true, battle = true }, groupPicks = {}, hideResting = true,
         raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true, raidBuffsPvP = true,
         personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
         personalBuffsSeconds = false,
@@ -1277,6 +1277,23 @@ do
     Check("each hides only its own group", t.Shown(), "item:10310 item:13454 item:12451")
 end
 
+-- Elixirs, Scrolls and Other Buffs to Remind: a group switched off never reminds, even carried, and stays off
+-- after a reload; the rest of its kind keeps going.
+do
+    local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
+        bags = { 13452, 13454, 10310, 10307, 18284 } })
+    t.Login()
+    Check("two elixirs, two scrolls, a rum", t.Shown(), "item:10310 item:10307 item:13452 item:13454 item:18284")
+    t.Set("groupPicks", { ["battle:Agility"] = false, ["scroll:Stamina"] = false, ["other:Rum"] = false })
+    t.Advance(0.5)
+    Check("Agility, Stamina and Rum off", t.Shown(), "item:10310 item:13454")
+    t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
+    Check("still off after a reload", t.Shown(), "item:10310 item:13454")
+    t.Set("groupPicks", { ["battle:Agility"] = true })
+    t.Advance(0.5)
+    Check("switched back on", t.Shown(), "item:10310 item:10307 item:13452 item:13454 item:18284")
+end
+
 -- Hide in Combat: off by default; on, a combat visibility driver hides the row in a fight. Unlock Mode and
 -- turning it off take the driver away and show the row as before.
 do
@@ -2307,6 +2324,15 @@ do
     Check("every kind is reminded until switched off", picks.scroll.get(), true)
     picks.scroll.set(false)
     Check("Scroll off is stored by its kind", t.Get("consumablePicks").scroll, false)
+    local groups = {}
+    for _, row in ipairs(card.rows) do
+        if row.key == "groupPicks" then groups[#groups + 1] = row end
+    end
+    Check("a row for every elixir, scroll and Other Buffs group", #groups,
+        #t.ns.BuffReminderData.ELIXIRS + #t.ns.BuffReminderData.SCROLLS + #t.ns.BuffReminderData.OTHER)
+    Check("every group is reminded until switched off", groups[1].get(), true)
+    groups[1].set(false)
+    Check("stored by its group", t.Get("groupPicks")["battle:Agility"], false)
     Check("preview in a raid without the scroll", Preview("raid"),
         "spell:1248406 item:13510 item:13454 personal:spell:16362")
 end

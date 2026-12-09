@@ -240,7 +240,7 @@ do
     local values = { enabled = true, raidBuffs = true, raidBuffsOwn = false,
         consumablesWorld = true, consumablesDungeon = true, consumablesRaid = true,
         raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true,
-        personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, consumablesMinutes = 2, onlyIfCarried = true, carriedPicks = {}, consumablePicks = { food = true, flask = true, scroll = true, battle = true }, hideResting = true,
+        personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, consumablesMinutes = 2, onlyIfCarried = true, carriedPicks = {}, consumablePicks = { food = true, flask = true, scroll = true, battle = true }, groupPicks = {}, hideResting = true,
         iconSize = 36, buffsFont = "", buffsFontSize = 14, buffsOutline = "OUTLINE",
         raidBuffPicks = { intellect = true, stamina = true, spirit = true, wild = true, blessing = true } }
     local bags = { [13931] = 2, [13510] = 1 }

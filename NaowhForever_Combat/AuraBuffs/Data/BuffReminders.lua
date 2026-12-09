@@ -89,10 +89,13 @@ D.SCROLLS = {
 D.DEFAULT_GROUPS = { food = { items = {}, auras = {}, wellFed = true }, flask = { items = D.FLASKS.items, auras = D.FLASKS.auras },
     battle = { items = {}, auras = {} }, scroll = { items = {}, auras = {}, carried = true } }
 D.ELIXIR_AURAS = {}
+D.GROUP_KEY = {}
 for _, elixir in ipairs(D.ELIXIRS) do
+    elixir.key = "battle:" .. elixir.stat
     for _, id in ipairs(elixir.items) do
         table.insert(D.DEFAULT_GROUPS.battle.items, id)
         D.ELIXIR_AURAS[id] = elixir.auras
+        D.GROUP_KEY[id] = elixir.key
     end
     for _, id in ipairs(elixir.auras) do table.insert(D.DEFAULT_GROUPS.battle.auras, id) end
 end
@@ -123,8 +126,10 @@ for _, scroll in ipairs(D.SCROLLS) do
     for _, id in ipairs(scroll.auras) do auras[#auras + 1] = id end
     local raid = raidFamily[scroll.raid]
     for _, id in ipairs(raid and raid.spells or {}) do auras[#auras + 1] = id end
+    scroll.key = "scroll:" .. scroll.stat
     for _, id in ipairs(scroll.items) do
         D.SCROLL_AURAS[id] = auras
+        D.GROUP_KEY[id] = scroll.key
         table.insert(D.DEFAULT_GROUPS.scroll.items, id)
     end
 end
@@ -184,8 +189,10 @@ D.OTHER = {
 D.DEFAULT_GROUPS.other = { items = {}, auras = {}, carried = true }
 D.OTHER_AURAS = {}
 for _, family in ipairs(D.OTHER) do
+    family.key = "other:" .. family.name
     for _, id in ipairs(family.items) do
         D.OTHER_AURAS[id] = family.auras
+        D.GROUP_KEY[id] = family.key
         table.insert(D.DEFAULT_GROUPS.other.items, id)
     end
 end

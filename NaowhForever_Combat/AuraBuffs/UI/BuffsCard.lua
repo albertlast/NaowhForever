@@ -38,9 +38,14 @@ local TEXT_WEAPON = "Weapon Enhancement"
 local TEXT_AT_60 = "Hide in the World at Level 60"
 local TEXT_CARRIED = "Off: a reminder even with none in your bags, so you know to buy some."
 local TEXT_PICK = "Off: no reminder for this kind."
+local TEXT_GROUP_PICK = "Off: no reminder for this group, even with one in your bags."
+local NEEDS_OTHER = ns.L("Needs Other Buffs Reminder")
 local TEXT_NOTHING = ns.L("Nothing to remind you of here.")
 local TEXT_BLESSINGS = ns.L("Off by default: the Blessings module covers them.")
 local TEXT_CONSUMABLE_PICKS = "Consumables to Remind"
+local TEXT_ELIXIR_PICKS = "Elixirs to Remind"
+local TEXT_SCROLL_PICKS = "Scrolls to Remind"
+local TEXT_OTHER_PICKS = "Other Buffs to Remind"
 local TEXT_RAID_PICKS = "Raid Buffs to Remind"
 local TEXT_PERSONAL_PICKS = "Personal Buffs to Remind"
 local TEXT_THORNS_TANK = "Thorns Only on Tank"
@@ -63,6 +68,7 @@ local Enabled = A.Enabled
 local RaidBuffsOn = A.Needs("raidBuffs")
 local PersonalBuffsOn = A.Needs("personalBuffs")
 local WeaponOn = A.Needs("weaponEnhancements")
+local OtherOn = A.Needs("otherBuffs")
 local ProfessionsOn = A.Needs("professionCooldowns")
 
 local function RangeOn()
@@ -180,6 +186,18 @@ local function ConsumableRow(category)
         end }
 end
 
+local function GroupRow(group, label, needs, why)
+    return { key = "groupPicks", field = group.key, label = label, toggle = true, needs = needs, why = why,
+        help = TEXT_GROUP_PICK,
+        get = function() return R.GroupPicked(group.key) end,
+        set = function(on)
+            local picks = {}
+            for k, v in pairs(S.Get("groupPicks")) do picks[k] = v end
+            picks[group.key] = on
+            S.Set("groupPicks", picks)
+        end }
+end
+
 local function CarriedRow(category, label, needs, why)
     return { key = "carriedPicks", field = category, label = label, toggle = true, needs = needs, why = why,
         help = TEXT_CARRIED,
@@ -269,6 +287,12 @@ for _, category in ipairs(A.CATEGORY_ORDER) do
     end
 end
 rows[#rows + 1] = CarriedRow("weapon", TEXT_WEAPON, WeaponOn, NEEDS_WEAPON)
+rows[#rows + 1] = Group(TEXT_ELIXIR_PICKS, true)
+for _, elixir in ipairs(D.ELIXIRS) do rows[#rows + 1] = GroupRow(elixir, elixir.stat, Enabled, OFF) end
+rows[#rows + 1] = Group(TEXT_SCROLL_PICKS, true)
+for _, scroll in ipairs(D.SCROLLS) do rows[#rows + 1] = GroupRow(scroll, scroll.stat, Enabled, OFF) end
+rows[#rows + 1] = Group(TEXT_OTHER_PICKS, true)
+for _, family in ipairs(D.OTHER) do rows[#rows + 1] = GroupRow(family, family.name, OtherOn, NEEDS_OTHER) end
 rows[#rows + 1] = Group("Raid Buffs", true)
 rows[#rows + 1] = { key = "raidBuffs", label = "Raid Buff Reminders", toggle = true, needs = Enabled, why = OFF,
     help = "Missing class buffs in your group, out of combat, with how many are missing them. A camp "

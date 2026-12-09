@@ -235,6 +235,10 @@ local function ConsumablePicked(category)
     return S.Get("consumablePicks")[category] ~= false
 end
 
+local function GroupPicked(key)
+    return S.Get("groupPicks")[key] ~= false
+end
+
 local function WatchSet(auras)
     local set = watchSets[auras]
     if set then return set end
@@ -310,7 +314,7 @@ local function Families(list, buffs, carriedItems, byItem, last)
     local seen = {}
     for _, id in ipairs(carriedItems) do
         local auras = byItem[id]
-        if not seen[auras] then
+        if not seen[auras] and GroupPicked(D.GROUP_KEY[id]) then
             seen[auras] = true
             local same = {}
             for _, other in ipairs(carriedItems) do
@@ -836,6 +840,7 @@ A.Buffs = Reminders
 Reminders.GROUP_UNIT = GROUP_UNIT
 Reminders.Carried = Carried
 Reminders.ConsumablePicked = ConsumablePicked
+Reminders.GroupPicked = GroupPicked
 Reminders.Left = Left
 Reminders.Picked = Picked
 Reminders.PersonalPicked = PersonalPicked
