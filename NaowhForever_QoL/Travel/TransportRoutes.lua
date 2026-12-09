@@ -107,7 +107,7 @@ ns.TransportRoutes = {
         { continent = 1, ax = -5102.9, ay = 3663.8, bx = -5087.0, by = 3718.2, at = 248.230, span = 2.000 },
         { continent = 1, ax = -5087.0, ay = 3718.2, bx = -5063.1, by = 3776.9, at = 250.230, span = 2.000 },
     } },
-    ["Stormwind Harbor - Auberdine"] = { nauticus = 11, period = 246.500000, zones = { 1439, 1453 }, docks = {
+    ["Stormwind Harbor - Auberdine"] = { nauticus = 11, period = 247.071100, zones = { 1439, 1453 }, docks = {
         { stop = "1453:Boat to Auberdine", place = "Stormwind Harbor", arrive = 17.469, leave = 77.105 },
         { stop = "1439:Boat to Stormwind Harbor", place = "Auberdine", arrive = 135.092, leave = 195.091 },
     }, triggers = {
