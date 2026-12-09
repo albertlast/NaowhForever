@@ -331,26 +331,6 @@ function Alerts.Remove(alert)
     end
 end
 
-function Alerts.Received()
-    local shared = RT.Data().shared
-    if not (RT.Settings.Get("share") and shared) then return nil end
-    return shared
-end
-
-function Alerts.All()
-    local list, shared = Alerts.List(), Alerts.Received()
-    if not shared or #shared.alerts == 0 then return list end
-    local all, seen = {}, {}
-    for i = 1, #list do
-        all[i] = list[i]
-        seen[Alerts.Line(list[i])] = true
-    end
-    for _, alert in ipairs(shared.alerts) do
-        if not seen[Alerts.Line(alert)] then all[#all + 1] = alert end
-    end
-    return all
-end
-
 local function Fights(alert, encounterID, name, me)
     local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
     return alert.enabled and match and Alerts.Loads(alert, me)
@@ -358,7 +338,7 @@ end
 
 function Alerts.For(encounterID, name, me)
     local reminders = {}
-    local list = Alerts.All()
+    local list = Alerts.List()
     for i = 1, #list do
         local alert = list[i]
         if alert.trigger == "pull" and Fights(alert, encounterID, name, me) then
@@ -373,7 +353,7 @@ end
 
 function Alerts.Watches(encounterID, name, me)
     local casts, emotes = {}, {}
-    local list = Alerts.All()
+    local list = Alerts.List()
     for i = 1, #list do
         local alert = list[i]
         if alert.trigger ~= "pull" and Fights(alert, encounterID, name, me) then

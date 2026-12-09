@@ -25,7 +25,6 @@ NaowhForever_RaidTools/
                                emotes; Test pull (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
                                (RT.Probe)
-  Share.lua                    the leader's reminders sent to the raid, and asked for by late joiners (RT.Share)
   AuraSounds.lua               reminders that sound when their debuff is on you, through the game's aura sounds
                                (RT.AuraSounds)
   Markers.lua                  the marker bar (RT.Markers)
@@ -53,12 +52,7 @@ NaowhForever_RaidTools/
   (`ENCOUNTER_START` passes both). Hyjal Summit and The Barrow Deeps have no IDs or abilities in the
   Dungeon Journal's data yet; run `python Tools/build/raid_tools.py` once the journal has them.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
-  Import. With Share With the Raid on, the raid leader's reminders also go to the raid as compressed
-  `NaowhRaidTools` addon messages in 200-byte chunks, on Send, a ready check or a pull timer, and to anyone
-  who asks after joining; a raider takes them only from the leader or an assistant on the roster and keeps
-  them apart from their own (`raidTools.shared`), replaced by the next set and left out of fights while the
-  switch is off. A set whose checksum the raider already has is not stored again, and the leader resends
-  the same set at most every 5 minutes unless asked. Nothing is sent in chat lockdown.
+  Import.
 - A cast reminder counts its boss spell's casts on boss1 to boss5 only. A cast that starts and then
   succeeds counts once: by its cast GUID, or, when that is hidden, by not counting a success for a spell
   that has had a cast start. A spell ID or emote text the game hides is skipped, so these reminders only

@@ -31,7 +31,7 @@ function AuraSounds.Refresh()
     Remove()
     if not (RT.On() and RT.InRaidInstance()) then return end
     local me = RT.Engine.Me()
-    for _, alert in ipairs(RT.Alerts.All()) do
+    for _, alert in ipairs(RT.Alerts.List()) do
         if alert.enabled and alert.auraSound ~= "" and alert.spellID and alert.sound ~= ""
             and RT.Alerts.Loads(alert, me) then
             Add(alert)
@@ -55,9 +55,8 @@ local function Apply()
 end
 
 hooksecurefunc(RT.Settings, "Set", function(key)
-    if key == "enabled" or key == "share" then Apply() end
+    if key == "enabled" then Apply() end
 end)
-RT.Listen("SharedChanged", AuraSounds.Refresh)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
