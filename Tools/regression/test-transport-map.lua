@@ -316,14 +316,19 @@ ticking.scripts.OnUpdate(ticking, 0.5)
 Check(tower.Time.text ~= before, "the countdown is redrawn once a second")
 
 -- A zone link opens its map with C_Map.OpenWorldMap, which cannot be called in combat: a click there does nothing.
-local opened, combat = {}, true
+local opened, combat, pad = {}, true, false
 local openWorldMap = _G.C_Map.OpenWorldMap
 _G.C_Map.OpenWorldMap = function(id) opened[#opened + 1] = id end
 env.InCombatLockdown = function() return combat end
+ns.GamepadOwnsPanels = function() return pad end
 tower:OnClick("LeftButton")
 tower:OnClick("RightButton")
 Check(#opened == 0, "a zone link clicked in combat leaves the map alone")
-combat = false
+combat, pad = false, true
+tower:OnClick("LeftButton")
+tower:OnClick("RightButton")
+Check(#opened == 0, "a zone link clicked under the gamepad interface style leaves the map alone")
+pad = false
 tower:OnClick("LeftButton")
 tower:OnClick("RightButton")
 _G.C_Map.OpenWorldMap, env.InCombatLockdown = openWorldMap, nil
