@@ -55,6 +55,7 @@ local ringGen = 0
 local showGen = 0
 local showArmed
 local campState, campExpiry, campUpcoming
+local auraQueued
 local events = CreateFrame("Frame")
 local Simple = Camp.Simple
 
@@ -598,8 +599,19 @@ local function Refresh(_, event)
     SyncBag()
 end
 
+local function RunAura()
+    auraQueued = false
+    Refresh()
+end
+
 local function OnEvent(_, event)
+    if event == "BAG_UPDATE_COOLDOWN" and not CampBag.Shown() then return end
     if event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE_COOLDOWN" then return SyncBag() end
+    if event == "UNIT_AURA" then
+        if auraQueued then return end
+        auraQueued = true
+        return C_Timer.After(0, RunAura)
+    end
     Refresh(nil, event)
 end
 

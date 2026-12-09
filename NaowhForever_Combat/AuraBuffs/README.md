@@ -99,6 +99,9 @@ NaowhForever_Combat/AuraBuffs/
   ends, or they would read every buff as missing. `InCombatLockdown()` is still false while
   `PLAYER_REGEN_DISABLED` is handled, so that event is checked too.
 - A `UNIT_AURA` unit arrives secret while auras are restricted; `PLAYER_REGEN_ENABLED` catches up.
+- The Campfire reads your auras once a frame, on the frame after however many `UNIT_AURA` arrive in it
+  (`auraQueued`). The Sleeping Bag answers `BAG_UPDATE_COOLDOWN`, which any item's cooldown fires, only
+  while it shows; it reads its cooldown again each time it is shown.
 - `GetAuraDataByIndex` builds a new table per aura, so a refresh that read every member's buffs
   made about 550 KB of garbage in a 20-player raid. Each unit's buffs are kept (`fresh`) until a
   `UNIT_AURA` for that unit, marked before the combat and secrecy checks so a change mid-fight still

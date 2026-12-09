@@ -404,6 +404,11 @@ do
         'View/CampBar.lua', 'View/CampAlert.lua', 'UI/CampBag.lua', 'UI/Campfire.lua', 'UI/CampfireCards.lua' }) do
         s.load('NaowhForever_Combat/AuraBuffs/' .. file)
     end
+    local function Aura()
+        local queued = #s.timers
+        s.fire('UNIT_AURA')
+        for i = queued + 1, #s.timers do s.timers[i]() end
+    end
     s.fire('PLAYER_LOGIN')
     local icon = s.named.NaowhForeverCampfire
     check('no icon swipe', icon.timer.swipe == false)
@@ -411,17 +416,17 @@ do
     s.S.Set('campShowMissing', false)
     check('missing can be hidden', not icon.shown)
     s.auras = { [1229739] = { duration = 60, expirationTime = 1060 } }
-    s.fire('UNIT_AURA')
+    Aura()
     check('sitting label is Resting', icon.label.text == 'Resting' and icon.shown)
     s.auras = { [1229741] = { duration = 3600, expirationTime = 2200, auraInstanceID = 1 } }
-    s.fire('UNIT_AURA')
+    Aura()
     check('effects instead of objects', icon.buffs.text == '+Rested\n+MP5')
     s.S.Set('campBuffSide', 'right'); s.S.Set('campBuffTextSize', 20)
     check('buff text position and size', icon.buffs.point[1] == 'LEFT' and icon.buffs.font[2] == 20)
     s.S.Set('campShowUnder', true); s.S.Set('campShowUnderMinutes', 1)
     check('one-minute threshold hides healthy camp', not icon.shown)
-    s.combat = true; s.fire('UNIT_AURA'); s.combat = false
-    s.secret = true; s.fire('UNIT_AURA')
+    s.combat = true; Aura(); s.combat = false
+    s.secret = true; Aura()
     check('restricted aura access skipped', true)
 end
 do

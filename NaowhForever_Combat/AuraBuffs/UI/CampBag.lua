@@ -183,6 +183,10 @@ function CampBag.Sync(icon, allowed, preview)
     bag:SetShown(Place(icon))
 end
 
+function CampBag.Shown()
+    return bag ~= nil and bag:IsShown()
+end
+
 function CampBag.ResetPosition()
     S.Set("campBagPos", nil)
     A.Camp.Refresh()

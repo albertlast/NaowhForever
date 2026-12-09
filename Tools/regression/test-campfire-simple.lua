@@ -387,6 +387,7 @@ local function Fixture(settings)
             local f = state.frames[i]
             if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event) end
         end
+        state.advance(0)
     end
     function state.listener(event)
         for i = 1, #state.frames do
@@ -497,8 +498,8 @@ do
     check("Round: the camp icon shows its bonuses, from the features' auras",
         icon.shown and icon.buffs.text == "+Rested\n+STA\n+Crit" and s.tooltipReads == 1)
     do
-        local frame, onEvent = s.listener("UNIT_AURA")
-        Measure(check)("a Round refresh", 1, function() onEvent(frame, "UNIT_AURA") end)
+        local Refresh = s.ns.AuraBuffs.Camp.Refresh
+        Measure(check)("a Round refresh", 1, Refresh)
     end
     s.auras[TENT], s.auras[KIT], s.auras[CHAIR] = nil, nil, nil
     local cases = {
@@ -675,8 +676,8 @@ do
     check("nothing on the live HUD takes the wheel or clicks", editing == 0)
 
     do
-        local frame, onEvent = s.listener("UNIT_AURA")
-        Measure(check)("a Simple refresh from the features' auras", 1, function() onEvent(frame, "UNIT_AURA") end)
+        local Refresh = s.ns.AuraBuffs.Camp.Refresh
+        Measure(check)("a Simple refresh from the features' auras", 1, Refresh)
     end
 
     s.auras[CAMP], s.auras[TENT], s.auras[KIT], s.auras[CHAIR] = nil, nil, nil, nil
@@ -877,8 +878,8 @@ do
     for _ = 1, 5 do s.fire("UNIT_AURA") end
     check("read once per Camp Benefits, not on every aura change", s.tooltipReads == 1)
     do
-        local frame, onEvent = s.listener("UNIT_AURA")
-        Measure(check)("a Simple refresh from the tooltip", 1, function() onEvent(frame, "UNIT_AURA") end)
+        local Refresh = s.ns.AuraBuffs.Camp.Refresh
+        Measure(check)("a Simple refresh from the tooltip", 1, Refresh)
     end
     s.auras[CAMP] = { duration = 3600, expirationTime = s.now + 3600, auraInstanceID = 2 }
     s.fire("UNIT_AURA")
@@ -1535,11 +1536,17 @@ do
     icon.cx, icon.cy = 500, 300
     s.fire("UNIT_AURA")
     check("bag: near a campfire without the bag, nothing is built", icon.shown and Bag() == nil)
+    s.bagCooldown = { start = s.now, duration = 900 }
+    s.fire("BAG_UPDATE_COOLDOWN")
+    check("bag: an item cooldown with no bag shown builds nothing", Bag() == nil)
     check("bag: the campfire listens for bag changes while on", s.listener("BAG_UPDATE_DELAYED") ~= nil)
     s.carried[BAG] = 1
     s.fire("BAG_UPDATE_DELAYED")
     local bag = Bag()
     check("bag: carried and near a campfire, the Sleeping Bag shows", bag and bag.shown)
+    check("bag: shown later, it has the cooldown it missed", bag.cooldown.shown and bag.cooldown.cooldownDuration == 900)
+    s.bagCooldown = nil
+    s.fire("BAG_UPDATE_COOLDOWN")
     check("bag: one ID, the one Discovery's chain gives", BAG == 211527
         and Read("NaowhForever_Discovery/Data/SleepingBag.lua"):find("item = ns.Shared.Items.SLEEPING_BAG", 1, true)
         and not Read("NaowhForever_Combat/AuraBuffs/UI/CampBag.lua"):find(tostring(BAG), 1, true))
@@ -1597,14 +1604,21 @@ do
     local waits = #s.timers
     s.fire("UNIT_AURA")
     check("bag: one wake per cooldown, not per refresh", #s.timers == waits)
+    local frame, onEvent = s.listener("UNIT_AURA")
+    reads = s.reads[CAMP] or 0
+    onEvent(frame, "UNIT_AURA")
+    onEvent(frame, "UNIT_AURA")
+    check("aura changes are read on the next frame", (s.reads[CAMP] or 0) == reads)
+    s.advance(0)
+    check("and once for all of that frame's changes", (s.reads[CAMP] or 0) == reads + 1)
     s.advance(601)
     check("bag: the cooldown over, it is ready again", not bag.tex.desaturated and not bag.timer.shown)
     do
         s.auras[CAMP] = { duration = 3600, expirationTime = s.now + 2400, auraInstanceID = 1 }
         s.fire("UNIT_AURA")
         check("bag: with Camp Benefits up and a campfire in range, it stays", bag.shown)
-        local frame, onEvent = s.listener("UNIT_AURA")
-        Measure(check)("a Round refresh with the Sleeping Bag", 1, function() onEvent(frame, "UNIT_AURA") end)
+        local Refresh = s.ns.AuraBuffs.Camp.Refresh
+        Measure(check)("a Round refresh with the Sleeping Bag", 1, Refresh)
         s.auras[CAMP] = nil
     end
     s.auras[NEARBY] = nil
