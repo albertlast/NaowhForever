@@ -40,6 +40,7 @@ local KNOWN = {
     [21023] = { 134021, 0, 24869, 5 }, -- Dirge's Kickin' Chimaerok Chops: eating, then Well Fed
     [17202] = { 132387, 0, 21343, 8 }, -- Snowball, Other Consumables
     [5514] = { 134104, 4, 5405, 0 },  -- Mana Agate, filed as Armor, Miscellaneous
+    [9449] = { 133041, 2, 13494, 5 }, -- Manual Crowd Pummeler, a two-handed mace with charges
     [12662] = { 134417, 7, 16666, 11 }, -- Demonic Rune, filed as Trade Goods, Other
     [20520] = { 136192, 7, 27869, 11 }, -- Dark Rune, filed as Trade Goods, Other
     [10646] = { 133581, 0, 13241, 0 }, -- Goblin Sapper Charge: Consumable, Explosives and Devices
@@ -934,6 +935,7 @@ do
     check('a scroll that gives no buff is not one either', cat(s, 7146) == nil)
     check('cloth is no consumable', cat(s, 2589) == nil)
     check('Mana Agate is one, though the game files it as Armor', cat(s, 5514) == 'other')
+    check('Manual Crowd Pummeler is one, though the game files it as a Weapon', cat(s, 9449) == 'other')
     check('explosives and devices count, filed as Trade Goods', cat(s, 18641) == 'explosive'
         and cat(s, 10587) == 'device')
     check('other Trade Goods do not', cat(s, 4359) == nil)

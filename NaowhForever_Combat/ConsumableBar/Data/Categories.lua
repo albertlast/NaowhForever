@@ -13,8 +13,9 @@ CB.Data = {
         [5] = "food", [6] = "weapon", [7] = "bandage" },
     TRADE_GOODS = { [2] = "explosive", [3] = "device" },
     -- Mana Agate is filed as Armor, Miscellaneous; the other Mana Gems are Consumables. Jujus are filed as Quest items.
-    OTHER = { [5514] = true, [12450] = true, [12451] = true, [12455] = true, [12457] = true, [12458] = true,
-        [12459] = true, [12460] = true },
+    -- Manual Crowd Pummeler is a weapon whose charges are used up.
+    OTHER = { [5514] = true, [9449] = true, [12450] = true, [12451] = true, [12455] = true, [12457] = true,
+        [12458] = true, [12459] = true, [12460] = true },
     RUNES = { [12662] = true, [20520] = true },
     -- Crystal Charge, the Un'Goro pylon bomb, is not filed as a Consumable.
     EXPLOSIVES = { [11566] = true },
