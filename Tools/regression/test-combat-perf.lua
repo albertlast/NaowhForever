@@ -351,6 +351,7 @@ do
     local env = {
         B = { HiddenAuras = function() return false end },
         MAX_AURAS = tonumber((assert(source:match("\nlocal MAX_AURAS = (%d+)\n"), "MAX_AURAS is missing"))),
+        MINUTE = tonumber((assert(source:match("\nlocal MINUTE = (%d+)\n"), "MINUTE is missing"))),
         FAMILY = { [19740] = "might", [25291] = "might", [20217] = "kings", [25898] = "kings",
             [19742] = "wisdom", [465] = "devotion" },
         Secret = function(v) return v == SECRET end,
@@ -421,6 +422,14 @@ do
         check("a memo left open past its frame is not used", Answers("raid4", "might") == "true:nil")
         End()
     end
+    state.now = 500
+    Begin()
+    Answers("raid1", "devotion")
+    Answers("raid2", "kings")
+    check("a refresh keeps the soonest minute a time left reaches", End() == 530)
+    Begin()
+    Answers("raid1", "devotion")
+    check("and none when nothing it read runs out", End() == math.huge)
     state.secretAuras = true
     check("restricted auras read as unknown", Answers("raid5", "might") == "nil:nil")
 end

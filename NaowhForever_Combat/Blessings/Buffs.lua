@@ -7,6 +7,7 @@ local BY_KEY, FAMILY, GREATER = B.BY_KEY, B.FAMILY, B.GREATER
 
 local EXPIRING = 300
 local MAX_AURAS = 40
+local MINUTE = 60
 
 local function CastSpell(key, members)
     local entry = BY_KEY[key]
@@ -19,26 +20,32 @@ local function CastSpell(key, members)
     return greater or HighestKnown(entry.ranks)
 end
 
-local memoAt
+local memoAt, soonest
 local memo, scratch = {}, {}
 
 local function BeginAuraMemo()
-    memoAt = GetTime()
+    memoAt, soonest = GetTime(), math.huge
     for _, seen in pairs(memo) do seen.stale = true end
 end
 
 local function EndAuraMemo()
     memoAt = nil
+    return soonest
+end
+
+local function Track(has, left)
+    if memoAt and left and left > 0 then soonest = math.min(soonest, memoAt + left % MINUTE) end
+    return has, left
 end
 
 local function Found(v)
     if v == true then return true end
-    return true, v - GetTime()
+    return Track(true, v - GetTime())
 end
 
 local function BuffState(unit, key)
     if C_Secrets.ShouldAurasBeSecret() then
-        if B.HiddenAuras() then return B.Remembered(unit, key) end
+        if B.HiddenAuras() then return Track(B.Remembered(unit, key)) end
         return nil
     end
     local seen

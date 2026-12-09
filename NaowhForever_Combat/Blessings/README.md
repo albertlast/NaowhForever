@@ -165,8 +165,12 @@ NaowhForever_Combat/Blessings/
   at most one rescan a frame, since in a group other auras change first and a Greater Blessing's class
   can land over more than one frame. `UNIT_AURA` fires for every unit the client tracks; a queued
   rescan already covers it, and in combat a refresh would only mark the bar dirty, so both skip the
-  unit test. Range and time left change with nothing to announce them, so the bar rescans every
-  `TICK` seconds out of combat.
+  unit test. Range and time left change with nothing to announce them, so in a group the bar rescans
+  every `TICK` seconds out of combat. Alone there is no range to watch, so the tick rescans only once a
+  time left the last rescan read reaches a whole minute (each refresh keeps the soonest, from
+  `EndAuraMemo`), the Symbols of Kings change, you are dead or just were, the last rescan held hidden
+  classes under the mouse, or a rescan is still owed. `UNIT_HEALTH` is only read for you, party and
+  raid units: the memory it clears holds only theirs.
 - Auto-Assign: each class's blessings, most wanted first. Whoever knows least picks first, so a
   paladin with few blessings is not left with none, and each wanted blessing goes to the first paladin
   still free who knows it; one aura each. Another paladin's plan

@@ -72,7 +72,7 @@ local AUTO_STEP = [[
 local placed = {}
 local bar, cells, auraButtons, auraButton, furyButton, sealButton, autoButton, secureHandler
 local dirty, ticker, unlocked, buildAfterCombat, placeDue
-local refreshQueued, landing, landingQueued, sentSymbols
+local refreshQueued, landing, landingQueued, sentSymbols, nextChange, held, wasDead
 local events = CreateFrame("Frame")
 local Refresh, Apply
 
@@ -361,6 +361,7 @@ end
 local function PlaceCells(byClass, x)
     local size, count = Look.size, 0
     local hideBlessed, hold = S.Get("blessHideBlessed") and not unlocked, bar:IsMouseOver()
+    held = hideBlessed and hold
     wipe(placed)
     for _, class in ipairs(CLASSES) do
         local members, cell = byClass[class], cells[class]
@@ -451,7 +452,10 @@ function Refresh()
         return
     end
     bar:Show()
-    if not bar:IsVisible() then return end
+    if not bar:IsVisible() then
+        nextChange = nil
+        return
+    end
     B.BeginAuraMemo()
     Look.Read()
     if placeDue then
@@ -470,7 +474,7 @@ function Refresh()
     PlayerList.Arrange(roster)
     Keys.Fill(byClass)
     PaintAuto()
-    B.EndAuraMemo()
+    nextChange = B.EndAuraMemo()
     Look.Fit(bar, x)
     Look.Backdrop(bar)
     Settle()
@@ -560,6 +564,10 @@ local function OnCombatEnded()
     if unlocked and bar then bar.mover:Show() end
 end
 
+local function GroupUnit(unit)
+    return not Secret(unit) and (unit == "player" or unit:find("party", 1, true) == 1 or unit:find("raid", 1, true) == 1)
+end
+
 local function OnUnitAura(unit)
     local fresh = landing and GetTime() - landing < LANDING_WINDOW
     if refreshQueued and not fresh then return end
@@ -567,7 +575,7 @@ local function OnUnitAura(unit)
         dirty = true
         return
     end
-    if unit == "player" or unit:find("party", 1, true) == 1 or unit:find("raid", 1, true) == 1 then
+    if GroupUnit(unit) then
         if fresh then RefreshLanded() else RefreshSoon() end
     end
 end
@@ -611,7 +619,8 @@ local function OnEvent(_, event, ...)
         end
         if InCombatLockdown() then CombatPaint() else landing = GetTime() end
     elseif event == "UNIT_HEALTH" then
-        B.ForgetIfDead(...)
+        local unit = ...
+        if GroupUnit(unit) then B.ForgetIfDead(unit) end
     elseif event == "UNIT_AURA" then
         OnUnitAura(...)
     end
@@ -621,11 +630,18 @@ local function OnTick()
     if InCombatLockdown() then return CombatPaint() end
     if not bar:IsShown() then return end
     local symbols = C_Item.GetItemCount(B.SYMBOL_OF_KINGS)
-    if symbols ~= sentSymbols then
+    local changed = symbols ~= sentSymbols
+    if changed then
         sentSymbols = symbols
         B.BroadcastSoon()
     end
-    RefreshSoon()
+    local dead = UnitIsDeadOrGhost("player")
+    dead = Secret(dead) or dead
+    if changed or dirty or held or dead or wasDead or IsInGroup()
+        or not nextChange or GetTime() >= nextChange then
+        RefreshSoon()
+    end
+    wasDead = dead
 end
 
 local function Stop()

@@ -131,6 +131,7 @@ local last = assert(source:find("local function InRange(member, spell)", first, 
 local state = setmetatable({
     B = B, Secret = B.Secret, FAMILY = B.FAMILY, MAX_AURAS = 40, memoAt = nil, memo = {}, scratch = {},
     Found = function(v) if v == true then return true end return true, v - now end,
+    Track = function(...) return ... end,
     C_Secrets = { ShouldAurasBeSecret = function() return secret end },
     C_UnitAuras = { GetAuraDataByIndex = function() return nil end },
 }, { __index = env })
