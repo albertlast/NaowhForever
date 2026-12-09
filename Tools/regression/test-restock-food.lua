@@ -138,4 +138,44 @@ Case("a scan of bags without junk leaves no garbage", function()
     collectgarbage("restart")
     assert(grown / RUNS < 0.05, ("%.2f KB per scan"):format(grown / RUNS))
 end)
+Case("with Food & Drink and Junk & Full Bags off, the bags are not scanned", function()
+    local scans, settings = 0, {}
+    local env = setmetatable({
+        S = { Get = function(key) return settings[key] end },
+        ScanBags = function() scans = scans + 1; return 0, 0, 0, 0 end,
+        UnitClass = function() return "Mage", "MAGE" end,
+        NO_DRINK = {},
+        TEXT_JUNK = "Junk to sell  %d", TEXT_BAGS = "Bags nearly full  %d free",
+    }, { __index = _G })
+    local chunk = assert(loadstring(Slice("local function BagLines(", "\nlocal function Lines(") .. "\nreturn BagLines"))
+    setfenv(chunk, env)
+    local BagLines = chunk()
+    BagLines({})
+    assert(scans == 0)
+    settings.restockVendor, settings.restockBagsBelow = true, 4
+    BagLines({})
+    assert(scans == 1)
+end)
+Case("the alert is only redrawn when its lines change or the settings apply", function()
+    local fills = 0
+    local alert = { IsShown = function() return true end }
+    local env = setmetatable({
+        alert = alert,
+        Fill = function() fills = fills + 1 end,
+    }, { __index = _G })
+    local code = "local alertText\n" .. Slice("local function ShowAlert(", "\nlocal function Check()")
+        .. "\nreturn ShowAlert, function() alertText = nil end"
+    local chunk = assert(loadstring(code)); setfenv(chunk, env)
+    local ShowAlert, Reset = chunk()
+    ShowAlert({ "Food  3 left" })
+    ShowAlert({ "Food  3 left" })
+    assert(fills == 1)
+    ShowAlert({ "Food  2 left" })
+    assert(fills == 2)
+    Reset()
+    ShowAlert({ "Food  2 left" })
+    assert(fills == 3)
+    assert(Slice("local function Apply()", "\nend\n"):find("alertText = nil", 1, true),
+        "a settings change redraws the alert in its new look")
+end)
 print(count .. " total restock food regressions passed")

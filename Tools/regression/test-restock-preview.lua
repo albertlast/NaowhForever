@@ -146,7 +146,8 @@ local function Fixture(class, saved)
             return { WrapTextInColorCode = function(_, name) return "|cff" .. CLASS_HEX[token] .. name .. "|r" end }
         end },
         LOCALIZED_CLASS_NAMES_MALE = { ROGUE = "Rogue", WARRIOR = "Warrior", HUNTER = "Hunter", WARLOCK = "Warlock" },
-        C_Item = { RequestLoadItemDataByID = NOTHING, GetItemNameByID = function(id) return NAMES[id] end,
+        C_Item = { RequestLoadItemDataByID = NOTHING, IsItemDataCachedByID = function() return true end,
+            GetItemNameByID = function(id) return NAMES[id] end,
             GetItemCount = Forbidden, GetItemInfo = Forbidden },
         C_Container = setmetatable({}, { __index = Forbidden }),
         ItemLocation = { CreateEmpty = function() return {} end },

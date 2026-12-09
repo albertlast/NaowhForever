@@ -193,7 +193,7 @@ local function Fixture(saved)
             return { WrapTextInColorCode = function(_, name) return name end }
         end },
         LOCALIZED_CLASS_NAMES_MALE = { ROGUE = "Rogue", WARRIOR = "Warrior", HUNTER = "Hunter", WARLOCK = "Warlock" },
-        C_Item = { RequestLoadItemDataByID = NOTHING },
+        C_Item = { RequestLoadItemDataByID = NOTHING, IsItemDataCachedByID = function() return true end },
         ItemLocation = { CreateEmpty = function() return {} end },
         C_SpellBook = { IsSpellKnown = function(id) return state.known ~= nil and state.known[id] == true end },
         Enum = { LuaCurveType = { Step = 1 }, UIMapType = { Zone = 3, Continent = 2 },

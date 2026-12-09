@@ -96,7 +96,7 @@ local TEXT_BUYS = ns.L("; buys at vendors")
 local TEXT_STOCKED = "Nothing shows while you carry what you need."
 local TEXT_HUNTER_OFF = "Turn on Hunter Ammo Reminder below to get it."
 
-local alert, flash
+local alert, flash, alertText
 local wasResting
 local atAuctionHouse = false
 local pendingItems = {}
@@ -264,6 +264,7 @@ local function SoulShardLines(lines)
 end
 
 local function BagLines(lines)
+    if not (S.Get("restockFood") or S.Get("restockVendor")) then return end
     local food, junk, free, drink = ScanBags()
     local below = S.Get("restockFoodBelow")
     if S.Get("restockFood") and food < below then
@@ -352,7 +353,11 @@ end
 
 local function ShowAlert(lines)
     if not alert then BuildAlert() end
-    Fill(alert, lines)
+    local text = table.concat(lines, "\n")
+    if text ~= alertText then
+        alertText = text
+        Fill(alert, lines)
+    end
     if not alert:IsShown() then
         alert:Show()
         flash.loops = 0
@@ -485,6 +490,7 @@ end
 
 local function Apply()
     MigrateFoodLevel()
+    alertText = nil
     events:UnregisterAllEvents()
     if S.Get("enabled") and (S.Get("restock") or S.Get("autoRepair") or S.Get("sellJunk")) then
         events:RegisterEvent("MERCHANT_SHOW")
@@ -512,9 +518,8 @@ local function Apply()
     if PLAYER_CLASS == "WARLOCK" and S.Get("restockSoulShards") and not C_Item.IsItemDataCachedByID(SOUL_SHARD) then
         RequestItem(SOUL_SHARD)
     end
-    pendingItems[DRINK_ITEM] = true
-    events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    C_Item.RequestLoadItemDataByID(DRINK_ITEM)
+    if not C_Item.IsItemDataCachedByID(DRINK_ITEM) then RequestItem(DRINK_ITEM) end
+    if next(pendingItems) then events:RegisterEvent("GET_ITEM_INFO_RECEIVED") end
     wasResting = IsResting()
     Check()
 end
