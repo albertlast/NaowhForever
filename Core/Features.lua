@@ -308,6 +308,7 @@ ns.FEATURES = {
         recipeAvailability = false,
         ownedAuctions = false,
         craftROI = false,
+        craftHistory = false,
         buyMaterials = false,
         buyVendor = false,
         disenchant = false,
@@ -321,6 +322,7 @@ ns.FEATURES = {
         cratesWrits = false,
         mailCollect = false,
         sniper = false,
+        chartCost = false,
     },
     macros = {
         enabled = true,

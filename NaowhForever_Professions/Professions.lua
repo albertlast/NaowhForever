@@ -31,7 +31,7 @@ local S = ns.UI.ModuleSettings("professions", {
     craftProfitList = F.craftProfitList, recipeAvailability = F.recipeAvailability,
     ownedAuctions = F.ownedAuctions,
     buyMaterials = F.buyMaterials, buyVendor = F.buyVendor,
-    craftROI = F.craftROI, roiGreyBelow = 10, roiGreenFrom = 30, craftVendorPrices = false,
+    craftROI = F.craftROI, roiGreyBelow = 10, roiGreenFrom = 30, craftVendorPrices = false, craftHistory = F.craftHistory,
     disenchant = F.disenchant, disenchantDeals = F.disenchantDeals, disenchantDealsTooltip = false,
     disenchantDealsTooltipAllCharacters = false, disenchantDealsTooltipAuctionOnly = false,
     disenchantDealsTooltipWorthOnly = false,

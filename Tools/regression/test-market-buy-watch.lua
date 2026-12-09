@@ -536,6 +536,25 @@ Prices.Draw()
 check("the lines go when the price does", Line("Blackwater:") == nil and Line("After the cut") == nil
     and head.height == HEAD_H)
 
+local opened, marketOn = nil, false
+ns.Market.On = function() return marketOn end
+ns.Market.Window.Open = function(page) opened = page end
+check("the Price Graph opens on an item from elsewhere only with The Market on",
+    ns.MarketShowPrices(101) == false and opened == nil)
+marketOn = true
+Pick("Tailoring")
+views.onPick("rose")
+check("with The Market on it opens the window on Price Graph", ns.MarketShowPrices(101) == true and opened == "prices")
+check("back on Items and All Items, whatever list and filter were showing", views.painted == "items"
+    and filter.label == "All Items" and filter.shown)
+local picked
+for _, row in ipairs(RowsOf(window)) do if row.itemID == 101 and row.picked.shown then picked = row end end
+check("searched by the item's name, with the item picked and its chart drawn", pricesSearch.text == "Black Lotus"
+    and picked ~= nil and lastChart.painted == 101)
+pricesSearch:SetText("")
+Prices.Draw()
+ns.Market.On, ns.Market.Window.Open = nil, nil
+
 local buyViews = tabBars[1]
 local function Labels(bar)
     local list = {}

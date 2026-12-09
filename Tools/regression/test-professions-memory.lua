@@ -410,6 +410,7 @@ env = {
     InCombatLockdown = function() return false end,
     IsShiftKeyDown = function() return false end,
     IsControlKeyDown = function() return false end,
+    IsAltKeyDown = function() return false end,
     IsModifiedClick = function() return false end,
     IsInGroup = function() return false end,
     GetMoney = function() return 10000000 end,
@@ -1261,6 +1262,101 @@ do
     detail.reagents[1].bottom, unused.bottom = nil, nil
     scroll.SetPoint, scroll.SetVerticalScroll = nil, nil
     state.selectedID, state.selectedUnlearned = savedID, savedUnlearned
+    Redraw()
+end
+
+-- Price History: under the profit lines, the made item's average price over The Market's last days,
+-- how much it moved and a line of its days, and per reagent in the profit tooltip; Alt-click the
+-- recipe's icon or a reagent opens its Price Graph. Only with the setting and The Market on.
+do
+    local P = ns.Professions
+    local profit, lineH = detail.profit, P.Style.PROFIT_LINE
+    local wasPicked = state.selectedID
+    state.selectedID = otherRecipe.spell
+    Redraw()
+    local output, yield = P.Recipes.OutputItem(otherRecipe.spell)
+    local baseH = profit:GetHeight()
+    check("with Price History off the profit lines are three, with no average line",
+        profit.trend == nil and baseH == 3 * lineH)
+    local marketOn, shown, painted, paintedFor = true, nil, nil, nil
+    ns.Market = {
+        On = function() return marketOn end,
+        C = { CHANGE_DAYS = 7 },
+        History = {
+            Average = function(id, days) if id == output and days == 7 then return 250 end end,
+            Change = function(id, days) if days == 7 then return id == output and 20 or -10, 3 end end,
+        },
+        Spark = { New = function(parent, _, _, bare, cost)
+            local spark = Widget(parent)
+            spark.bare, spark.cost = bare, cost
+            spark.Paint = function(_, id, spell) painted, paintedFor = id, spell return 5, 4 end
+            return spark
+        end },
+    }
+    ns.MarketShowPrices = function(id) shown = id return true end
+    settings.craftHistory = true
+    Redraw()
+    local trend = profit.trend
+    check("on, an average line joins them, one line taller", trend and trend:IsShown()
+        and profit:GetHeight() == baseH + lineH)
+    check("it shows the made item's average for what one craft makes",
+        trend.value:GetText() == P.Text.Money(250 * yield))
+    local note = trend.note:GetText() or ""
+    check("and how much it moved, over how many days", note:find("+20%", 1, true) and note:find("over 3 days", 1, true))
+    check("with a bare line of the item's days beside it", trend.spark and trend.spark.bare and painted == output
+        and trend.spark:IsShown())
+    check("and its craft cost, from the chosen recipe's reagents", trend.spark.cost and paintedFor == otherRecipe.spell)
+    local y
+    trend.SetPoint = function(_, point, _, dy) if point == "TOPLEFT" then y = dy end end
+    settings.craftROI = true
+    Redraw()
+    local roiY
+    profit.roi.SetPoint = function(_, point, _, dy) if point == "TOPLEFT" then roiY = dy end end
+    Redraw()
+    check("with Show ROI on it sits under the ROI line, made after it", y == -4 * lineH and roiY == -3 * lineH
+        and profit:GetHeight() == baseH + 2 * lineH)
+    profit.roi.SetPoint = nil
+    settings.craftROI = nil
+    Redraw()
+    check("and under Profit without it", y == -3 * lineH)
+    trend.SetPoint = nil
+    local rights, lefts = {}, {}
+    env.GameTooltip.AddDoubleLine = function(_, _, right) rights[#rights + 1] = right end
+    env.GameTooltip.AddLine = function(_, text) lefts[#lefts + 1] = text end
+    profit.scripts.OnEnter(profit)
+    local moved, alt = false, false
+    for _, text in ipairs(rights) do if tostring(text):find("-10%", 1, true) then moved = true end end
+    for _, text in ipairs(lefts) do if tostring(text):find("Alt-click", 1, true) then alt = true end end
+    check("the profit tooltip shows how much each auction house reagent moved", moved)
+    check("and says Alt-click opens the Price Graph", alt)
+    env.GameTooltip.AddDoubleLine, env.GameTooltip.AddLine = nil, nil
+    env.IsAltKeyDown = function() return true end
+    detail.iconBtn.scripts.OnClick(detail.iconBtn)
+    check("Alt-click the recipe's icon opens its item's Price Graph", shown == output)
+    local row = detail.reagents[1]
+    row.scripts.OnClick(row)
+    check("and a reagent's opens the reagent's", shown == row.itemID and row.itemID ~= output)
+    settings.craftVendorPrices = true
+    Redraw()
+    check("with Vendor Prices Only the line goes, the lines as before", not trend:IsShown()
+        and profit:GetHeight() == baseH)
+    settings.craftVendorPrices = nil
+    marketOn = false
+    Redraw()
+    check("with The Market off it goes too", not trend:IsShown() and profit:GetHeight() == baseH)
+    shown = nil
+    local linked
+    env.HandleModifiedItemClick = function(link) linked = link end
+    detail.iconBtn.scripts.OnClick(detail.iconBtn)
+    check("and Alt-click opens nothing, the click goes on to the item link", shown == nil and linked ~= nil)
+    env.HandleModifiedItemClick = nil
+    marketOn = true
+    settings.craftHistory = nil
+    Redraw()
+    check("and with Price History off", not trend:IsShown() and profit:GetHeight() == baseH)
+    env.IsAltKeyDown = function() return false end
+    ns.Market, ns.MarketShowPrices = nil, nil
+    state.selectedID = wasPicked
     Redraw()
 end
 

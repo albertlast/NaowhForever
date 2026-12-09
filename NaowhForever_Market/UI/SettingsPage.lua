@@ -255,6 +255,10 @@ page:Card({
         { key = "tooltipCrafts", label = "Craft Costs", toggle = true, needs = TooltipOn, why = TooltipWhy,
           search = "recipe pattern plan formula materials profit crafting cost",
           help = "Recipes and crafted items show what their materials cost and the profit at your last scan." },
+        { key = "chartCost", label = "Craft Cost Line", toggle = true, needs = On, why = Why,
+          search = "price graph chart crafting cost materials recipe history",
+          help = "Price Graph and the item charts also draw what an item you can craft cost to make each day, "
+              .. "from its reagents' prices that day." },
         { key = "tooltipBought", label = "Your Buy Price", toggle = true, needs = TooltipOn, why = TooltipWhy,
           search = "ledger paid average bought purchase resale flip",
           help = "Item tooltips show what you paid for it on average at the auction house." },

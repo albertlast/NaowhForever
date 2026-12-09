@@ -293,6 +293,7 @@ function Window.Open(page)
         closed()
     end
     Present(page)
+    window:Raise()
 end
 
 function Window.DockTo(ah, page, gap, onPick, onClose)

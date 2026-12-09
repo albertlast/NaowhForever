@@ -35,7 +35,7 @@ local t = World.Setup()
 local ns, env = t.ns, t.env
 local green, red = { r = 0, g = 1, b = 0 }, { r = 1, g = 0, b = 0 }
 ns.THEME = { fg = {}, muted = {}, line = {}, accentSoft = {} }
-ns.Market.Style = { GOLD_RGB = {}, HAVE_RGB = green, RED_RGB = red, SMALL_SIZE = 11, TEXT_SIZE = 12 }
+ns.Market.Style = { GOLD_RGB = {}, COST_RGB = { r = 0.5, g = 0.7, b = 1 }, HAVE_RGB = green, RED_RGB = red, SMALL_SIZE = 11, TEXT_SIZE = 12 }
 ns.Shared.Parts = { Coins = function(copper) return copper .. "c" end }
 ns.Font = function() return Stub() end
 ns.Solid = function() return Stub() end
@@ -84,13 +84,13 @@ Scan(1, { [2770] = 200, [2589] = 20 })
 Scan(3, { [2770] = 150, [2589] = 20 })
 chart:Paint(2770)
 Check("two days or more draw the plot", plot.shown and not chart.note.shown)
-Check("a dot for each day with a price, joined across the day without one", Shown(chart.dots) == 3
-    and Shown(chart.lines) == 2)
+Check("a dot for each day with a price, joined across the day without one", Shown(chart.pen.dots) == 3
+    and Shown(chart.pen.lines) == 2)
 Check("the axis runs from the lowest price to the highest", chart.prices[0].text == "100c"
     and chart.prices[1].text == "150c" and chart.prices[2].text == "200c")
 local step = W / 13
-Check("the last day is at the right edge, at its price's height", chart.lines[2].to[1] == 13 * step
-    and chart.lines[2].to[2] == H / 2 and chart.lines[2].from[1] == 11 * step and chart.lines[2].from[2] == H)
+Check("the last day is at the right edge, at its price's height", chart.pen.lines[2].to[1] == 13 * step
+    and chart.pen.lines[2].to[2] == H / 2 and chart.pen.lines[2].from[1] == 11 * step and chart.pen.lines[2].from[2] == H)
 Check("the days are named from today back", chart.last.text == "Today" and chart.first.text == "13 days ago")
 Check("the change is the tooltip's, a rise in green", chart.status.text == "Over 3 days  +50%"
     and chart.status.color.g == 1)
@@ -120,7 +120,7 @@ Check("the plot going away leaves another frame's tooltip up", tip.shown and not
 chart:Paint(2589)
 Check("a price that never moved is one line across the middle", plot.shown and chart.prices[1].shown
     and chart.prices[1].text == "20c" and not chart.prices[0].shown and not chart.prices[2].shown
-    and chart.lines[1].from[2] == H / 2 and chart.status.text == "Over 3 days  +0%")
+    and chart.pen.lines[1].from[2] == H / 2 and chart.status.text == "Over 3 days  +0%")
 
 Scan(6, { [2770] = 75 })
 chart:Paint(2770)
@@ -137,5 +137,30 @@ cursorX = 12 * step
 plot.scripts.OnUpdate(plot)
 Check("and nothing more for a day whose count is not known", tip.lines[2] == "75c" and tip.lines[3] == nil)
 plot.scripts.OnLeave(plot)
+
+-- Craft Cost Line: what the item cost to craft each day, from its reagents' prices that day, a vendor's
+-- where it is cheaper, per item made; a day missing a reagent's price has no cost.
+ns.RecipeData = { [197] = { skillSpell = 3908, recipes = { { spell = 9001, item = 2770 } } } }
+ns.Professions = { RecipeReagents = { [9001] = { 2589, 2, 2592, 1, made = 2 } },
+    Shopping = { VendorPrice = function(id) return id == 2592 and 30 or nil end } }
+chart:Paint(2770)
+Check("with Craft Cost Line off only the price is drawn", Shown(chart.costPen.dots) == 0
+    and chart.head.text == "Median price each day")
+ns.Market.Settings.Set("chartCost", true)
+chart:Paint(2770)
+Check("on, the days with every reagent priced get a cost dot, per item made", Shown(chart.costPen.dots) == 3
+    and Shown(chart.costPen.lines) == 2 and chart.head.text == "Median price and craft cost each day")
+Check("and the axis takes in the cost", chart.prices[0].text == "35c")
+plot.scripts.OnEnter(plot)
+cursorX = 10 * step
+plot.scripts.OnUpdate(plot)
+Check("hovering a day gives its price, its craft cost and the profit after the cut", tip.lines[2] == "150c"
+    and tip.lines[3] == "Craft cost: 35c" and tip.lines[4] == "Profit after the cut: 107c")
+plot.scripts.OnLeave(plot)
+chart:Paint(9999)
+Check("an item no recipe makes has no cost line", next(chart.cost) == nil
+    and chart.head.text == "Median price each day")
+ns.Market.Settings.Set("chartCost", false)
+ns.RecipeData, ns.Professions = nil, nil
 
 print(("test-market-chart: %d checks passed"):format(checks))

@@ -37,6 +37,7 @@ NaowhForever_Professions/
   Recipes.lua          the open profession, reagents, what a recipe makes, bag counts (P.Recipes, ns.ProfWindowAPI)
   Vendors.lua          vendor reagents, sellers, prices seen or built in, buying (P.Vendors)
   Prices.lua           buy prices, a craft's value, profit and return on investment (P.Prices)
+  PriceHistory.lua     an item's average and change from The Market's price history, its Price Graph (P.PriceHistory)
   SkillUps.lua         each recipe's skill-up range, its chance at your skill, what a skill-up costs (P.SkillUps)
   Favorites.lua        favourite recipes (P.Favorites, ns.ProfFavorites)
   RecipeFinder.lua     the unlearned recipes, what they need and where they come from (ns.RecipeFinder)
@@ -615,6 +616,18 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - ROI is profit divided by the materials' cost. It starts off and shows only under the selected
   recipe's profit, losses in red: the list rows have no room for it beside a full profit. Grey below
   10% and green from 30% leave the middle band yellow; both thresholds are player settings.
+- Price History (`craftHistory`, off) reads The Market's price history (`ns.Market.History`), so it needs The
+  Market on as well as Crafting Profit: Professions keeps no price history of its own, and a second one
+  would fill the saved data twice. Its line is the made item's `History.Average` and `History.Change` over
+  `CHANGE_DAYS` (7), the window The Market's tooltip uses, so both say the same; the average is for what one
+  craft makes, as the Sell line is. The line of days is The Market's own `Spark`, made bare, since the profit
+  lines have no room above it for its label, with the chosen recipe's craft cost each day as a second, blue
+  line (`Crafts.CostSeries` with its spell). The line sits last, under ROI, and its row is kept while the
+  setting is on, as ROI's is, so the pane above does not jump between recipes. With Vendor Prices Only on
+  it goes: an auction price's history says nothing about a vendor sale.
+- Alt-click opens the Price Graph because Shift-click (link, search) and Ctrl-click (dress up) are the
+  game's; Alt is free on an item. With Price History off, or The Market off, the click goes on to the
+  item link as before. The Market's window is raised as it opens, so it comes up over the recipe window.
 - Merchants teach the vendor reagents: trade goods and reagents sold for gold without a stock limit are
   kept account-wide, with their price when Crafting Profit is on. Poison reagents such as Dust of Decay
   are Miscellaneous, subclass Reagent, on Forever, not Trade Goods, so with Trade Goods alone they were

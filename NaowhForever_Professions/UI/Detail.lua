@@ -10,6 +10,7 @@ local W = P.State
 local R = P.Recipes
 local V = P.Vendors
 local Favorites = P.Favorites
+local PriceHistory = P.PriceHistory
 local Text = P.Text
 local Style = P.Style
 local Widgets = P.Widgets
@@ -378,6 +379,7 @@ local function OnIconClick()
     local info = R.SelectedInfo()
     if not info then return end
     local item = R.OutputItem(info.recipeID)
+    if IsAltKeyDown() and PriceHistory.Open(item) then return end
     local link = item and select(2, C_Item.GetItemInfo(item)) or C_TradeSkillUI.GetRecipeLink(info.recipeID)
     P.AH.ModifiedClick(item, link)
 end

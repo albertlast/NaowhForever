@@ -38,7 +38,7 @@ local REDRAW_KEYS = { vendorMaterials = true, bagReagents = true, bankReagents =
     skillThresholds = true, skillUpChances = true, skillUpPlan = true, skillUpPlanLater = true, skillUpPlanBest = true,
     learnedRecipeVendors = true,
     craftProfit = true, craftProfitList = true, buyMaterials = true, buyVendor = true, craftOrders = true,
-    orderTip = true, ownedAuctions = true, makeReagents = true, favoritesOnTop = true }
+    orderTip = true, ownedAuctions = true, makeReagents = true, favoritesOnTop = true, craftHistory = true }
 local GUARD_DRIVER = "[combat] on; off"
 local GUARD_SNIPPET = [[
     if newstate ~= "on" then return end

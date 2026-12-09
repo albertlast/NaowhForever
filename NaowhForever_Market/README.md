@@ -95,7 +95,7 @@ NaowhForever_Market/
   Writs.lua          the writ zones with what is open and its price, the zones picked, the writs you carry with where their goods are and their quests' time left, and the rank they bring (Market.Writs)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
-  Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, and any recipe's cost (Market.Crafts)
+  Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, any recipe's cost, and its cost each day of the price history (Market.Crafts)
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
   Data/
@@ -104,8 +104,8 @@ NaowhForever_Market/
     Orders.lua       the Merchant's Favor each Waylaid Crate and the reputation each Craftsman's Writ gives, their quests, Coin Pouches and sides, and who takes them and where, from Tools/build/market_orders.py
   View/
     Style.lua        The Market's own look, over Shared/Style.lua (Market.Style)
-    Spark.lua        an item's last two weeks of prices as a small line, for Farm (Market.Spark)
-    Chart.lua        an item's median price each day as a chart you can hover for the day's price and how many were listed, for Price Graph, and in the full window Sell, Buy and Shopping List (Market.Chart)
+    Spark.lua        an item's last two weeks of prices as a small line, for Farm and, with no label and its craft cost beside it, the Professions recipe (Market.Spark)
+    Chart.lua        an item's median price each day as a chart you can hover for the day's price and how many were listed, with its craft cost each day under Craft Cost Line, for Price Graph, and in the full window Sell, Buy and Shopping List (Market.Chart)
     Finder.lua       an item list searched by name across your scans, and the Watch price box, for Buy, Shopping List and Price Graph (Market.Finder)
     Listed.lua       the listings of the item on Sell or the full window's Buy, where your price lands, Buy and Cancel on a row, and the Favorites star (Market.Listed)
     Quantity.lua     the chips over Sell's quantity box: 1, a number and All, kept as the default for that type of item (Market.Quantity)
@@ -119,7 +119,7 @@ NaowhForever_Market/
     Sell.lua         the panel's Sell page: the item, its price against the listings, the post line, its listings, Up Next
     Auctions.lua     the panel's My Auctions page: your auctions, undercut first, a name filter, Cancel, Cancel Undercut and its key
     Reagents.lua     the Reagents page: Professions' Reagents list under a search
-    Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
+    Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart; opened on one item from elsewhere (ns.MarketShowPrices)
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, the sales, purchases, other gold and failed auctions as lists, and Items: each auction house item's prices, profit and sell rate
     Sniper.lua       the Buy page's Sniper view: Start and Stop, the listings found with their share or vendor profit, and Buy for the picked one (Market.SniperView)
     Groups.lua       the Groups page: your groups, the picked one's rules and how old their Market Value is, its items, items to add from your bags, your scans or a link, and Post Group
@@ -499,6 +499,18 @@ NaowhForever_Market/
   the nearest day that has a price, with "N listed" under the price on a day whose count is known. The
   count is on the hover alone: a second line under the prices needs a scale of its own, on a chart that is
   about price.
+- Craft Cost Line (`chartCost`, off) draws, beside an item's price, what it cost to craft each day
+  (`Crafts.CostSeries`): each reagent at its median that day from the price history, or a vendor's price
+  where one is known and cheaper, as `Shopping.BuyPrice` picks today; the sum is per item made, so it
+  sits on the same scale as the price. A day missing any auction reagent's price has no cost: a guess
+  from another day would draw a margin that never was. The recipe is the first in the game data that
+  makes the item, as Craft Costs' tooltip uses; Professions passes the chosen recipe's spell instead.
+  Reagents you make yourself are priced as bought, since the history has no day's craft of them. The
+  line is light blue (`COST_RGB`), not the theme's accent, which is orange in one theme, next to the gold
+  price. The hover adds the day's cost and the profit after the cut, from that day's price.
+- `ns.MarketShowPrices(itemID)` opens the window on Price Graph with that item, for Professions' Alt-click:
+  back on Items and All Items, its name typed in the search, so the item is picked in the list it is in,
+  and its chart drawn even when it is not in your scans. It does nothing while The Market is off.
 - Price Graph finds an item by name among the items in your scans (`ns.AuctionPriceList`), from
   `MIN_LETTERS` (2) letters typed, and only among the items the client already holds data for
   (`C_Item.IsItemDataCachedByID`): asking for thousands of names at once would flood the game with

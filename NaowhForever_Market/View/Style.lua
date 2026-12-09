@@ -18,6 +18,7 @@ ns.Market.Style = setmetatable({
     ORE_RGB = { r = 0.87, g = 0.6, b = 0.34 },
     SKIN_RGB = { r = 0.69, g = 0.52, b = 0.87 },
     FISH_RGB = { r = 0.45, g = 0.62, b = 0.98 },
+    COST_RGB = { r = 0.55, g = 0.75, b = 1 },
 }, { __index = ns.Shared.Style })
 
 -- Faded, a primary button's dark label on its blue can't be read, so it turns light.

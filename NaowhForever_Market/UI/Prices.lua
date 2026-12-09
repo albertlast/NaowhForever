@@ -1,5 +1,7 @@
--- Prices.lua: the Price Graph page: any item in your scans, found by name, picked from your bags, by a writ's profession, among the items whose price moved most or on your watch list, with its lowest price each day.
+-- Prices.lua: the Price Graph page: any item in your scans, found by name, picked from your bags, by a writ's profession, among the items whose price moved most or on your watch list, with its lowest price each day, and opened on one item from elsewhere (ns.MarketShowPrices).
 local ns = _G.NaowhForever
+
+local GetItemNameByID = C_Item.GetItemNameByID
 
 local T = ns.THEME
 local Market = ns.Market
@@ -10,6 +12,7 @@ local Chart, Worth, Finder, Houses, Bank, Watch = Market.Chart, Market.Worth, Ma
     Market.Watch
 local History = Market.History
 
+local PAGE = "prices"
 local LIST_W, PANE_GAP = 280, 12
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP = 48, 40, 18, 10, 4
 local LINE_H = St.SMALL_SIZE + SUB_GAP
@@ -57,7 +60,7 @@ local function ByHeld(a, b)
 end
 
 local Page = {}
-Market.Pages.prices = Page
+Market.Pages[PAGE] = Page
 
 local function FromBags(found)
     wipe(found)
@@ -261,6 +264,22 @@ end
 function Page.Show()
     page:Show()
     Page.Draw()
+end
+
+function Page.ShowItem(itemID)
+    if view ~= ITEMS then ShowView(ITEMS) end
+    if shown ~= ALL_ITEMS then Show(ALL_ITEMS) end
+    finder.search:SetText(GetItemNameByID(itemID) or "")
+    finder.picked, finder.at = itemID, nil
+    finder.scroll:SetVerticalScroll(0)
+    Page.Draw()
+end
+
+function ns.MarketShowPrices(itemID)
+    if not (itemID and Market.On()) then return false end
+    Market.Window.Open(PAGE)
+    Page.ShowItem(itemID)
+    return true
 end
 
 function Page.Refresh()

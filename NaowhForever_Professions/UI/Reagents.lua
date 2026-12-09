@@ -10,6 +10,7 @@ local W = P.State
 local R = P.Recipes
 local V = P.Vendors
 local Prices = P.Prices
+local PriceHistory = P.PriceHistory
 local Orders = P.Orders
 local Text = P.Text
 local Style = P.Style
@@ -110,6 +111,7 @@ local function OnBringDone()
 end
 
 local function OnRowClick(self)
+    if IsAltKeyDown() and PriceHistory.Open(self.itemID) then return end
     if IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP") then
         local _, link = C_Item.GetItemInfo(self.itemID)
         P.AH.ModifiedClick(self.itemID, link)

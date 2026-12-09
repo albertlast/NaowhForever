@@ -1,4 +1,4 @@
--- Chart.lua: an item's median price each day over the past two weeks as a chart you can hover for the day's price and how many were listed, for Price Graph, and in the full window Sell, Buy and Shopping List, or any amount over time, for the Ledger's gold (Market.Chart).
+-- Chart.lua: an item's median price each day over the past two weeks as a chart you can hover for the day's price and how many were listed, with what it cost to craft each day when Craft Cost Line is on, for Price Graph, and in the full window Sell, Buy and Shopping List, or any amount over time, for the Ledger's gold (Market.Chart).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -7,6 +7,7 @@ local St = Market.Style
 local C = Market.C
 local Parts = ns.Shared.Parts
 local History = Market.History
+local S = Market.Settings
 
 local HEAD_H, IN, GAP = 24, 10, 6
 local PLOT_LEFT, PLOT_RIGHT, PLOT_BOTTOM = 76, 14, 20
@@ -14,6 +15,7 @@ local LINE_THICK, GRID_ALPHA, DOT = 2, 0.35, 5
 local GRID_LINES = 2
 local GOLD = 10000
 local TEXT_TITLE = ns.L("Median price each day")
+local TEXT_TITLE_COST = ns.L("Median price and craft cost each day")
 local TEXT_NONE = ns.L("Its prices show here after scans on two days.")
 local TEXT_TODAY = ns.L("Today")
 local TEXT_YESTERDAY = ns.L("Yesterday")
@@ -22,6 +24,8 @@ local TEXT_DAY = ns.L("Since yesterday")
 local TEXT_DAYS = ns.L("Over %d days")
 local TEXT_CHANGE = "%s  %+.0f%%"
 local TEXT_LISTED = ns.L("%s listed")
+local TEXT_COST = ns.L("Craft cost: %s")
+local TEXT_MARGIN = ns.L("Profit after the cut: %s")
 
 local Chart = {}
 Market.Chart = Chart
@@ -48,28 +52,28 @@ local function Y(chart, price)
     return (price - chart.lo) / (chart.hi - chart.lo) * height
 end
 
-local function Segment(chart, n)
-    local line = chart.lines[n]
+local function Segment(chart, pen, n)
+    local line = pen.lines[n]
     if not line then
-        local gold = St.GOLD_RGB
+        local c = pen.color
         line = chart.plot:CreateLine(nil, "ARTWORK")
         line:SetThickness(LINE_THICK)
-        line:SetColorTexture(gold.r, gold.g, gold.b, 1)
-        chart.lines[n] = line
+        line:SetColorTexture(c.r, c.g, c.b, 1)
+        pen.lines[n] = line
     end
     line:Show()
     return line
 end
 
-local function Dot(chart, n)
-    local dot = chart.dots[n]
+local function Dot(chart, pen, n)
+    local dot = pen.dots[n]
     if not dot then
-        local gold = St.GOLD_RGB
+        local c = pen.color
         dot = chart.plot:CreateTexture(nil, "OVERLAY")
         dot:SetSize(DOT, DOT)
         dot:SetTexture(St.ROUND)
-        dot:SetVertexColor(gold.r, gold.g, gold.b, 1)
-        chart.dots[n] = dot
+        dot:SetVertexColor(c.r, c.g, c.b, 1)
+        pen.dots[n] = dot
     end
     dot:Show()
     return dot
@@ -94,43 +98,52 @@ local function DrawGrid(chart)
     end
 end
 
-local function DrawLine(chart)
+local function DrawPen(chart, pen, series)
     local plot = chart.plot
     local n, prevX, prevY = 0, nil, nil
-    for i, price in ipairs(chart.series) do
+    for i, price in ipairs(series) do
         if price then
             local x, y = X(chart, i), Y(chart, price)
             n = n + 1
-            local dot = Dot(chart, n)
+            local dot = Dot(chart, pen, n)
             dot:ClearAllPoints()
             dot:SetPoint("CENTER", plot, "BOTTOMLEFT", x, y)
             if prevX then
-                local line = Segment(chart, n - 1)
+                local line = Segment(chart, pen, n - 1)
                 line:SetStartPoint("BOTTOMLEFT", plot, prevX, prevY)
                 line:SetEndPoint("BOTTOMLEFT", plot, x, y)
             end
             prevX, prevY = x, y
         end
     end
-    for i = n, #chart.lines do chart.lines[i]:Hide() end
-    for i = n + 1, #chart.dots do chart.dots[i]:Hide() end
+    for i = math.max(n, 1), #pen.lines do pen.lines[i]:Hide() end
+    for i = n + 1, #pen.dots do pen.dots[i]:Hide() end
 end
 
-local function Draw(chart, found)
-    local drawn = found > 1
+local function DrawLine(chart)
+    DrawPen(chart, chart.pen, chart.series)
+    DrawPen(chart, chart.costPen, chart.cost)
+end
+
+local function Span(series, lo, hi)
+    for _, price in ipairs(series) do
+        if price then lo, hi = math.min(lo or price, price), math.max(hi or price, price) end
+    end
+    return lo, hi
+end
+
+local function Draw(chart, found, costFound)
+    local drawn = found > 1 or (costFound or 0) > 1
     chart.plot:SetShown(drawn)
     chart.note:SetShown(not drawn)
     chart.status:SetText("")
+    chart.head:SetText((costFound or 0) > 1 and TEXT_TITLE_COST or chart.title)
     if not drawn then
         chart.lo = nil
         return false
     end
     chart.at = nil
-    local lo, hi
-    for _, price in ipairs(chart.series) do
-        if price then lo, hi = math.min(lo or price, price), math.max(hi or price, price) end
-    end
-    chart.lo, chart.hi = lo, hi
+    chart.lo, chart.hi = Span(chart.cost, Span(chart.series))
     DrawGrid(chart)
     DrawLine(chart)
     chart.first:SetText(chart.label(chart, 1))
@@ -138,11 +151,20 @@ local function Draw(chart, found)
     return true
 end
 
+local function PaintCost(chart, itemID)
+    if not S.Get("chartCost") then
+        wipe(chart.cost)
+        return 0
+    end
+    local _, found = Market.Crafts.CostSeries(itemID, chart.cost)
+    return found
+end
+
 local function Paint(chart, itemID)
     chart.item, chart.count, chart.label = itemID, C.HISTORY_DAYS, DayText
     local _, found, today = History.Series(itemID, chart.series, chart.listed)
     chart.today = today
-    if not Draw(chart, found) then return end
+    if not Draw(chart, found, PaintCost(chart, itemID)) then return end
     local change, days = History.Change(itemID, C.CHANGE_DAYS)
     if not change then return end
     local tint = change >= 0 and St.HAVE_RGB or St.RED_RGB
@@ -154,6 +176,7 @@ function Chart.PaintSeries(chart, series, label, status, tint)
     chart.item, chart.count, chart.label = nil, #series, label
     wipe(chart.listed)
     wipe(chart.series)
+    wipe(chart.cost)
     local found = 0
     for i, value in ipairs(series) do
         chart.series[i] = value
@@ -168,11 +191,23 @@ end
 local function Nearest(chart, x)
     local want = x / chart.plot:GetWidth() * (chart.count - 1) + 1
     local pick, gap
-    for i, price in ipairs(chart.series) do
+    for i = 1, chart.count do
         local off = math.abs(i - want)
-        if price and (not gap or off < gap) then pick, gap = i, off end
+        if (chart.series[i] or chart.cost[i]) and (not gap or off < gap) then pick, gap = i, off end
     end
     return pick
+end
+
+local function AddCost(chart, i)
+    local cost, price = chart.cost[i], chart.series[i]
+    if not cost then return end
+    GameTooltip:AddLine(TEXT_COST:format(Parts.Coins(cost)), chart.costPen.color.r, chart.costPen.color.g,
+        chart.costPen.color.b)
+    if not price then return end
+    local margin = Market.AfterCut(price) - cost
+    local tint = margin >= 0 and St.HAVE_RGB or St.RED_RGB
+    local text = Parts.Coins(math.abs(margin))
+    GameTooltip:AddLine(TEXT_MARGIN:format(margin < 0 and "-" .. text or text), tint.r, tint.g, tint.b)
 end
 
 local function PlotUpdate(plot)
@@ -186,9 +221,10 @@ local function PlotUpdate(plot)
     chart.cursor:Show()
     GameTooltip:SetOwner(plot, "ANCHOR_CURSOR")
     GameTooltip:SetText(chart.label(chart, i), 1, 1, 1)
-    GameTooltip:AddLine(Parts.Coins(chart.series[i]), 1, 1, 1)
+    if chart.series[i] then GameTooltip:AddLine(Parts.Coins(chart.series[i]), 1, 1, 1) end
     local listed = chart.listed[i]
     if listed then GameTooltip:AddLine(TEXT_LISTED:format(BreakUpLargeNumbers(listed)), T.muted.r, T.muted.g, T.muted.b) end
+    AddCost(chart, i)
     GameTooltip:Show()
 end
 
@@ -209,7 +245,8 @@ function Chart.New(parent, title, none)
     ns.Border(chart, St.BORDER_RGB)
     local head = ns.Font(chart, St.SMALL_SIZE, nil, T.muted)
     head:SetPoint("TOPLEFT", IN, -(HEAD_H - St.SMALL_SIZE) / 2)
-    head:SetText(title or TEXT_TITLE)
+    chart.head, chart.title = head, title or TEXT_TITLE
+    head:SetText(chart.title)
     head:SetJustifyH("LEFT")
     head:SetWordWrap(false)
     chart.status = ns.Font(chart, St.SMALL_SIZE, nil, T.muted)
@@ -223,7 +260,9 @@ function Chart.New(parent, title, none)
     plot:SetPoint("TOPLEFT", PLOT_LEFT, -HEAD_H)
     plot:SetPoint("BOTTOMRIGHT", -PLOT_RIGHT, PLOT_BOTTOM)
     plot.chart, chart.plot = chart, plot
-    chart.lines, chart.dots, chart.series, chart.grid, chart.prices = {}, {}, {}, {}, {}
+    chart.series, chart.cost, chart.grid, chart.prices = {}, {}, {}, {}
+    chart.pen = { lines = {}, dots = {}, color = St.GOLD_RGB }
+    chart.costPen = { lines = {}, dots = {}, color = St.COST_RGB }
     chart.count, chart.label = C.HISTORY_DAYS, DayText
     chart.listed = {}
     for i = 0, GRID_LINES do

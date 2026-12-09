@@ -23,6 +23,8 @@ local SAMPLE_NAME, SAMPLE_DONE, SAMPLE_COUNT = ns.L("Smelt Copper"), 4, 10
 local SAMPLE_SHARE, SAMPLE_LEFT = 0.45, 15
 local TEXT_OFF = ns.L("Turn on Professions")
 local TEXT_NO_PRICES = ns.L("Turn on Quality of Life")
+local TEXT_NEEDS_PROFIT = ns.L("Needs Crafting Profit")
+local TEXT_NO_MARKET = ns.L("Turn on The Market")
 local TEXT_SAMPLE_TRACK = ns.L("Track Herbs / Minerals")
 local TEXT_NONE = ns.L("No professions learned yet")
 local TEXT_PROFESSION = "%s %d/%d"
@@ -80,6 +82,15 @@ end
 
 local function ProfitOn()
     return PricesOn() and S.Get("craftProfit") == true
+end
+
+local function HistoryOn()
+    return ProfitOn() and ns.Market ~= nil and ns.Market.On()
+end
+
+local function HistoryWhy()
+    if not PricesOn() then return PricesWhy() end
+    return ProfitOn() and TEXT_NO_MARKET or TEXT_NEEDS_PROFIT
 end
 
 local function ROIOn()
@@ -299,6 +310,11 @@ page:Card({
           why = "Needs Crafting Profit",
           help = "Also shows each recipe's profit at the right of its row in the list, green or red. Recipes "
               .. "whose profit is not known show none." },
+        { key = "craftHistory", label = "Price History", toggle = true, needs = HistoryOn, why = HistoryWhy,
+          help = "The chosen recipe also shows its item's average price over The Market's last 7 days of scans, "
+              .. "how much it moved, and a line of its price and craft cost over the last two weeks. Alt-click "
+              .. "the recipe's icon or a reagent to see its Price Graph.",
+          search = "market trend average change graph history" },
         { key = "recipeAvailability", label = "Recipe Availability Marks", toggle = true, needs = On,
           why = TEXT_OFF,
           help = "Shows small markers on recipe rows when the result is in your bags or bank, or the recipe "

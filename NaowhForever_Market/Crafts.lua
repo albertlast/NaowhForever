@@ -1,4 +1,4 @@
--- Crafts.lua: what your characters' known recipes make, priced from your last scan at their best outlet, how many your bags can make, and the same price for any recipe in the game (Market.Crafts).
+-- Crafts.lua: what your characters' known recipes make, priced from your last scan at their best outlet, how many your bags can make, the same price for any recipe in the game, and what a craft cost to make each day of the price history (Market.Crafts).
 local ns = _G.NaowhForever
 
 local GetItemCount = C_Item.GetItemCount
@@ -8,12 +8,14 @@ local Market = ns.Market
 
 local ROSTER = "marketCharacters"
 local VENDOR_PRICE = 11
+local ROUND = 0.5
 local SELL, DISENCHANT, VENDOR = "sell", "disenchant", "vendor"
 local TEXT_RECIPE = ns.L("Recipe %d")
 
 local rows, spare, byOutput, byPart = {}, {}, {}, {}
 local byPattern, byCraft
 local quote = {}
+local reagentDays = {}
 local stale = true
 local prices
 
@@ -234,6 +236,45 @@ end
 
 function Crafts.Cost(itemID)
     if Indexed() then return Quote(byCraft[itemID]) end
+end
+
+local function Materials(itemID, spell)
+    local P = ns.Professions
+    local mats = spell and P and P.RecipeReagents
+    local need = mats and mats[spell]
+    if need then return need, need.made or 1 end
+    local e = Indexed() and byCraft[itemID]
+    if e then return e.need, e.made end
+end
+
+local function DayCost(each, vendor)
+    if each and vendor then return math.min(each, vendor) end
+    return each or vendor
+end
+
+function Crafts.CostSeries(itemID, out, spell)
+    wipe(out)
+    local shop = Shop()
+    local need, made = Materials(itemID, spell)
+    if not (shop and need and need[1]) then return out, 0 end
+    local days = Market.C.HISTORY_DAYS
+    for i = 1, days do out[i] = 0 end
+    for k = 1, #need, 2 do
+        local vendor = shop.VendorPrice(need[k])
+        Market.History.Series(need[k], reagentDays)
+        for i = 1, days do
+            local each = out[i] and DayCost(reagentDays[i], vendor)
+            out[i] = each and out[i] + each * need[k + 1] or false
+        end
+    end
+    local found = 0
+    for i = 1, days do
+        if out[i] then
+            out[i] = math.floor(out[i] / made + ROUND)
+            found = found + 1
+        end
+    end
+    return out, found
 end
 
 function Crafts.Fresh()
