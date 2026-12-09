@@ -233,7 +233,7 @@ function ns.ResetXPBarColors()
 end
 ns.XPBarMinWidth = MIN_WIDTH
 
-local bar, clock, unlocked, questTimer, inPvP, inCombat, hovered
+local bar, unlocked, questTimer, inPvP, inCombat, hovered
 local sessionStart, sessionXP = nil, 0
 local lastXP, lastXPMax
 local questDone, questOpen = 0, 0
@@ -829,8 +829,36 @@ local function Update()
     bar:Show()
 end
 
+local Clock = { TEXTS = { played = true, session = true, leveling = true, xphour = true, pace = true } }
+
+function Clock.Tick()
+    if not bar:IsShown() then return end
+    local maxed, max = AtMaxLevel(), math.max(UnitXPMax("player"), 1)
+    local changed = false
+    for i, slot in ipairs(SLOTS) do
+        local which = S.Get(slot.key)
+        if Clock.TEXTS[which] then
+            local fs, text = bar.slots[i], SlotText(which, maxed, max)
+            if text ~= (fs:GetText() or "") then
+                fs:SetText(text)
+                changed = true
+            end
+        end
+    end
+    if not changed then return end
+    Look.Fit(bar, bar:GetWidth(), bar:GetHeight())
+    Hover.Update()
+end
+
+function Clock.Shown()
+    for _, slot in ipairs(SLOTS) do
+        if Clock.TEXTS[S.Get(slot.key)] then return true end
+    end
+    return false
+end
+
 function ns.XPBarRefresh()
-    if clock then Update() end
+    if bar and On() then Update() end
 end
 
 local function ScanAndUpdate()
@@ -934,7 +962,7 @@ local function Apply()
         events:UnregisterAllEvents()
         events:RegisterEvent("PLAYER_LOGOUT")
         Played.Drop("xpBar")
-        if clock then clock:Cancel(); clock = nil end
+        if Clock.ticker then Clock.ticker:Cancel(); Clock.ticker = nil end
         if bar then bar:Hide() end
         ns.HideBlizzardBar("Experience", false)
         sessionStart, sessionXP = nil, 0
@@ -966,7 +994,11 @@ local function Apply()
         events:UnregisterEvent("UNIT_PET")
     end
     if ShowsText("played") then Played.Want("xpBar") else Played.Drop("xpBar") end
-    if not clock then clock = C_Timer.NewTicker(CLOCK_TICK, Update) end
+    if not Clock.Shown() then
+        if Clock.ticker then Clock.ticker:Cancel(); Clock.ticker = nil end
+    elseif not Clock.ticker then
+        Clock.ticker = C_Timer.NewTicker(CLOCK_TICK, Clock.Tick)
+    end
 
     ns.HideBlizzardBar("Experience", not S.Get("xpBarKeepBlizzard"))
     ScanQuests()

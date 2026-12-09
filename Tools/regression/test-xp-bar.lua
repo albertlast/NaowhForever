@@ -695,6 +695,48 @@ do
     check("and comes back when that bar is kept", xp.alpha == 1 and rep.alpha == 0)
 end
 
+-- The 1 s clock rewrites only the texts that follow the clock, measures again only when one of
+-- them changed, and runs only while such a text is shown.
+do
+    local source = Read("NaowhForever_QoL/XP/XPBar.lua")
+    local chunk = Consts(source)
+        .. assert(source:match("(local Clock = .-\nfunction Clock%.Shown%(%).-\nend)\n"))
+    local S = Settings({ xpBarTopLeft = "played", xpBarTop = "completed", xpBarTopRight = "none",
+        xpBarLeft = "none", xpBarRight = "none", xpBarBottomLeft = "none", xpBarBottom = "none",
+        xpBarBottomRight = "none" })
+    local now = { played = "Played: 1m", completed = "Completed: 5%", session = "Session: 1m" }
+    local fits, hovers, sets = 0, 0, 0
+    local function FS() return { GetText = function(self) return self.text end,
+        SetText = function(self, t) self.text = t; sets = sets + 1 end } end
+    local bar = { shown = true, slots = {}, IsShown = function(self) return self.shown end,
+        GetWidth = function() return 520 end, GetHeight = function() return 26 end }
+    for i = 1, 8 do bar.slots[i] = FS() end
+    local env = { S = S, bar = bar, AtMaxLevel = function() return false end, UnitXPMax = function() return 100 end,
+        SlotText = function(which) return now[which] or "" end,
+        Look = { Fit = function() fits = fits + 1 end }, Hover = { Update = function() hovers = hovers + 1 end } }
+    Load(chunk .. "\nTickFn, ShowsFn = Clock.Tick, Clock.Shown", env)
+
+    env.TickFn()
+    check("a tick writes the clock text and leaves the others", bar.slots[1].text == "Played: 1m"
+        and bar.slots[2].text == nil and fits == 1 and hovers == 1)
+    env.TickFn()
+    check("a tick with nothing new measures nothing", fits == 1 and hovers == 1 and sets == 1)
+    now.played = "Played: 2m"
+    env.TickFn()
+    check("a new minute measures again", bar.slots[1].text == "Played: 2m" and fits == 2)
+    now.played = "Played: 3m"
+    bar.shown = false
+    env.TickFn()
+    check("a hidden bar is left alone", bar.slots[1].text == "Played: 2m" and fits == 2)
+    check("Played Time keeps the clock running", env.ShowsFn())
+    S.db.xpBarTopLeft = "rested"
+    check("no clock text: no clock", not env.ShowsFn())
+    S.db.xpBarBottom = "pace"
+    check("Leveling Pace starts it again", env.ShowsFn())
+    check("Apply stops the clock when no text needs it", source:find(
+        "if not Clock.Shown() then\n        if Clock.ticker then Clock.ticker:Cancel(); Clock.ticker = nil end", 1, true) ~= nil)
+end
+
 -- Rested starts after the quest XP shown, not under it.
 do
     local source = Read("NaowhForever_QoL/XP/XPBar.lua")
