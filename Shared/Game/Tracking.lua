@@ -1,11 +1,10 @@
--- Tracking.lua: the minimap tracking spells, of which Forever lets one be on at a time (Shared.Tracking).
+-- Tracking.lua: the gathering and class tracking spells, of which Forever lets one be on at a time; Find Treasure runs alongside them (Shared.Tracking).
 local ns = _G.NaowhForever
 
 local SPELLS = {
     [2383] = true, -- Find Herbs
     [2580] = true, -- Find Minerals
     [43308] = true, -- Find Fish
-    [2481] = true, -- Find Treasure
     [1494] = true, -- Track Beasts
     [19883] = true, -- Track Humanoids
     [19884] = true, -- Track Undead

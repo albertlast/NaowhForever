@@ -432,6 +432,25 @@ do
 end
 
 do
+    local MINERALS = 2580
+    local opts = {
+        race = "Dwarf", class = "PALADIN",
+        known = { [SENSE_UNDEAD] = true, [FIND_TREASURE] = true },
+        settings = { enabled = true, trackClass = true, trackRacial = true },
+        types = {
+            { spell = SENSE_UNDEAD, active = false, name = "Spell " .. SENSE_UNDEAD },
+            { spell = FIND_TREASURE, active = false, name = "Spell " .. FIND_TREASURE },
+            { spell = MINERALS, active = true, name = "Spell " .. MINERALS },
+        },
+    }
+    local spells = Armed(Load(opts))
+    check("Find Minerals on still asks for Find Treasure", #spells == 1 and Has(spells, FIND_TREASURE))
+    opts.types[2].active, opts.types[3].active = true, false
+    spells = Armed(Load(opts))
+    check("Find Treasure on still asks for Track Undead", #spells == 1 and Has(spells, SENSE_UNDEAD))
+end
+
+do
     local track = {}
     local world = Load({
         race = "Dwarf", class = "WARRIOR",
