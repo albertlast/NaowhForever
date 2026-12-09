@@ -292,6 +292,26 @@ Case("a spec's ranking leaves out what only the other side can buy or get", func
     assert(List(m.R.Candidates(1, spec)) == "41,43,44,45,46,47,49,13", List(m.R.Candidates(1, spec)))
 end)
 
+Case("a spec's ranking leaves out what only the other side's quests reward", function()
+    local m = Fixture("MAGE", 60, { [3] = "Q" .. SEP .. "Quest", [6] = "Q" .. SEP .. "Quest",
+        [41] = "Q" .. SEP .. "Quest", [42] = "Q" .. SEP .. "Quest", [43] = "Q" .. SEP .. "Quest",
+        [44] = "Q" .. SEP .. "Quest", [45] = "Deliana" .. SEP .. "Ironforge" })
+    m.ns.Journal.BiSQuestData = { quests = { { 101, "Alliance", 20, "A" }, { 102, "Horde", 20, "H" },
+        { 103, "Both", 20, "B" }, { 104, "Alliance too", 20, "A" }, { 105, "Its Horde copy", 20, "H" } } }
+    m.ns.Journal.BiSQuestRewards = { [101] = { 41, 2, 3, 6, 45 }, [102] = { 42 }, [103] = { 43 }, [104] = { 44 },
+        [105] = { 44 } }
+    m.ns.BiSCrafts = { [3] = { 4, 3, 45, 40, 3, "Crafted" } }
+    m.ns.BiSWorldDrops = { [6] = { 4, 0, 25, 20, 3 } }
+    m.ns.BiSSellerSide = { [45] = "Alliance" }
+    m.ns.BiSOtherSide = { Alliance = {}, Horde = { [45] = { source = "Mokvar" .. SEP .. "Orgrimmar", npc = 1,
+        name = "Mokvar", map = 1, x = 1, y = 1, sells = true } } }
+    local spec = { slots = { [1] = { 41, 42, 43, 44, 45, 2, 3, 6, 13 } } }
+    assert(List(m.R.Candidates(1, spec)) == "41,43,44,45,2,3,6,13", List(m.R.Candidates(1, spec)))
+    m.ns.StatWeights.Faction = function() return "Horde" end
+    assert(List(m.R.Candidates(1, spec)) == "42,43,44,45,2,3,6,13",
+        "a drop, craft, world drop or your side's vendor keeps it: " .. List(m.R.Candidates(1, spec)))
+end)
+
 Case("a spec's ranking and pre-raid picks leave out quest rewards the class cannot take", function()
     local m = Fixture("SHAMAN", 52, {}, false)
     m.ns.BiSClassQuests = { [2] = { 4, 2, 52, 50, 3, "Druid Quest" .. SEP .. "Quest", 1024, 9053 },

@@ -5072,8 +5072,9 @@ do
     local zones = Q.Zones(list)
     local byName = {}
     for _, zone in ipairs(zones) do byName[zone.name] = zone end
-    check("the zones the quests start in", byName["Elwynn Forest"] and byName.Durotar and #zones == 3)
-    check("lowest first", zones[1].level <= zones[2].level and zones[2].level <= zones[3].level)
+    check("the zones the quests start in", byName["Elwynn Forest"] and #zones == 2)
+    check("an Alliance character is not shown a Horde quest", not byName.Durotar)
+    check("lowest first", zones[1].level <= zones[2].level)
     local own
     for _, zone in ipairs(zones) do
         if zone.data.quests[1] == journal then own = zone end
@@ -5093,6 +5094,12 @@ do
         end
     end
     state.owned[880002] = nil
+    local alliance = env.UnitFactionGroup
+    env.UnitFactionGroup = function() return "Horde" end
+    local horde = {}
+    for _, zone in ipairs(Q.Zones(list)) do horde[zone.name] = true end
+    check("a Horde character is", horde.Durotar)
+    env.UnitFactionGroup = alliance
 
     -- The page: each quest for you as the Journal's row, your picks under it.
     local view = ns.BiS.View.QuestsPage(env.CreateFrame("Frame"))

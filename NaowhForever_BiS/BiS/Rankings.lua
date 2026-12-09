@@ -30,11 +30,14 @@ local PVP_PLACES = { ["PvP Rank"] = true, ["Alterac Valley"] = true }
 local PVP_VENDOR = "PvP vendor"
 local PVP_TAB = "pvp"
 local FACTION_TABS = { "reputation", PVP_TAB }
+local BIS_QUEST_ID, BIS_QUEST_SIDE = 1, 4
+local QUEST_SIDES = { A = "Alliance", H = "Horde" }
 local VIA_DETAIL = { quest = true, recipe = true }
 local EMPTY = {}
 
 local classSpecs
 local factionSide
+local questSide
 local rankPos = {}
 local drops, dropIDs
 local craftIDs, questIDs, worldIDs
@@ -249,6 +252,25 @@ local function FactionSide(itemID)
     return factionSide[itemID]
 end
 
+local function QuestSide(itemID)
+    if not questSide then
+        local J = ns.Journal
+        if not (J and J.BiSQuestData) then return nil end
+        questSide = {}
+        for _, quest in ipairs(J.BiSQuestData.quests) do
+            local side = QUEST_SIDES[quest[BIS_QUEST_SIDE]] or false
+            for _, id in ipairs(J.BiSQuestRewards[quest[BIS_QUEST_ID]]) do
+                if questSide[id] == nil then
+                    questSide[id] = side
+                elseif questSide[id] ~= side then
+                    questSide[id] = false
+                end
+            end
+        end
+    end
+    return questSide[itemID]
+end
+
 function R.OtherSide(itemID)
     local faction = SW.Faction()
     local place, detail = Place(ns.BiSSource(itemID) or WORLD_DROP)
@@ -257,7 +279,10 @@ function R.OtherSide(itemID)
     local seller = ns.BiSSellerSide[itemID]
     if seller and seller ~= faction and not OtherSide(itemID) then return true end
     local side = FactionSide(itemID)
-    return side and side ~= faction or false
+    if side and side ~= faction then return true end
+    side = QuestSide(itemID)
+    if not side or side == faction then return false end
+    return not (seller or Drops()[itemID] or ns.BiSCrafts[itemID] or ns.BiSWorldDrops[itemID])
 end
 
 function R.OtherClassQuest(itemID)

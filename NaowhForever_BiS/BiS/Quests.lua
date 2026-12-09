@@ -5,7 +5,8 @@ local B = ns.BiS
 local R = B.Rankings
 local Items = ns.Shared.Items
 
-local QUEST_ID, QUEST_LEVEL, QUEST_MAP = 1, 3, 7
+local QUEST_ID, QUEST_LEVEL, QUEST_SIDE, QUEST_MAP = 1, 3, 4, 7
+local OTHER_SIDE = { Alliance = "H", Horde = "A" }
 local TEXT_ELSEWHERE = ns.L("Elsewhere")
 local RACE_BITS = { [1] = 0, [2] = 1, [3] = 2, [4] = 3, [5] = 4, [6] = 5, [7] = 6, [8] = 7, [95] = 32, [96] = 33 }
 
@@ -119,9 +120,12 @@ function Q.Zones(list)
     Pick(list)
     for _, zone in pairs(zones) do wipe(zone.data.quests) end
     local raceBit = RACE_BITS[ns.StatWeights.RaceID()]
+    local otherSide = OTHER_SIDE[ns.StatWeights.Faction()]
     for _, quest in ipairs(J.BiSQuestData.quests) do
         local id = quest[QUEST_ID]
-        if ForYourRace(id, raceBit) and Gives(id) then AddQuest(ZoneFor(ZoneOf(J, quest)), quest) end
+        if quest[QUEST_SIDE] ~= otherSide and ForYourRace(id, raceBit) and Gives(id) then
+            AddQuest(ZoneFor(ZoneOf(J, quest)), quest)
+        end
     end
     table.sort(shown, ByLevel)
     return shown
