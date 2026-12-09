@@ -6357,6 +6357,62 @@ do
     bossRow.scripts.OnClick(bossRow, "RightButton")
     check("right-clicking the boss again closes it", not J.View.BossLootShown(bossRow.boss))
 
+    -- Money, XP, trash and a pull refresh its numbers alone; loot, a death or a Need roll draw it again.
+    do
+        local function RunTimers()
+            local timers = state.timers
+            state.timers = {}
+            for _, fn in ipairs(timers) do fn() end
+        end
+        RunTimers()
+        local listeners = select(2, debug.getupvalue(Runs.OnChange, 1))
+        local function Stats()
+            for _, fn in ipairs(listeners) do fn("stats") end
+            RunTimers()
+        end
+        local VP = J.View.Parts
+        local setFace, drawn = VP.SetBossFace, 0
+        VP.SetBossFace = function(...)
+            drawn = drawn + 1
+            return setFace(...)
+        end
+        local trashTotal, counted = Runs.TrashTotal, 0
+        Runs.TrashTotal = function(...)
+            counted = counted + 1
+            return trashTotal(...)
+        end
+        run.copper, run.xp, run.trash = 500, 1200, 3
+        Stats()
+        check("money, XP and trash update its numbers without drawing its bosses again", drawn == 0 and counted == 1)
+        run.loot[1] = { id = J.Boss(639).loot[1], link = "[Loot]", boss = "Nobody", at = 1000 }
+        Stats()
+        check("loot draws it again", drawn > 0)
+        drawn = 0
+        run.deaths = 1
+        Stats()
+        check("so does a death, for its footer", drawn > 0)
+        drawn = 0
+        run.needWon = 1
+        Stats()
+        check("and a Need roll won", drawn > 0)
+        drawn = 0
+        local wanted = J.Boss(639).loot[2]
+        J.Favourites.Toggle(wanted)
+        S.Set("favourites", true)
+        RunTimers()
+        drawn = 0
+        run.trash = 4
+        Stats()
+        check("a favourite still missing keeps its row as drawn", drawn == 0)
+        state.owned[wanted] = 1
+        Stats()
+        check("one looted outside the run's loot draws its row again", drawn > 0)
+        J.Favourites.Toggle(wanted)
+        S.Set("favourites", false)
+        state.owned[wanted] = nil
+        VP.SetBossFace, Runs.TrashTotal = setFace, trashTotal
+    end
+
     state.env.NaowhForever_ToggleRunPanel()
     check("the key binding again hides it", not J.RunPanel.IsShown())
 

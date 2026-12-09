@@ -1128,7 +1128,9 @@ in the pull request it opens.
 - Loot value and XP per hour wait for `RATE_AFTER` (2 minutes), or the first minute's loot makes the
   rate meaningless. The panel's time and rates tick once a second (`TICK_SECONDS`) while a run is
   open and not finished; everything else redraws on an event, at most once every `REDRAW_DELAY`
-  (0.2 seconds), since a trash pull fires several kill, XP and money events together.
+  (0.2 seconds), since a trash pull fires several kill, XP and money events together. Those stats
+  events refresh only the numbers and the trash count; the boss rows and the footer draw again only
+  when the loot, deaths or Need rolls changed or a row's tags would (BiS, Quest, Real, favourite).
 - The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
   character's whole life. Its loot value is the Run Panel's (`Runs.Worth`): each item is priced once,
   when you loot it, so a later price change leaves old runs as they were. GOLD stays the coin only.

@@ -8,7 +8,6 @@ local Runs = J.Runs
 local RunShare = J.RunShare
 local Loot = J.Loot
 local Quests = J.Quests
-local Team = J.Team
 local Favourites = J.Favourites
 local Parts = ns.Shared.Parts
 local VP = J.View.Parts
@@ -107,7 +106,6 @@ local ticker
 local bosses = {}
 local rows, faces, splits, loots = {}, {}, {}, {}
 local rolls = {}
-local pending
 local Draw
 
 local RunPanel = {}
@@ -230,6 +228,26 @@ local function QuestFor(boss)
     end
 end
 
+local function Marks(run, note)
+    local marks = panel.drawn.marks
+    for i = 1, #bosses do
+        local boss, row = bosses[i], marks[i]
+        if not row then
+            row = {}
+            marks[i] = row
+        end
+        local alive = not Runs.Split(run, boss)
+        local bis, quest = alive and MissingBis(boss) ~= nil, alive and QuestFor(boss) ~= nil
+        local real, favourite = alive and J.Reals.Today(boss), alive and MissingFavourite(boss) ~= nil
+        if not note and (row[1] ~= alive or row[2] ~= bis or row[3] ~= quest or row[4] ~= real
+            or row[5] ~= favourite) then
+            return false
+        end
+        row[1], row[2], row[3], row[4], row[5] = alive, bis, quest, real, favourite
+    end
+    return true
+end
+
 local function GotFrom(run, boss)
     for i = 1, #run.loot do
         if run.loot[i].boss == boss.english then return run.loot[i] end
@@ -237,7 +255,7 @@ local function GotFrom(run, boss)
 end
 
 local function RollNote(item)
-    Team.ReadRolls(item.rolls, rolls)
+    J.Team.ReadRolls(item.rolls, rolls)
     for i = 1, #rolls do
         local roll = rolls[i]
         if roll.winner then
@@ -583,7 +601,6 @@ local function HideAll()
 end
 
 local function Redraw()
-    pending = false
     if shown and panel:IsShown() then Draw(shown) end
 end
 
@@ -591,11 +608,29 @@ local function Fit(height)
     if panel:Fit(height) then C_Timer.After(NEXT_FRAME, Redraw) end
 end
 
+local function Restat()
+    local drawn = panel.drawn
+    drawn.pending = false
+    local run = shown
+    if not (run and panel:IsShown()) then return end
+    if run.done or #run.loot ~= drawn.loot or run.deaths ~= drawn.deaths or run.needWon ~= drawn.needWon
+        or run.needLost ~= drawn.needLost or not Marks(run) then
+        return Draw(run)
+    end
+    if mode == "compact" then return CompactStats(run) end
+    if Lockouts(0) ~= drawn.lockY then return Draw(run) end
+    LiveStats(run)
+    Trash(run, drawn.trashY)
+end
+
 local function DrawFull(run)
     panel:SetTrackerWidth(WIDTH)
+    local drawn = panel.drawn
     local y = Lockouts(0)
+    drawn.lockY = y
     y = PlaceCells(y, 4, 2) + BLOCK_GAP
     LiveStats(run)
+    drawn.trashY = y
     y = Trash(run, y)
     y = BossRows(run, y)
     y = Footer(run, y) + BLOCK_GAP
@@ -801,6 +836,9 @@ function Draw(run)
     else
         height = DrawFull(run)
     end
+    local drawn = panel.drawn
+    drawn.loot, drawn.deaths, drawn.needWon, drawn.needLost = #run.loot, run.deaths, run.needWon, run.needLost
+    Marks(run, true)
     body:SetHeight(math.max(height, 1))
     Fit(height)
     if run.done then
@@ -856,6 +894,7 @@ local function Regions()
     panel.hide = Keep(ns.Button(body, TEXT_HIDE, 1, ACTION_H, Closed))
     panel.finish = Keep(ns.Button(body, TEXT_END, 1, ACTION_H, EndClicked))
     panel.cells, panel.pips = {}, {}
+    panel.drawn = { marks = {} }
 end
 
 local function Build()
@@ -895,9 +934,9 @@ local function OnRuns(kind)
     if kind == "done" then closedFor = nil end
     if closedFor == run.start then return end
     if kind == "stats" and panel and panel:IsShown() and shown == run then
-        if not pending then
-            pending = true
-            C_Timer.After(REDRAW_DELAY, Redraw)
+        if not panel.drawn.pending then
+            panel.drawn.pending = true
+            C_Timer.After(REDRAW_DELAY, Restat)
         end
         return
     end
