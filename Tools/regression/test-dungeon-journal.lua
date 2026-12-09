@@ -3263,7 +3263,8 @@ do
 
     local NOT_PLACED = {
         Dalaran = { [246931] = "Mana Wraith" },
-        LowerBlackrockSpire = { [10584] = "Urok Doomhowl" },
+        DireMaulEast = { [16097] = "Isalien" },
+        LowerBlackrockSpire = { [10584] = "Urok Doomhowl", [16080] = "Mor Grayhoof" },
         Scholomance = { [10432] = "Vectus", [10433] = "Marduk Blackpool", [10508] = "Ras Frostwhisper",
             [16118] = "Kormok" },
         Stratholme = { [11143] = "Postmaster Malown", [11121] = "Black Guard Swordsmith" },
