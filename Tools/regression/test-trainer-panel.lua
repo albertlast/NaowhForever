@@ -19,6 +19,7 @@ function METHODS.SetShown(self, on) self.shown = on and true or false end
 function METHODS.SetScript(self, script, fn) self.scripts[script] = fn end
 function METHODS.HookScript(self, script, fn) self.scripts[script] = fn end
 function METHODS.RegisterEvent(self, event) self.events[event] = true end
+function METHODS.UnregisterEvent(self, event) self.events[event] = nil end
 function METHODS.UnregisterAllEvents(self) for event in pairs(self.events) do self.events[event] = nil end end
 function METHODS.CreateTexture() return Stub() end
 function METHODS.SetText(self, text) self.text = text end
@@ -92,12 +93,15 @@ env._G = env
 Load({ "NaowhForever_Training/UI/TrainerPanel.lua" }, env)
 
 local events, boot = frames[1], frames[2]
+trainer.shown = false
 gamepad = true
 boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
 check("the Gamepad interface style: the trainer window not hooked", trainer.scripts.OnShow == nil
     and trainer.scripts.OnHide == nil)
 gamepad = false
 boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
+check("away from a trainer, money changes are not listened for", not events.events.PLAYER_MONEY)
+trainer.shown = true
 
 local function RunTimers()
     while timers[1] do table.remove(timers, 1)() end
@@ -135,6 +139,12 @@ local function Learn()
     return table.concat(bought, ", ")
 end
 
+Visit()
+check("at a trainer they are, to redraw what you can afford", events.events.PLAYER_MONEY)
+ns.Apply()
+check("and a reapply while it is open keeps them", events.events.PLAYER_MONEY)
+events.scripts.OnEvent(events, "TRAINER_CLOSED")
+check("closing the trainer stops them", not events.events.PLAYER_MONEY)
 Visit()
 local rows = Rows()
 check("a row per spell to train", #rows == 3)

@@ -33,7 +33,7 @@ local PANEL_GAP = 8
 local SERVICE_LEVEL = 4
 local FONT_SMALL, FONT, FONT_ROW, FONT_TITLE = Style.FONT_SMALL, Style.FONT, Style.FONT_ROW, 15
 local TRAINER_ADDON = "Blizzard_TrainerUI"
-local PANEL_EVENTS = { "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "PLAYER_MONEY", "ADDON_LOADED" }
+local PANEL_EVENTS = { "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "ADDON_LOADED" }
 local TEXT_TITLE = ns.L("Train Now")
 local TEXT_CLOSE = "x"
 local TEXT_LEARN = ns.L("Learn Selected")
@@ -375,8 +375,10 @@ local function OnEvent(_, event, arg1)
             panel.scroll:SetVerticalScroll(0)
         end
         HookTrainerFrame()
+        events:RegisterEvent("PLAYER_MONEY")
         Queue()
     elseif event == "TRAINER_CLOSED" then
+        events:UnregisterEvent("PLAYER_MONEY")
         if panel then panel:Hide() end
     else
         Queue()
@@ -388,6 +390,8 @@ local function Apply()
     if panel and not On() then panel:Hide() end
     if not On() then return end
     for _, event in ipairs(PANEL_EVENTS) do events:RegisterEvent(event) end
+    local frame = _G.ClassTrainerFrame
+    if frame and frame:IsShown() then events:RegisterEvent("PLAYER_MONEY") end
     HookTrainerFrame()
 end
 
