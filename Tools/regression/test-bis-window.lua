@@ -213,6 +213,11 @@ local function Fixture()
             return enchant and "|Hitem:" .. id .. ":" .. enchant .. ":|h[Item]|h" or links[id]
         end,
         IsPlayerSpell = function(spell) return spell == state.known end,
+        -- With state.enchantLine, an item link's tooltip carries that permanent enchant line.
+        C_TooltipInfo = { GetHyperlink = function()
+            return { lines = { { type = 1, leftText = "Item" }, state.enchantLine
+                and { type = 15, leftText = state.enchantLine } or nil } }
+        end },
         C_Spell = { GetSpellName = function(spell) return "Enchant " .. spell end,
             GetSpellTexture = function() return 136244 end },
         InCombatLockdown = function() return false end,
@@ -288,7 +293,7 @@ local function Fixture()
         ITEM_QUALITY_COLORS = { [3] = { hex = "|cff0070dd" } },
         TooltipDataProcessor = { AddTooltipPostCall = NOTHING },
         CreateAtlasMarkup = function() return "" end,
-        Enum = { TooltipDataType = { Item = 0 }, UIMapType = { Zone = 3 }, UITextureSliceMode = { Stretched = 1 } },
+        Enum = { TooltipDataType = { Item = 0 }, TooltipDataLineType = { ItemEnchantmentPermanent = 15 }, UIMapType = { Zone = 3 }, UITextureSliceMode = { Stretched = 1 } },
         GameTooltip = Frame(),
         WorldMapFrame = Frame(),
         GameTooltip_Hide = NOTHING,
@@ -606,6 +611,15 @@ check("beside the bracers, one we do not know of just says it is enchanted, in g
 state.enchants = { [9] = 1891 }
 shown, r = PaintText(true, true)
 check("one we know, its effect", shown == "+4 Stats" and r == HAVE)
+state.enchants, state.enchantLine = { [9] = 8482 }, "Spell Power +6 and Armor +40"
+shown, r = PaintText(true, true)
+check("an armor kit reads as the game words it, stats first", shown == "+6 Spell Power, +40 Armor" and r == HAVE)
+state.enchants, state.enchantLine = { [9] = 37 }, "Weapon Chain - Immune Disarm"
+check("a weapon chain gives what it does", PaintText(true, true) == "Immune Disarm")
+state.enchants, state.enchantLine = { [9] = 85 }, "+3 Armor"
+check("a plain one as it is", PaintText(true, true) == "+3 Armor")
+state.enchantLine = nil
+check("and once read, kept", PaintText(true, true) == "+3 Armor")
 check("not asked for, nothing, missing or not", PaintText(false, true) == "")
 state.enchants = nil
 shown, r = PaintText(true, true)

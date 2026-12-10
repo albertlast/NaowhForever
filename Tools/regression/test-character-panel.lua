@@ -507,8 +507,8 @@ S.Set("characterPanelEnchants", false)
 check("Enchant Dots off: no dot", c.wand.shown == false)
 S.Set("characterPanelEnchants", true)
 local hands, offHand = Ours(buttons[10]), Ours(buttons[17])
-check("enchant text only beside a slot an enchanter can enchant", c.enchant and hands.enchant and h.enchant == nil
-    and Ours(buttons[18]).enchant == nil)
+check("enchant text only beside a slot an enchanter can enchant, and the legs", c.enchant and hands.enchant
+    and Ours(buttons[7]).enchant and h.enchant == nil and Ours(buttons[18]).enchant == nil)
 check("beside the slot, toward the model: right of the left column, left of the right one",
     c.enchant.points.LEFT == chest and hands.enchant.points.RIGHT == buttons[10])
 check("the main hand's on its left, the off hand's above it", w.enchant.points.RIGHT == weapon

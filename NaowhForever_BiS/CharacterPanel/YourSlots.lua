@@ -15,6 +15,7 @@ local NO_AMMO = 0
 local SLOT_BUTTON = "Character%sSlot"
 local FOREVER_KIND = B.C.FOREVER_KIND
 local OFF_HAND = 17
+local LEGS = 7
 local TEXT_GAP = 6
 
 local overs = {}
@@ -77,7 +78,7 @@ end
 local function Over(button, slot)
     local over = SlotOver(button, slot)
     over.wand = B.View.EnchantBadge(over)
-    if B.Enchants.SLOTS[slot] then
+    if B.Enchants.SLOTS[slot] or slot == LEGS then
         over.enchant = B.View.EnchantText(over)
         PlaceText(over.enchant, button, slot)
     end

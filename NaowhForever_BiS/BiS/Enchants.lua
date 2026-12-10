@@ -25,6 +25,9 @@ local TEXT_ALL_STATS = ns.L("+%s Stats")
 -- Spell power enchants list healing and damage both: the same number is spell power, else the healing.
 local HEAL_AND_DAMAGE = "^%+(%d+) Healing, %+(%d+) Spell Damage$"
 local TEXT_SPELL_POWER, TEXT_HEALING = ns.L("+%s Spell Power"), ns.L("+%s Healing")
+local TWO_STATS = "^(.-) %+(%d+) and (.-) %+(%d+)$"
+local TWO_STATS_SHORT = "+%s %s, +%s %s"
+local NAMED = " %- (.+)$"
 local NONE = {}
 
 local order, byEnchant
@@ -32,6 +35,7 @@ local advice = {}
 local enchantable = {}
 local bestOf = {}
 local scratch = { specials = {} }
+local gameText = {}
 
 local function LevelFor(skill)
     for i = 1, #SKILL_LEVELS do
@@ -197,10 +201,25 @@ function E.Advise(slot)
     return a
 end
 
-function E.Text(current)
+local function GameText(current, link)
+    if gameText[current] then return gameText[current] end
+    local data = C_TooltipInfo.GetHyperlink(link)
+    local kind = Enum.TooltipDataLineType.ItemEnchantmentPermanent
+    for _, line in ipairs(data and data.lines or NONE) do
+        if line.type == kind and line.leftText then
+            local text = line.leftText
+            local a, x, b, y = text:match(TWO_STATS)
+            text = a and TWO_STATS_SHORT:format(x, a, y, b) or text:match(NAMED) or text
+            gameText[current] = text
+            return text
+        end
+    end
+end
+
+function E.Text(current, link)
     if not order then Index() end
     local spell = byEnchant[current]
-    if not spell then return nil end
+    if not spell then return link and GameText(current, link) end
     local enchant = ns.BiSEnchants[spell]
     if enchant.text and not enchant.proc then
         local all = enchant.text:match(ALL_STATS)
@@ -211,7 +230,7 @@ function E.Text(current)
     end
     -- A proc's text is a scoring average, so it shows the name instead, less "Enchant Boots - ".
     local name = C_Spell.GetSpellName(spell)
-    return name and (name:match(" %- (.+)$") or name)
+    return name and (name:match(NAMED) or name)
 end
 
 function E.ToDo(slot)
