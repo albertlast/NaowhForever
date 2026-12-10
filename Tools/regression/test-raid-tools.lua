@@ -89,16 +89,16 @@ do
     local onyxia = Named(RT.Raids, "OnyxiasLair").bosses[1]
     local barrow = Named(RT.Raids, "BarrowDeeps").bosses
     Check(onyxia.encounter == 1084, "Onyxia has her encounter ID")
-    Check(barrow[1].encounter == 0 and barrow[3].encounter == 0, "some Barrow Deeps bosses have none yet")
+    Check(barrow[4].encounter == 0 and barrow[3].encounter == 0, "some Barrow Deeps bosses have none yet")
     local function Add(boss, encounterID, time)
         local alert = Alerts.New()
         alert.boss, alert.encounterID, alert.times = boss, encounterID, { time }
         return Alerts.Add(alert)
     end
     Add(onyxia.name, 1084, 10)
-    Add(barrow[1].name, 0, 20)
+    Add(barrow[4].name, 0, 20)
     Add(barrow[3].name, 0, 30)
-    local off = Add(barrow[1].name, 0, 40)
+    local off = Add(barrow[4].name, 0, 40)
     off.enabled = false
     local function Times(list)
         local out = {}
@@ -108,7 +108,7 @@ do
     end
     Check(Times(Alerts.For(1084, "Onyxia", ME)) == "10", "a boss with an encounter ID matches by it")
     Check(Times(Alerts.For(1084, "Someone Else", ME)) == "10", "whatever name the fight starts under")
-    Check(Times(Alerts.For(9999, barrow[1].name, ME)) == "20", "a boss without one matches by name, and only its own")
+    Check(Times(Alerts.For(9999, barrow[4].name, ME)) == "20", "a boss without one matches by name, and only its own")
     Check(Times(Alerts.For(0, nil, ME)) == "", "an encounter with no ID or name matches nothing")
     local healer = { name = "tester", role = "healer", range = "ranged", class = "PRIEST" }
     local mage = Add(onyxia.name, 1084, 50)

@@ -18,7 +18,7 @@ ns.RaidTools.Raids = {
         { name = "The Wild King", npc = 250079, model = nil, encounter = 3349, abilities = { 1269047, 1269150, 1269532, 1269585, 1269603, 1294510, 1298874 } },
     } },
     { key = "BarrowDeeps", name = "The Barrow Deeps", bosses = {
-        { name = "Deepscar Matriarch", npc = 259867, model = nil, encounter = 0, abilities = {} },
+        { name = "Chillhowl", was = "Deepscar Matriarch", npc = 259867, model = nil, encounter = 3491, abilities = {} },
         { name = "Elder Tangleclaw", npc = 259904, model = nil, encounter = 3486, abilities = {} },
         { name = "Khalith the Dreadspinner", npc = 259902, model = nil, encounter = 0, abilities = {} },
         { name = "Well of Sorrow", npc = 259866, model = nil, encounter = 0, abilities = {} },
