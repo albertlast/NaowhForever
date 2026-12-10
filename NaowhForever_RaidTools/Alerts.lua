@@ -11,11 +11,12 @@ local ALERT_TAG = "alert"
 local NEW_NAME = "New reminder"
 local COPY_SUFFIX = " copy"
 
-local encounterOf = {}
+local encounterOf, renamed = {}, {}
 local upgraded = false
 for _, raid in ipairs(RT.Raids) do
     for _, boss in ipairs(raid.bosses) do
         if boss.encounter > 0 then encounterOf[boss.name] = boss.encounter end
+        if boss.was then renamed[boss.was] = boss.name end
     end
 end
 
@@ -109,6 +110,7 @@ function Alerts.Upgrade(alert)
         alert.phases = { alert.phase }
         alert.phase = nil
     end
+    alert.boss = renamed[alert.boss] or alert.boss
     for key, value in pairs(Alerts.New()) do
         if alert[key] == nil then alert[key] = value end
     end
@@ -196,7 +198,7 @@ function Alerts.Parse(line)
     alert.group = fields.group or ""
     alert.enabled = fields.on ~= "0"
     alert.encounterID = tonumber(fields.enc) or 0
-    alert.boss = fields.boss or ""
+    alert.boss = renamed[fields.boss] or fields.boss or ""
     alert.type = TYPES[(fields.type or ""):lower()] or "Text"
     alert.text = fields.text or ""
     alert.spellID = tonumber(fields.spell)

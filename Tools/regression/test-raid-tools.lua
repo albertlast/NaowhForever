@@ -87,18 +87,18 @@ do
     local RT = Fixture(false)
     local Alerts = RT.Alerts
     local onyxia = Named(RT.Raids, "OnyxiasLair").bosses[1]
-    local hyjal = Named(RT.Raids, "HyjalSummit").bosses
+    local barrow = Named(RT.Raids, "BarrowDeeps").bosses
     Check(onyxia.encounter == 1084, "Onyxia has her encounter ID")
-    Check(hyjal[1].encounter == 0 and hyjal[2].encounter == 0, "Hyjal's bosses have none yet")
+    Check(barrow[1].encounter == 0 and barrow[2].encounter == 0, "the Barrow Deeps' bosses have none yet")
     local function Add(boss, encounterID, time)
         local alert = Alerts.New()
         alert.boss, alert.encounterID, alert.times = boss, encounterID, { time }
         return Alerts.Add(alert)
     end
     Add(onyxia.name, 1084, 10)
-    Add(hyjal[1].name, 0, 20)
-    Add(hyjal[2].name, 0, 30)
-    local off = Add(hyjal[1].name, 0, 40)
+    Add(barrow[1].name, 0, 20)
+    Add(barrow[2].name, 0, 30)
+    local off = Add(barrow[1].name, 0, 40)
     off.enabled = false
     local function Times(list)
         local out = {}
@@ -108,12 +108,26 @@ do
     end
     Check(Times(Alerts.For(1084, "Onyxia", ME)) == "10", "a boss with an encounter ID matches by it")
     Check(Times(Alerts.For(1084, "Someone Else", ME)) == "10", "whatever name the fight starts under")
-    Check(Times(Alerts.For(9999, hyjal[1].name, ME)) == "20", "a boss without one matches by name, and only its own")
+    Check(Times(Alerts.For(9999, barrow[1].name, ME)) == "20", "a boss without one matches by name, and only its own")
     Check(Times(Alerts.For(0, nil, ME)) == "", "an encounter with no ID or name matches nothing")
     local healer = { name = "tester", role = "healer", range = "ranged", class = "PRIEST" }
     local mage = Add(onyxia.name, 1084, 50)
     mage.classes = { MAGE = true }
     Check(Times(Alerts.For(1084, "Onyxia", healer)) == "10", "a reminder for another class does not load")
+end
+
+-- A boss renamed in the raid data
+do
+    local RT = Fixture(false)
+    local Alerts = RT.Alerts
+    local saved = Alerts.New()
+    saved.boss, saved.times = "Anara Chillwind", { 15 }
+    table.insert(RT.Data().alerts, saved)
+    Alerts.List()
+    Check(saved.boss == "Priestess of the Eclipse", "a saved reminder moves to the boss's new name")
+    Check(Alerts.Encounter(saved) == 3341, "and fights under its encounter")
+    local _, imported = Alerts.Import("alert:Marks;boss:Elder Minderel;times:20;")
+    Check(imported.boss == "The Restoration of Ala'ro", "so does one imported under the old name")
 end
 
 -- The old addon
