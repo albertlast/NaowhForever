@@ -32,7 +32,8 @@ local function Fixture(class, settings)
         .. Slice("local function HunterAmmoLines(", "\nlocal function BagLines(")
         .. Slice("local function FieldLines(", "\nlocal function OnFlashLoop(")
         .. Slice("local function Check()", "\nlocal function Repair(")
-        .. "\nreturn Check, SoulShardLines"
+        .. Slice("local function OnRestingChanged()", "\nlocal function OnEvent(")
+        .. "\nreturn Check, SoulShardLines, OnRestingChanged, function() return snoozed end"
     local chunk = assert(loadstring(code)); setfenv(chunk, env)
     return chunk()
 end
@@ -90,6 +91,20 @@ Case("Soul Shards never remind another class", function()
     local Check = Fixture("PRIEST", { restockSoulShards = true, restockSoulShardsBelow = 3 })
     Check()
     assert(shown == nil)
+end)
+Case("a right-click snooze holds until you next enter or leave a town", function()
+    local Check, _, RestingChanged, Snoozed = Fixture("WARLOCK", { restockSoulShards = true, restockSoulShardsBelow = 3 })
+    state.resting = true
+    RestingChanged()
+    assert(shown == "town")
+    getfenv(Check).snoozed = true
+    Check()
+    assert(shown == nil and Snoozed(), "snoozed, nothing in town")
+    RestingChanged()
+    assert(shown == nil, "still in town, still snoozed")
+    state.resting = false
+    RestingChanged()
+    assert(not Snoozed() and shown == "item6265  0 / 3", "leaving town ends it")
 end)
 assert(source:find("local SOUL_SHARD = 6265", 1, true), "Soul Shard is item 6265")
 assert(Slice("local function Apply()", "\nlocal function ShowSample("):find("RequestItem(SOUL_SHARD)", 1, true),

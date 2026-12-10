@@ -95,9 +95,10 @@ local TEXT_NOTHING = ns.L("Nothing to check")
 local TEXT_BUYS = ns.L("; buys at vendors")
 local TEXT_STOCKED = "Nothing shows while you carry what you need."
 local TEXT_HUNTER_OFF = "Turn on Hunter Ammo Reminder below to get it."
+local TEXT_SNOOZE = ns.L("Right-click to hide until you next enter or leave a town.")
 
 local alert, flash, alertText
-local wasResting
+local wasResting, snoozed
 local atAuctionHouse = false
 local pendingItems = {}
 local restockRows, reagentRows, seenReagents = {}, {}, {}
@@ -327,10 +328,38 @@ local function Fill(view, lines)
         view.title:GetStringHeight() + view.text:GetStringHeight() + PAD_H)
 end
 
+local function HideAlert()
+    if alert then
+        flash:Stop()
+        alert:Hide()
+    end
+end
+
+local function SnoozeTip(self)
+    if not Parts.Tip(self, "ANCHOR_TOP") then return end
+    GameTooltip:SetText(TEXT_SNOOZE, T.fg.r, T.fg.g, T.fg.b)
+    GameTooltip:Show()
+end
+
+local function HideTip(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+
+local function Snooze(self, button)
+    if button ~= "RightButton" then return end
+    snoozed = true
+    HideTip(self)
+    HideAlert()
+end
+
 local function BuildAlert()
     alert = NewView(CreateFrame("Frame", "NaowhForeverRestock", UIParent))
     alert:SetMovable(true)
     alert:SetClampedToScreen(true)
+    alert:EnableMouse(false)
+    alert:SetScript("OnMouseUp", Snooze)
+    alert:SetScript("OnEnter", SnoozeTip)
+    alert:SetScript("OnLeave", HideTip)
 
     flash = alert:CreateAnimationGroup()
     flash:SetLooping("BOUNCE")
@@ -344,20 +373,18 @@ local function BuildAlert()
     ns.AlertStack(alert, STACK_ORDER, TEXT_ALERT, PAGE, PAGE .. ":restock")
 end
 
-local function HideAlert()
-    if alert then
-        flash:Stop()
-        alert:Hide()
-    end
-end
-
-local function ShowAlert(lines)
+local function ShowAlert(lines, sample)
     if not alert then BuildAlert() end
     local text = table.concat(lines, "\n")
     if text ~= alertText then
         alertText = text
         Fill(alert, lines)
     end
+    if not sample and not alert.passed and not InCombatLockdown() then
+        alert:SetPassThroughButtons("LeftButton")
+        alert.passed = true
+    end
+    alert:EnableMouse(not sample and alert.passed or false)
     if not alert:IsShown() then
         alert:Show()
         flash.loops = 0
@@ -366,7 +393,7 @@ local function ShowAlert(lines)
 end
 
 local function Check()
-    if not On() or InCombatLockdown() or (MerchantFrame and MerchantFrame:IsShown()) or atAuctionHouse then
+    if snoozed or not On() or InCombatLockdown() or (MerchantFrame and MerchantFrame:IsShown()) or atAuctionHouse then
         HideAlert()
         return
     end
@@ -451,6 +478,7 @@ end
 
 local function OnRestingChanged()
     local resting = IsResting()
+    if resting ~= wasResting then snoozed = nil end
     if not (resting and wasResting) then Check() end
     wasResting = resting
 end
@@ -526,7 +554,7 @@ end
 
 local function ShowSample()
     if not On() then return end
-    ShowAlert(SAMPLE)
+    ShowAlert(SAMPLE, true)
 end
 
 events:SetScript("OnEvent", OnEvent)
@@ -781,7 +809,8 @@ end
 loot:Card({
     id = "restock", name = "Restock Reminder", order = 50, switch = "restock",
     help = "When you reach a city or inn, a flashing list in the middle of the screen of what "
-        .. "you are short on. It stays up until you have what you need or leave. Move it "
+        .. "you are short on. It stays up until you have what you need or leave; right-click it to hide it "
+        .. "until then. Move it "
         .. "in the HUD Editor.",
     summary = RestockSummary,
     studio = { height = STAGE_H, states = STATES, new = NewPreview, paint = PaintPreview },

@@ -158,10 +158,13 @@ Case("with Food & Drink and Junk & Full Bags off, the bags are not scanned", fun
 end)
 Case("the alert is only redrawn when its lines change or the settings apply", function()
     local fills = 0
-    local alert = { IsShown = function() return true end }
+    local passes = 0
+    local alert = { IsShown = function() return true end, EnableMouse = function() end,
+        SetPassThroughButtons = function() passes = passes + 1 end }
     local env = setmetatable({
         alert = alert,
         Fill = function() fills = fills + 1 end,
+        InCombatLockdown = function() return false end,
     }, { __index = _G })
     local code = "local alertText\n" .. Slice("local function ShowAlert(", "\nlocal function Check()")
         .. "\nreturn ShowAlert, function() alertText = nil end"
@@ -175,6 +178,7 @@ Case("the alert is only redrawn when its lines change or the settings apply", fu
     Reset()
     ShowAlert({ "Food  2 left" })
     assert(fills == 3)
+    assert(passes == 1, "left-clicks pass through, set once")
     assert(Slice("local function Apply()", "\nend\n"):find("alertText = nil", 1, true),
         "a settings change redraws the alert in its new look")
 end)
