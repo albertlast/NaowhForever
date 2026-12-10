@@ -1,6 +1,49 @@
 # Changelog
 
-## Unreleased
+## 1.9.4
+
+### Added
+- Top Bar: the FPS / MS readout can show world latency in place of home latency. /nf → QoL →
+  Interface → Top Bar → FPS / MS → Latency.
+- Raid Tools: eight Hyjal Summit bosses now list their abilities, ready to turn into reminders (/nf
+  raid, Raids, Hyjal Summit).
+- Raid Tools: Hyjal Summit bosses now have their encounter IDs, so reminders fire at the right pull,
+  and three more bosses list their abilities (/nf raid, Raids, Hyjal Summit).
+- Raid Tools: Amethrax, Elder Tangleclaw and Sonya Darkhallow in the Barrow Deeps now have their
+  encounter IDs, so their reminders fire at the right pull (/nf raid, Raids, The Barrow Deeps).
+- Professions: Hide Merchant's Favor in the profession window's Filter menu, and a Merchant's Favor
+  switch in Recipes to Learn's Filter menu, to leave out the recipes the supply vendors sell for
+  Merchant's Favor.
+- The Market: Farm has a Loop every spot filter, so a loop runs through every herb, vein or camp in
+  the zone instead of only its richest 25. Market > Farm, filters under the zone list.
+- The Market: drag across a zone's map on Farm to loop only the spots inside that area, kept for
+  next time. Right-click the map to clear it. Market > Farm, the zone's map.
+- Group Finder: Search All Languages makes Refresh find groups listed in every language, not only
+  your game's. (Utilities > Group Finder > On the Group Finder)
+- Restock Reminder: right-click it to hide it until you next enter or leave a town (/nf > Bags, Loot
+  & Mail > Restock > Restock Reminder).
+
+### Changed
+- Raid Tools: Anara Chillwind is now Priestess of the Eclipse and Elder Minderel is The Restoration
+  of Ala'ro, as the game names those fights; reminders made for them move over.
+- Raid Tools: Hyjal Summit's bosses are listed in the order you meet them (/nf raid, Raids, Hyjal
+  Summit).
+- The Market: on Farm, clicking herb and vein pins picks several items to loop together, so you can
+  loop two ores and leave out a third. Click a picked one again to take it off. Market > Farm, click
+  a pin on the zone's map.
+- Raid Tools: the first Barrow Deeps boss is now Chillhowl, as the game names the fight, and its
+  reminders fire at the right pull; reminders made for Deepscar Matriarch move over (/nf raid,
+  Raids, The Barrow Deeps).
+
+### Fixed
+- Waypoint Pin: the pin and its arrow cost less to draw every frame.
+- Dungeon Quest Tracker: in a group it no longer redraws on every party quest change, roster change
+  or loot that leaves it the same.
+- Run Panel: money, XP, loot and trash kills in a run update its numbers without redrawing the whole
+  panel.
+- The character window now shows what armor kits and weapon chains do beside the slot, instead of
+  just "Enchanted", and shows the enchant on your legs (/nf, Character & Gear, Character & Inspect,
+  Enchant Text).
 
 ## 1.9.3
 
