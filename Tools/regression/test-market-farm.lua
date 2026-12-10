@@ -96,6 +96,15 @@ Check("the hidden list has it, kept for every character", #F.Hidden() == 1 and F
     and t.account.marketFarmHidden[765] == true)
 F.SetHidden(765, false)
 F.Zone(1)
+Check("every spot is on the loop with no area", #F.loop == 3)
+F.SetArea(1, { 0, 0, 0.5, 0.5 })
+F.Zone(1)
+Check("an area keeps the loop to the spots inside it, every spot still on the map", #F.spots == 3
+    and #F.loop == 2 and F.loop[1].kind == "herb" and F.loop[2].kind == "herb")
+Check("and is kept for every character, by map", t.account.marketFarmAreas[1][3] == 0.5 and F.Area(2) == nil)
+F.SetArea(1, nil)
+F.Zone(1)
+Check("clearing it loops the whole zone again", #F.loop == 3)
 rows = {}
 for _, zone in ipairs(F.Zones()) do rows[zone.map] = zone end
 Check("showing it again puts it back", #F.loop == 3 and rows[1].stops == 3 and rows[2] ~= nil and #F.Hidden() == 0)

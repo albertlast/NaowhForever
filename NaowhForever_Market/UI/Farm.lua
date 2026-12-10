@@ -16,6 +16,7 @@ local ROW_IN, GAP, SUB_GAP, BAR_H, SCROLL_IN = 8, 6, 4, 3, 4
 local PIN_MIN, PIN_GROW, PIN_RING = 10, 12, 2
 local LINE_THICK, LINE_ALPHA, LOCKED_ALPHA, PICKED_ALPHA, OTHER_ALPHA = 2, 0.55, 0.35, 0.3, 0.2
 local LAYER = 1
+local DRAG_MIN, AREA_FILL = 8, 0.08
 local OPEN_W, LOOP_W = 110, 120
 local KV_W, KV_NARROW_W = 150, 130
 local STRIP_FULL_W = 680
@@ -46,6 +47,8 @@ local TEXT_PICKED = ns.L("Gathered %s")
 local TEXT_LOOP_ONLY, TEXT_LOOP_ALL = ns.L("Click to loop only this"), ns.L("Click to loop everything")
 local TEXT_LOOP_ADD, TEXT_LOOP_DROP = ns.L("Click to add this to the loop"), ns.L("Click to take this off the loop")
 local TEXT_HIDE_HINT = ns.L("Right-click to hide this")
+local TEXT_AREA_HINT, TEXT_AREA_CLEAR = ns.L("Drag across the map to loop only an area"),
+    ns.L("Right-click the map to clear the area")
 local TEXT_HIDDEN, TEXT_SHOW_AGAIN, TEXT_SHOW_ALL = ns.L("Hidden (%d)"), ns.L("Click to show again"), ns.L("Show All")
 local TEXT_SCAN_PRICE = ns.L("at your last scan")
 local TEXT_NO_PRICE = ns.L("no scan price")
@@ -55,12 +58,13 @@ local FISH_ICON = "Interface\\Icons\\Trade_Fishing"
 local TEXT_SELL = ns.L("Sell %d")
 
 local page, zonePane, zoneScroll, zoneList, zoneNote, skillsText, main, mapHead, nameText, subText
-local canvas, strip, openButton, loopButton, hiddenRow
+local canvas, area, strip, openButton, loopButton, hiddenRow
+local drag = { active = false, x = 0, y = 0 }
 local filters = {}
 local zoneRows, pins, tiles, lines = {}, {}, {}, {}
 local picked = { map = nil, kind = nil, item = nil, only = nil }
 local active = false
-local DrawMap
+local DrawMap, DragStart
 
 local Page = { WIDTH = ZONES_W + PANE_GAP + STRIP_FULL_W + St.WINDOW_PAD * 2 }
 Market.Pages.farm = Page
@@ -217,6 +221,7 @@ local function LoopHint(item)
 end
 
 local function PinEnter(pin)
+    if drag.active then return end
     local spot = pin.spot
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:SetText(Farm.SpotName(spot, ""), 1, 1, 1)
@@ -236,14 +241,69 @@ local function PinEnter(pin)
         local m = T.muted
         GameTooltip:AddLine(LoopHint(spot.item), m.r, m.g, m.b)
     end
+    local m = T.muted
     if spot.item and (spot.kind == "herb" or spot.kind == "ore") then
-        local m = T.muted
         GameTooltip:AddLine(TEXT_HIDE_HINT, m.r, m.g, m.b)
     end
+    GameTooltip:AddLine(Farm.Area(picked.map) and TEXT_AREA_CLEAR or TEXT_AREA_HINT, m.r, m.g, m.b)
     GameTooltip:Show()
 end
 
+local function CursorAt()
+    local x, y = GetCursorPosition()
+    local scale = canvas:GetEffectiveScale()
+    local width, height = canvas:GetSize()
+    x = (x / scale - canvas:GetLeft()) / width
+    y = (canvas:GetTop() - y / scale) / height
+    return math.min(1, math.max(0, x)), math.min(1, math.max(0, y))
+end
+
+local function Box(x1, y1, x2, y2)
+    return { math.min(x1, x2), math.min(y1, y2), math.max(x1, x2), math.max(y1, y2) }
+end
+
+local function PlaceArea(x1, y1, x2, y2)
+    local width, height = canvas:GetSize()
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", canvas, "TOPLEFT", math.min(x1, x2) * width, -math.min(y1, y2) * height)
+    area:SetSize(math.max(1, math.abs(x2 - x1) * width), math.max(1, math.abs(y2 - y1) * height))
+    area:Show()
+end
+
+local function DragCancel()
+    canvas:SetScript("OnUpdate", nil)
+    drag.active = false
+end
+
+local function Dragging()
+    local x, y = CursorAt()
+    if IsMouseButtonDown("LeftButton") then
+        PlaceArea(drag.x, drag.y, x, y)
+        return
+    end
+    DragCancel()
+    local width, height = canvas:GetSize()
+    if math.abs(x - drag.x) * width >= DRAG_MIN and math.abs(y - drag.y) * height >= DRAG_MIN then
+        Farm.SetArea(picked.map, Box(drag.x, drag.y, x, y))
+    end
+    DrawMap()
+end
+
+function DragStart()
+    GameTooltip:Hide()
+    drag.active = true
+    drag.x, drag.y = CursorAt()
+    canvas:SetScript("OnUpdate", Dragging)
+end
+
+local function CanvasUp(_, button)
+    if button ~= "RightButton" or not Farm.Area(picked.map) then return end
+    Farm.SetArea(picked.map, nil)
+    DrawMap()
+end
+
 local function PinClicked(pin, button)
+    if drag.active then return end
     local spot = pin.spot
     if button == "RightButton" then
         if not spot.item or not (spot.kind == "herb" or spot.kind == "ore") then return end
@@ -289,10 +349,12 @@ local function NewPin()
     pin:SetScript("OnLeave", GameTooltip_Hide)
     pin:SetScript("OnClick", PinClicked)
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    pin:RegisterForDrag("LeftButton")
+    pin:SetScript("OnDragStart", DragStart)
     return pin
 end
 
-local function DrawPins(width, height)
+local function DrawPins(width, height, box)
     local n, most = 0, Farm.most or 0
     local showLocked = S.Get("farmLocked")
     for _, spot in ipairs(Farm.spots) do
@@ -305,7 +367,7 @@ local function DrawPins(width, height)
             pin:SetSize(size, size)
             local c = spot.can and KindColor(spot.kind) or T.muted
             pin.dot:SetVertexColor(c.r, c.g, c.b, 1)
-            local other = picked.only and not picked.only[spot.item]
+            local other = picked.only and not picked.only[spot.item] or box and not Farm.Inside(box, spot)
             pin:SetAlpha(other and OTHER_ALPHA or not spot.can and LOCKED_ALPHA or spot.picked and PICKED_ALPHA or 1)
             pin:SetFrameLevel(canvas:GetFrameLevel() + (spot.can and 2 or 1))
             pin:ClearAllPoints()
@@ -399,7 +461,9 @@ function DrawMap()
     end
     DrawTiles(info, scale)
     local width, height = canvas:GetSize()
-    DrawPins(width, height)
+    local box = Farm.Area(picked.map)
+    DrawPins(width, height, box)
+    if box then PlaceArea(box[1], box[2], box[3], box[4]) else area:Hide() end
     DrawLoop(width, height)
     local mapInfo = C_Map.GetMapInfo(picked.map)
     nameText:SetText(mapInfo and mapInfo.name or "")
@@ -625,6 +689,16 @@ local function BuildMain()
     canvas:SetPoint("TOP", mapHead, "BOTTOM", 0, -GAP)
     canvas:SetClipsChildren(true)
     ns.Border(canvas, St.BORDER_RGB)
+    canvas:EnableMouse(true)
+    canvas:RegisterForDrag("LeftButton")
+    canvas:SetScript("OnDragStart", DragStart)
+    canvas:SetScript("OnMouseUp", CanvasUp)
+    canvas:SetScript("OnHide", DragCancel)
+    area = CreateFrame("Frame", nil, canvas)
+    area:SetFrameLevel(canvas:GetFrameLevel())
+    ns.Solid(area, "BACKGROUND", T.accent, AREA_FILL):SetAllPoints()
+    ns.Border(area, T.accent)
+    area:Hide()
     BuildStrip()
 end
 

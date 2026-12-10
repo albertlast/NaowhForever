@@ -16,6 +16,7 @@ local SECONDS_PER_MINUTE, MINUTES_PER_HOUR, SECONDS_PER_HOUR = 60, 60, 3600
 local PERCENT = 100
 local TEXT_POOL = ns.L("Fishing pool")
 local HIDDEN = "marketFarmHidden"
+local AREAS = "marketFarmAreas"
 
 local itemOf, skinWorth, skinItem, catchWorth, catchItems = {}, {}, {}, {}, {}
 local zones, spots, loop = {}, {}, {}
@@ -344,11 +345,32 @@ local function Here(mapID)
     return { x = x, y = y }
 end
 
+function Farm.Inside(area, spot)
+    return spot.x >= area[1] and spot.x <= area[3] and spot.y >= area[2] and spot.y <= area[4]
+end
+
+function Farm.Area(mapID)
+    local areas = ns.AccountSettings()[AREAS]
+    return areas and areas[mapID]
+end
+
+function Farm.SetArea(mapID, area)
+    local account = ns.AccountSettings()
+    if not account[AREAS] then
+        if not area then return end
+        account[AREAS] = {}
+    end
+    account[AREAS][mapID] = area
+end
+
 local function Tour(mapID, width, height, items)
     wipe(loop)
     local left = {}
+    local area = Farm.Area(mapID)
     for _, spot in ipairs(spots) do
-        if spot.reach and spot.wanted and (not items or items[spot.item]) then left[#left + 1] = spot end
+        if spot.reach and spot.wanted and (not items or items[spot.item]) and (not area or Farm.Inside(area, spot)) then
+            left[#left + 1] = spot
+        end
     end
     if #left == 0 then return 0 end
     table.sort(left, Richest)

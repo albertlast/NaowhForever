@@ -609,6 +609,10 @@ NaowhForever_Market/
 - Loop every spot (`farmLoopAll`, off) lifts `LOOP_STOPS` from the map's loop only, so it runs every
   spot left after the filters; the zone list keeps rating each zone on its richest 25. Clicking pins
   picks a set of items to loop (`picked.only`), so a player can loop two ores and leave out a third.
+- Dragging across the zone's map (from empty map or a pin) draws an area, and the loop keeps only the
+  spots inside it; right-clicking empty map clears it. Areas are kept by map ID, account-wide
+  (`marketFarmAreas`), as map fractions. The zone list ignores areas: it rates the whole zone. A drag
+  under `DRAG_MIN` (8) pixels either way keeps the old area, so a click on a pin stays a click.
 - A loop shorter than `LOOP_MIN_SECONDS` (two minutes), a zone with a stop or two, would only wait on
   respawns, so its hour is rated as if it took that long.
 - Start Loop hands the loop to the shared waypoint route (`ns.PlaceWaypointRoute`), which places the
@@ -1850,3 +1854,6 @@ Resale and sell rate, with Record Gold on:
      vein and the map's line counts them; the zone's row in the list does not change. Click a vein pin, then a
      pin of another ore: the loop runs through both ores and the rest fade. Click one again: it leaves the loop.
      Start Loop follows it. No Lua error.
+185. On Farm, drag across part of a zone's map: a blue box stays, pins outside it fade and the loop runs only
+     inside it, with its stop count in the line above. Start a drag on a pin too: no click toggles it. Reload:
+     the box is still there. Right-click empty map: the box goes and the loop covers the zone again. No Lua error.
