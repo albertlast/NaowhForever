@@ -89,7 +89,7 @@ do
     local onyxia = Named(RT.Raids, "OnyxiasLair").bosses[1]
     local barrow = Named(RT.Raids, "BarrowDeeps").bosses
     Check(onyxia.encounter == 1084, "Onyxia has her encounter ID")
-    Check(barrow[1].encounter == 0 and barrow[2].encounter == 0, "the Barrow Deeps' bosses have none yet")
+    Check(barrow[1].encounter == 0 and barrow[3].encounter == 0, "some Barrow Deeps bosses have none yet")
     local function Add(boss, encounterID, time)
         local alert = Alerts.New()
         alert.boss, alert.encounterID, alert.times = boss, encounterID, { time }
@@ -97,7 +97,7 @@ do
     end
     Add(onyxia.name, 1084, 10)
     Add(barrow[1].name, 0, 20)
-    Add(barrow[2].name, 0, 30)
+    Add(barrow[3].name, 0, 30)
     local off = Add(barrow[1].name, 0, 40)
     off.enabled = false
     local function Times(list)

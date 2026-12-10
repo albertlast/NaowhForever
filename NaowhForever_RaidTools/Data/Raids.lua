@@ -19,13 +19,13 @@ ns.RaidTools.Raids = {
     } },
     { key = "BarrowDeeps", name = "The Barrow Deeps", bosses = {
         { name = "Deepscar Matriarch", npc = 259867, model = nil, encounter = 0, abilities = {} },
-        { name = "Elder Tangleclaw", npc = 259904, model = nil, encounter = 0, abilities = {} },
+        { name = "Elder Tangleclaw", npc = 259904, model = nil, encounter = 3486, abilities = {} },
         { name = "Khalith the Dreadspinner", npc = 259902, model = nil, encounter = 0, abilities = {} },
         { name = "Well of Sorrow", npc = 259866, model = nil, encounter = 0, abilities = {} },
-        { name = "Amethrax", npc = 259907, model = nil, encounter = 0, abilities = {} },
+        { name = "Amethrax", npc = 259907, model = nil, encounter = 3484, abilities = {} },
         { name = "Del'lynar Songwood", npc = 259911, model = nil, encounter = 0, abilities = {} },
         { name = "Ravus and Darlissa", npc = 259905, model = nil, encounter = 0, abilities = {} },
-        { name = "Sonya Darkhallow", npc = 259912, model = nil, encounter = 0, abilities = {} },
+        { name = "Sonya Darkhallow", npc = 259912, model = nil, encounter = 3490, abilities = {} },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
         { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 15847, 17086, 18392, 18435, 18500, 19633, 19983, 20019, 20279, 22191 } },
