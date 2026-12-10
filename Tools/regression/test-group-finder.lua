@@ -405,14 +405,16 @@ do
     check("the settings page declares Your Card, On the Group Finder, Messages and Players", #state.cards == 4
         and state.pages["Group Finder/Settings"] ~= nil and state.cards[1].id == "card" and state.cards[2].id == "finder"
         and state.cards[3].id == "messages" and state.cards[4].id == "players")
-    check("four switches each on the first two, the messages and their switches on the third, the warning on the fourth",
-        #state.cards[1].rows == 4 and #state.cards[2].rows == 4 and #state.cards[3].rows == 6
+    check("four switches on the first, five on the second, the messages and their switches on the third, the warning on the fourth",
+        #state.cards[1].rows == 4 and #state.cards[2].rows == 5 and #state.cards[3].rows == 6
         and #state.cards[4].rows == 1)
     check("Whisper on Invite starts off", state.defaults.inviteWhisper == false)
     check("the reply to whispers and the Avoid warning start off, from their switches in Core/Features.lua",
         state.defaults.autoReply == false and state.defaults.warnAvoided == false
         and state.env.NaowhForever.FEATURES.groupFinder.autoReply == false
         and state.env.NaowhForever.FEATURES.groupFinder.warnAvoided == false)
+    check("Search All Languages starts off, from its switch in Core/Features.lua", state.defaults.allLanguages == false
+        and state.env.NaowhForever.FEATURES.groupFinder.allLanguages == false)
     check("Set My Role starts off, from its switch in Core/Features.lua", state.defaults.autoRole == false
         and state.env.NaowhForever.FEATURES.groupFinder.autoRole == false)
     for _, card in ipairs(state.cards) do
@@ -1794,6 +1796,70 @@ do
     check("in a raid to raid chat", Whispers.PostLoot() == true and state.chat[#state.chat].channel == "RAID")
     state.S.Set("enabled", false)
     check("off: nothing listened to", state.events.CHAT_MSG_WHISPER == nil)
+end
+
+do
+    local state = Fixture()
+    local env = state.env
+    env.LFGUtil_GetFilteredActivities = function(category) return CATEGORY_ACTIVITIES[category] end
+    env.LFGBrowseFrame = {
+        CategoryDropdown = { value = 1, GetValue = function(self) return self.value end },
+        ActivityDropdown = { selectedValues = {} },
+    }
+    local available = { "enUS", "deDE", "frFR", "ruRU" }
+    env.C_LFGList.GetAvailableLanguageSearchFilter = function() return available end
+    local Search = state.GF.Search
+    local function Last() return state.searches[#state.searches] end
+
+    state.S.Set("enabled", true)
+    check("all languages off: no search", Search.AllLanguagesOn() == false and Search.AllLanguages() == false
+        and #state.searches == 0)
+    check("all languages off: no combat or lockdown events", state.events.PLAYER_REGEN_DISABLED == nil
+        and state.events.ADDON_RESTRICTION_STATE_CHANGED == nil)
+    state.S.Set("allLanguages", true)
+    check("on: combat and lockdown changes heard once", state.events.PLAYER_REGEN_DISABLED == 1
+        and state.events.PLAYER_REGEN_ENABLED == 1 and state.events.ADDON_RESTRICTION_STATE_CHANGED == 1)
+    local redrawn = 0
+    state.GF.Listen("allLanguages", function() redrawn = redrawn + 1 end)
+    state.Fire("PLAYER_REGEN_DISABLED")
+    check("and each one redraws the button", redrawn == 1)
+    state.ns.Apply()
+    check("a profile reload registers them once", state.events.PLAYER_REGEN_DISABLED == 1)
+    check("on: a search is allowed", Search.AllLanguagesOn() and Search.CanSearchAll())
+    env.LFGBrowseFrame.searching = true
+    check("not while the game's own search runs", Search.CanSearchAll() == false)
+    env.LFGBrowseFrame.searching = false
+    check("one search, of the category's activities", Search.AllLanguages() == true and #state.searches == 1
+        and Last()[1] == 1 and table.concat(Last()[7], ",") == table.concat(CATEGORY_ACTIVITIES[1], ","))
+    check("in every language the game offers", Count(Last()[4]) == 4 and Last()[4].enUS and Last()[4].deDE
+        and Last()[4].frFR and Last()[4].ruRU)
+    check("nothing else while it waits", Search.CanSearchAll() == false and Search.AllLanguages() == false
+        and #state.searches == 1)
+    state.Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    check("its results end the wait, but not the gap between searches", Search.CanSearchAll() == false)
+    state.Advance(5)
+    check("after the gap it can search again", Search.CanSearchAll())
+    env.LFGBrowseFrame.ActivityDropdown.selectedValues = { 3 }
+    check("the picked activities when there are some", Search.AllLanguages() == true and #Last()[7] == 1
+        and Last()[7][1] == 3)
+    state.Advance(15)
+    check("no answer in time ends the wait", Search.CanSearchAll())
+    env.LFGBrowseFrame.CategoryDropdown.value = 0
+    check("no category: no search", Search.CanSearchAll() == false and Search.AllLanguages() == false)
+    env.LFGBrowseFrame.CategoryDropdown.value = 1
+    state.combat = true
+    check("no search in combat", Search.CanSearchAll() == false)
+    state.combat = false
+    state.locked = true
+    check("chat lockdown hands the game its own Refresh", Search.AllLanguagesOn() == false)
+    state.locked = false
+    available = {}
+    check("no language offered: no search", Search.AllLanguages() == false)
+    available = { "enUS" }
+    state.S.Set("enabled", false)
+    check("the module off: no search", Search.AllLanguagesOn() == false and Search.AllLanguages() == false)
+    check("and no combat or lockdown events", state.events.PLAYER_REGEN_DISABLED == nil
+        and state.events.ADDON_RESTRICTION_STATE_CHANGED == nil)
 end
 
 print(("Listed answer: %d bytes."):format(SIZES.listed))

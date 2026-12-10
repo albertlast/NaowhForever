@@ -426,6 +426,7 @@ ns.FEATURES = {
         autoRole = false,
         autoReply = false,
         warnAvoided = false,
+        allLanguages = false,
     },
     account = {
         gameMenuButton = true,

@@ -48,6 +48,8 @@ page:Card({
     rows = {
         { key = "panelOpen", label = "Show the Side Panel", toggle = true, needs = On, why = OFF,
           help = "Shows the Naowh Forever panel to the right of the game's group finder." },
+        { key = "allLanguages", label = "Search All Languages", toggle = true, needs = On, why = OFF,
+          help = "Refresh finds groups listed in every language, not only your game's." },
         { key = "autoRole", label = "Set My Role When I Join", toggle = true, needs = On, why = OFF,
           help = "Sets your group role to the one the leader invited you as." },
         { key = "applySound", label = "Sound When Someone Applies", toggle = true, needs = On, why = OFF,

@@ -26,6 +26,7 @@ local S = ns.UI.ModuleSettings("groupFinder", {
     replyMessage = "Hi! We need %need% for %dungeon%. %loot%",
     lootRules = "",
     warnAvoided = F.warnAvoided,
+    allLanguages = F.allLanguages,
 })
 ns.GroupFinderSettings = S
 
