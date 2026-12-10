@@ -6,6 +6,7 @@
     <Script file="Data\VendorSellers.lua"/>
     <Script file="Data\VendorPrices.lua"/>
     <Script file="Data\CooldownRecipes.lua"/>
+    <Script file="Data\FavorRecipes.lua"/>
     <Script file="Data\ConsumableItems.lua"/>
     <Script file="Data\DisenchantValues.lua"/>
     <Script file="Data\EnchantSlots.lua"/>

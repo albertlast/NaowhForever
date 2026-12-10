@@ -29,7 +29,8 @@ local P = {
     Auctions = { Ready = function() return true end, Count = function() return 0 end },
 }
 local env = setmetatable({
-    NaowhForever = { L = function(text) return text end, Professions = P },
+    NaowhForever = { L = function(text) return text end, Professions = P,
+        RecipeFinder = { FavorOnly = function(r) return r.favor == true end } },
     C_Item = { GetItemInfo = Noop },
 }, { __index = _G })
 env._G = env
@@ -71,5 +72,31 @@ db.professionFilters[ALCHEMY] = { sortSkillUps = true, filterFavorite = false }
 W.profID = ALCHEMY
 Check("a profession saved before Highest Profit existed reads it as off",
     not F.Get("sortProfit") and F.Get("sortSkillUps"))
+
+W.profID = COOKING
+local favor = { spell = 3, source = "vendor", favor = true }
+local gold = { spell = 4, source = "vendor" }
+Check("an unlearned Merchant's Favor recipe shows by default", F.Passes(nil, favor) and F.Passes(nil, gold))
+F.Set("filterNoFavor", true)
+Check("Hide Merchant's Favor leaves out only the recipes the Favor vendors sell",
+    not F.Passes(nil, favor) and F.Passes(nil, gold) and F.Active() == 1)
+defaults.recipeFinder = false
+Check("with Unlearned Recipes off it neither filters nor counts", F.Passes(nil, favor) and F.Active() == 0)
+defaults.recipeFinder = true
+
+local data = { Professions = {} }
+setfenv(assert(loadfile("NaowhForever_ProfessionsData/RecipeData.lua")), { _G = { NaowhForever = data } })()
+setfenv(assert(loadfile("NaowhForever_Professions/Data/FavorRecipes.lua")), { _G = { NaowhForever = data } })()
+local vendorRecipes = {}
+for _, prof in pairs(data.RecipeData) do
+    for _, r in ipairs(prof.recipes) do
+        if r.source == "vendor" and r.recipe then vendorRecipes[r.recipe] = true end
+    end
+end
+local stale
+for item in pairs(data.Professions.FavorRecipes) do
+    if not vendorRecipes[item] then stale = item end
+end
+Check("every Merchant's Favor item is a vendor recipe in the recipe data", stale == nil)
 
 print("profession filters: " .. checks .. " checks passed")

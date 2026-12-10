@@ -125,10 +125,11 @@ local function Before(a, b)
     return a.r.spell < b.r.spell
 end
 
-local function Shown(r, prof, otherFaction)
+local function Shown(r, prof, otherFaction, favor)
     if ns.RecipeFinder.Learned(r.spell) then return false end
     if r.spec and not C_SpellBook.IsSpellKnown(r.spec) then return false end
     if not otherFaction and OtherFaction(r) then return false end
+    if not favor and ns.RecipeFinder.FavorOnly(r) then return false end
     return PassesSource(r) and Matches(r, prof)
 end
 
@@ -148,11 +149,11 @@ function Learnable.Collect()
     for _, key in ipairs(GROUPS) do wipe(groups[key]) end
     used = 0
     ReadProfessions()
-    local ignored, otherFaction = Ignored() or EMPTY, S.Get("learnOtherFaction")
+    local ignored, otherFaction, favor = Ignored() or EMPTY, S.Get("learnOtherFaction"), S.Get("learnFavor")
     for i = 1, profCount do
         local prof = profs[i]
         for _, r in ipairs(prof.data.recipes) do
-            if Shown(r, prof, otherFaction) then Add(r, prof, ignored[r.spell]) end
+            if Shown(r, prof, otherFaction, favor) then Add(r, prof, ignored[r.spell]) end
         end
     end
     for _, key in ipairs(GROUPS) do table.sort(groups[key], Before) end

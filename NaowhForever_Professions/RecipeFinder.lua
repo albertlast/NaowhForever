@@ -546,6 +546,10 @@ local function Requirement(r)
     return TEXT_REQUIREMENT:format(Hex(RowColor(r)), profName, Skill(r), Hex(T.muted), state.skill, state.max)
 end
 
+local function FavorOnly(r)
+    return r.source == "vendor" and P.FavorRecipes[r.recipe] == true
+end
+
 local function Tag(r)
     return SOURCE_TAG[r.source] or TEXT_UNKNOWN
 end
@@ -559,6 +563,7 @@ ns.RecipeFinder = {
     Describe = Describe,
     SoldBy = SoldBy,
     Tag = Tag,
+    FavorOnly = FavorOnly,
     Skill = Skill,
     Cost = Cost,
     Current = ReadProfession,

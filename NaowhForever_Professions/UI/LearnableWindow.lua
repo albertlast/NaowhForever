@@ -36,6 +36,7 @@ local TEXT_SEARCH = ns.L("Search recipes")
 local TEXT_FILTER, TEXT_FILTER_COUNT = ns.L("Filter"), ns.L("Filter (%d)")
 local TEXT_SOURCES = ns.L("Sources")
 local TEXT_OTHER_FACTION = ns.L("Other Faction")
+local TEXT_FAVOR = ns.L("Merchant's Favor")
 local TEXT_RESET = ns.L("Reset Filters")
 local TEXT_IGNORE = ns.L("Ignore")
 local TEXT_EMPTY = "None of your professions has recipes left to learn."
@@ -183,6 +184,7 @@ local function FiltersChanged()
         if S.Get(f.key) ~= S.Default(f.key) then n = n + 1 end
     end
     if S.Get("learnOtherFaction") ~= S.Default("learnOtherFaction") then n = n + 1 end
+    if S.Get("learnFavor") ~= S.Default("learnFavor") then n = n + 1 end
     return n
 end
 
@@ -235,6 +237,7 @@ end
 local function Reset()
     for _, f in ipairs(Learnable.SOURCES) do S.Set(f.key, S.Default(f.key)) end
     S.Set("learnOtherFaction", S.Default("learnOtherFaction"))
+    S.Set("learnFavor", S.Default("learnFavor"))
     Refilter()
 end
 
@@ -247,6 +250,7 @@ local function FilterMenu(_, root)
     for _, f in ipairs(Learnable.SOURCES) do root:CreateCheckbox(f.text, IsOn, Toggle, f.key) end
     root:CreateDivider()
     root:CreateCheckbox(TEXT_OTHER_FACTION, IsOn, Toggle, "learnOtherFaction")
+    root:CreateCheckbox(TEXT_FAVOR, IsOn, Toggle, "learnFavor")
     root:CreateButton(TEXT_RESET, Reset)
 end
 

@@ -11483,3 +11483,5 @@ L["Price Graph and the item charts also draw what an item you can craft cost to 
 L["Median price and craft cost each day"] = "Prix médian et coût d'artisanat par jour"
 L["Craft cost: %s"] = "Coût d'artisanat : %s"
 L["Profit after the cut: %s"] = "Bénéfice après la taxe : %s"
+L["Merchant's Favor"] = "Faveur marchande"
+L["Hide Merchant's Favor"] = "Masquer Faveur marchande"

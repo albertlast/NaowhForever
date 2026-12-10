@@ -245,13 +245,13 @@ end
 local function FilterMenu(_, root)
     root:CreateTitle(TEXT_FILTER)
     for _, f in ipairs(Filters.LIST) do
-        if not f.source then AddFilter(root, f) end
+        if not (f.source or f.favor) then AddFilter(root, f) end
     end
     root:CreateDivider()
     if S.Get("recipeFinder") and not W.linked then
         root:CreateTitle(TEXT_FROM)
         for _, f in ipairs(Filters.LIST) do
-            if f.source then AddFilter(root, f) end
+            if f.source or f.favor then AddFilter(root, f) end
         end
         root:CreateDivider()
     end

@@ -11475,3 +11475,5 @@ L["Price Graph and the item charts also draw what an item you can craft cost to 
 L["Median price and craft cost each day"] = "每日中位價與製作成本"
 L["Craft cost: %s"] = "製作成本：%s"
 L["Profit after the cut: %s"] = "扣除手續費後的利潤：%s"
+L["Merchant's Favor"] = "商人貢獻點"
+L["Hide Merchant's Favor"] = "隱藏商人貢獻點"

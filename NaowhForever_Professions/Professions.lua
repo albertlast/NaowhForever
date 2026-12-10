@@ -11,7 +11,7 @@ local S = ns.UI.ModuleSettings("professions", {
     skillUpPlanFull = F.skillUpPlanFull, skillUpPlanBuy = false,
     learnedRecipeVendors = F.learnedRecipeVendors,
     learnList = F.learnList, learnTrainer = true, learnVendor = true, learnQuest = true, learnDrop = false,
-    learnOtherFaction = false,
+    learnOtherFaction = false, learnFavor = true,
     recipeFinder = F.recipeFinder, rankAlert = F.rankAlert, bagReagents = F.bagReagents,
     bankReagents = F.bankReagents, vendorMaterials = F.vendorMaterials,
     craftOrders = F.craftOrders, orderTip = 10, altProfessions = F.altProfessions, altRecipeTooltip = false,
@@ -39,7 +39,7 @@ local S = ns.UI.ModuleSettings("professions", {
     guildCrafters = F.guildCrafters,
     filterMaterials = false, filterSkillUp = false, filterProfit = false,
     filterNotSelling = false, filterBoE = false, filterBoP = false, filterFavorite = false,
-    filterFromTrainer = false, filterFromVendor = false, filterFromDrop = false, filterFromQuest = false,
+    filterFromTrainer = false, filterFromVendor = false, filterFromDrop = false, filterFromQuest = false, filterNoFavor = false,
 })
 ns.ProfessionSettings = S
 ns.ProfBagChanges = 0

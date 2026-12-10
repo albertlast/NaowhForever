@@ -27,6 +27,7 @@ local FILTERS = {
     { key = "filterFromVendor", text = ns.L("Vendor"), source = "vendor" },
     { key = "filterFromDrop", text = ns.L("Drop"), source = "drop" },
     { key = "filterFromQuest", text = ns.L("Quest"), source = "quest" },
+    { key = "filterNoFavor", text = ns.L("Hide Merchant's Favor"), favor = true, divider = true },
 }
 for _, f in ipairs(FILTERS) do FILTERS[f.key] = f end
 local SOURCE_OF = { teacher = "trainer" }
@@ -59,7 +60,7 @@ end
 
 local function Available(f)
     return (not f.profit or Prices.ProfitShown()) and (not f.auctions or Auctions.Ready())
-        and (not f.source or S.Get("recipeFinder"))
+        and (not (f.source or f.favor) or S.Get("recipeFinder"))
 end
 
 local function FilterOn(f)
@@ -110,6 +111,7 @@ end
 local function PassesUnlearned(r)
     if FilterOn(FILTERS.filterMaterials) or FilterOn(FILTERS.filterNotSelling) then return false end
     if not PassesSource(r) then return false end
+    if FilterOn(FILTERS.filterNoFavor) and ns.RecipeFinder.FavorOnly(r) then return false end
     if FilterOn(FILTERS.filterProfit) then
         local read, made = R.OutputItem(r.spell)
         if not Profitable(r.spell, r.item or read, made) then return false end

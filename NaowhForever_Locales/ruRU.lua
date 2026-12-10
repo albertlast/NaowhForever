@@ -11473,3 +11473,5 @@ L["Price Graph and the item charts also draw what an item you can craft cost to 
 L["Median price and craft cost each day"] = "Медианная цена и стоимость изготовления по дням"
 L["Craft cost: %s"] = "Стоимость изготовления: %s"
 L["Profit after the cut: %s"] = "Прибыль после комиссии: %s"
+L["Merchant's Favor"] = "Торговое обязательство"
+L["Hide Merchant's Favor"] = "Скрыть «Торговое обязательство»"

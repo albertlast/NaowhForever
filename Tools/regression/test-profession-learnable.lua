@@ -26,6 +26,7 @@ Check("its default is read from the feature switches",
 local settings = {
     enabled = true, recipeFinder = true, learnList = true,
     learnTrainer = true, learnVendor = true, learnQuest = true, learnDrop = false, learnOtherFaction = false,
+    learnFavor = true,
 }
 local learned = { [2330] = true }
 local known = {}
@@ -42,6 +43,7 @@ local profInfo = {
 
 local SELLER_A = { 10, "Seller", "A", 1429, 40, 50 }
 local SELLER_H = { 11, "Vendeuse", "H", 1411, 40, 50 }
+local FAVOR_SELLER = { 12, "Quartermaster", "A", 1433, 40, 50 }
 
 local ns = {
     Lower = string.lower,
@@ -57,6 +59,7 @@ local ns = {
                 { spell = 2332, item = 2456, skill = 130, source = "trainer" },
                 { spell = 2333, item = 2457, skill = 140, source = "vendor", vendors = { SELLER_A } },
                 { spell = 2334, item = 2458, skill = 145, source = "vendor", vendors = { SELLER_H } },
+                { spell = 2341, item = 2465, skill = 142, source = "vendor", vendors = { FAVOR_SELLER } },
                 { spell = 2335, item = 2459, skill = 125, source = "drop" },
                 { spell = 2336, item = 2460, skill = 200, source = "quest",
                     quests = { { id = 1, name = "Horde Only", side = "H" } } },
@@ -77,6 +80,7 @@ local ns = {
 ns.RecipeFinder = {
     Learned = function(spell) return learned[spell] == true end,
     Skill = function(r) return r.skill end,
+    FavorOnly = function(r) return r.vendors ~= nil and r.vendors[1] == FAVOR_SELLER end,
     ForMe = function(fac) return fac:find(faction == "Horde" and "H" or "A", 1, true) ~= nil end,
     Describe = function(r)
         if r.vendors then return { { text = "Sold by:", para = true }, { text = "seller", npc = r.vendors[1] } } end
@@ -126,7 +130,8 @@ Check("Learnable now holds what your skill allows, by profession, then by skill"
     Spells(groups.ready) == "2338,2331,2657,2538")
 Check("the Artisan doctor's free recipe counts as a trainer's", groups.ready[1].r.source == "teacher")
 Check("Coming soon holds what is within ten points and under your cap", Spells(groups.soon) == "2332")
-Check("Needs more skill holds what is further off but under your cap", Spells(groups.later) == "2333")
+Check("Needs more skill holds what is further off but under your cap, Merchant's Favor recipes too",
+    Spells(groups.later) == "2333,2341")
 Check("Needs next rank holds what is past your cap", Spells(groups.rank) == "2337")
 Check("drops are off by default, as are recipes only the other faction sells or rewards",
     not Spells(groups.rank):find("2335") and not Spells(groups.later):find("2334")
@@ -144,6 +149,11 @@ Check("a rank further off is not noted", profs[3].rank == nil)
 level = 5
 profs = select(2, Learnable.Collect())
 Check("a rank you are not yet level for says so", profs[2].rankLevel == 10)
+
+settings.learnFavor = false
+Check("turning Merchant's Favor off leaves out the recipes only the Favor vendors sell",
+    Spells(Learnable.Collect().later) == "2333")
+settings.learnFavor = true
 
 settings.learnDrop, settings.learnOtherFaction = true, true
 groups = Learnable.Collect()
