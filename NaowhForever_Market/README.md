@@ -40,7 +40,7 @@ dock The Market's own window in the panel's place; the same tab again or the win
 back. Shift + drag moves the auction house with whatever is docked. Away from it, `/market` (or
 `/nfmarket`) or its key binding open that window, anywhere, with four tabs along the
 bottom: Farm, the zones where your Herbalism and Mining gather the most, a zone's map with every herb
-and vein priced, and a loop through it you can follow by waypoint (click a node to loop only its item); Reagents, what each reagent in your
+and vein priced, and a loop through it you can follow by waypoint (click nodes to loop only their items); Reagents, what each reagent in your
 bags goes into, in every profession, and whether crafting it beats selling it; Price Graph, any item in
 your scans, found by name or picked from your bags, with its median price each day over two weeks; and
 Ledger, once Record Gold is on, every character's gold over time, what it sold, bought, earned and spent,
@@ -606,6 +606,9 @@ NaowhForever_Market/
   zone's area alone read the richest spots as spread over the whole map, when they bunch together, and
   put the hour at a third of the loop's. At 25 stops a tour is a few hundred distances, cheap enough
   for every zone. The map's loop is then turned to start at the stop nearest you, which keeps its length.
+- Loop every spot (`farmLoopAll`, off) lifts `LOOP_STOPS` from the map's loop only, so it runs every
+  spot left after the filters; the zone list keeps rating each zone on its richest 25. Clicking pins
+  picks a set of items to loop (`picked.only`), so a player can loop two ores and leave out a third.
 - A loop shorter than `LOOP_MIN_SECONDS` (two minutes), a zone with a stop or two, would only wait on
   respawns, so its hour is rated as if it took that long.
 - Start Loop hands the loop to the shared waypoint route (`ns.PlaceWaypointRoute`), which places the
@@ -1843,3 +1846,7 @@ Resale and sell rate, with Record Gold on:
      searches as they go, then one table lists each item found once with its price and how many are listed, none
      over its search's max price. A click on a row searches Blizzard's Buy tab for it by name. Back shows the list's
      searches. Click Blizzard's Search during a Search All: it stops, keeping what it found. No Lua error.
+184. On Farm, pick a zone with more than 25 veins and tick Loop every spot: the loop line runs through every
+     vein and the map's line counts them; the zone's row in the list does not change. Click a vein pin, then a
+     pin of another ore: the loop runs through both ores and the rest fade. Click one again: it leaves the loop.
+     Start Loop follows it. No Lua error.

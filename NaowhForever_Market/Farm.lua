@@ -344,15 +344,17 @@ local function Here(mapID)
     return { x = x, y = y }
 end
 
-local function Tour(mapID, width, height, item)
+local function Tour(mapID, width, height, items)
     wipe(loop)
     local left = {}
     for _, spot in ipairs(spots) do
-        if spot.reach and spot.wanted and (not item or spot.item == item) then left[#left + 1] = spot end
+        if spot.reach and spot.wanted and (not items or items[spot.item]) then left[#left + 1] = spot end
     end
     if #left == 0 then return 0 end
     table.sort(left, Richest)
-    for i = #left, C.LOOP_STOPS + 1, -1 do left[i] = nil end
+    if not S.Get("farmLoopAll") then
+        for i = #left, C.LOOP_STOPS + 1, -1 do left[i] = nil end
+    end
     local yards = Route(left, width, height, loop)
     local at = Here(mapID)
     if not at then return yards end
@@ -441,7 +443,7 @@ local function FishZone(mapID)
     Farm.most = value
 end
 
-function Farm.Zone(mapID, kind, item)
+function Farm.Zone(mapID, kind, items)
     for i = #spots, 1, -1 do spotPool[#spotPool + 1] = table.remove(spots, i) end
     wipe(loop)
     cachedMap, Farm.kind = mapID, kind
@@ -452,7 +454,7 @@ function Farm.Zone(mapID, kind, item)
         return
     end
     local width, height = C_Map.GetMapWorldSize(mapID)
-    local yards = Tour(mapID, width, height, item)
+    local yards = Tour(mapID, width, height, items)
     local value, gain, work = 0, 0, 0
     for _, spot in ipairs(loop) do
         value, gain, work = value + spot.value, gain + spot.gain, work + spot.work

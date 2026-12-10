@@ -74,9 +74,12 @@ for _, zone in ipairs(F.Zones()) do
 end
 Check("the zone list rates a zone by the same loop", listed.perHour == F.loopPerHour
     and math.abs(listed.minutes - F.loopMinutes) < 1e-9)
-F.Zone(1, nil, 765)
+F.Zone(1, nil, { [765] = true })
 Check("a picked item loops only the spots that give it, every spot still on the map", #F.spots == 3
     and #F.loop == 1 and F.loop[1].id == SILVERLEAF and F.loopValue == 9 * 2)
+F.Zone(1, nil, { [765] = true, [2447] = true })
+Check("several picked items loop the spots of each", #F.loop == 2 and F.loop[1].kind == "herb"
+    and F.loop[2].kind == "herb")
 
 F.SetHidden(765, true)
 F.Zone(1)
@@ -202,6 +205,15 @@ for _, zone in ipairs(F.Zones()) do
     if zone.kind == "gather" then one[zone.map] = zone end
 end
 Check("and a zone is rated on those same stops", one[3].stops == 1 and one[3].value == 6 * wolf)
+t.ns.MarketSettings.Set("farmLoopAll", true)
+F.Zone(3)
+Check("Loop every spot takes every stop", #F.loop == 2 and F.loop[1].kind == "skin" and F.loop[2].kind == "skin")
+F.Changed()
+for _, zone in ipairs(F.Zones()) do
+    if zone.kind == "gather" then one[zone.map] = zone end
+end
+Check("while the zone is still rated on its richest", one[3].stops == 1)
+t.ns.MarketSettings.Set("farmLoopAll", false)
 t.M.C.LOOP_STOPS = 25
 F.Changed()
 F.Zone(3)

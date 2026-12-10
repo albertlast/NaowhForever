@@ -10,7 +10,7 @@ local Farm, Spark = Market.Farm, Market.Spark
 
 local TEXT_SIZE, SMALL_SIZE, BUTTON_H = St.TEXT_SIZE, St.SMALL_SIZE, St.BUTTON_H
 local ZONES_W, PANE_GAP, HEAD_H, ZONE_ROW_H, ZONE_ICON, ZONE_ICONS = 250, 12, 62, 52, 16, 5
-local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 152, 12, 7
+local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 172, 12, 8
 local MAP_HEAD_H, STRIP_H, STRIP_ICON, SPARK_W, SPARK_H = 44, 74, 40, 200, 40
 local ROW_IN, GAP, SUB_GAP, BAR_H, SCROLL_IN = 8, 6, 4, 3, 4
 local PIN_MIN, PIN_GROW, PIN_RING = 10, 12, 2
@@ -33,6 +33,7 @@ local TEXT_LOOP_TITLE = ns.L("%s loop")
 local TEXT_HERBS, TEXT_VEINS, TEXT_LOCKED = ns.L("Herbs"), ns.L("Veins"), ns.L("Nodes I can't gather yet")
 local TEXT_SKINS, TEXT_FISH = ns.L("Beasts to skin"), ns.L("Fishing")
 local TEXT_PLAN = ns.L("Plan at max skill")
+local TEXT_LOOP_EVERY = ns.L("Loop every spot")
 local TEXT_NOT_READY = ns.L("Farm needs Quality of Life (Glimmer's herb and vein map) and Professions turned on.")
 local TEXT_NO_ZONES = ns.L("No zone has anything for your skills. Learn Herbalism, Mining, Skinning or Fishing, or turn on what you gather below.")
 local TEXT_NEEDS = { herb = ns.L("Herbalism %d"), ore = ns.L("Mining %d"), skin = ns.L("Skinning %d"),
@@ -43,6 +44,7 @@ local TEXT_CAMP = ns.L("%d here, level %d to %d")
 local TEXT_NODE = ns.L("About %s a node")
 local TEXT_PICKED = ns.L("Gathered %s")
 local TEXT_LOOP_ONLY, TEXT_LOOP_ALL = ns.L("Click to loop only this"), ns.L("Click to loop everything")
+local TEXT_LOOP_ADD, TEXT_LOOP_DROP = ns.L("Click to add this to the loop"), ns.L("Click to take this off the loop")
 local TEXT_HIDE_HINT = ns.L("Right-click to hide this")
 local TEXT_HIDDEN, TEXT_SHOW_AGAIN, TEXT_SHOW_ALL = ns.L("Hidden (%d)"), ns.L("Click to show again"), ns.L("Show All")
 local TEXT_SCAN_PRICE = ns.L("at your last scan")
@@ -206,6 +208,14 @@ local function DrawTiles(info, scale)
     for i = n + 1, #tiles do tiles[i]:Hide() end
 end
 
+local function LoopHint(item)
+    local only = picked.only
+    if not only then return TEXT_LOOP_ONLY end
+    if not only[item] then return TEXT_LOOP_ADD end
+    local first = next(only)
+    return next(only, first) and TEXT_LOOP_DROP or TEXT_LOOP_ALL
+end
+
 local function PinEnter(pin)
     local spot = pin.spot
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
@@ -224,7 +234,7 @@ local function PinEnter(pin)
     end
     if spot.item and spot.reach and spot.kind ~= "fish" then
         local m = T.muted
-        GameTooltip:AddLine(spot.item == picked.only and TEXT_LOOP_ALL or TEXT_LOOP_ONLY, m.r, m.g, m.b)
+        GameTooltip:AddLine(LoopHint(spot.item), m.r, m.g, m.b)
     end
     if spot.item and (spot.kind == "herb" or spot.kind == "ore") then
         local m = T.muted
@@ -239,7 +249,10 @@ local function PinClicked(pin, button)
         if not spot.item or not (spot.kind == "herb" or spot.kind == "ore") then return end
         Farm.SetHidden(spot.item, true)
         if picked.item == spot.item then picked.item = nil end
-        if picked.only == spot.item then picked.only = nil end
+        if picked.only then
+            picked.only[spot.item] = nil
+            if not next(picked.only) then picked.only = nil end
+        end
         GameTooltip:Hide()
         return Page.Draw()
     end
@@ -248,8 +261,16 @@ local function PinClicked(pin, button)
         Page.DrawStrip()
         return
     end
-    picked.only = spot.item ~= picked.only and spot.item or nil
-    picked.item = picked.only
+    local only = picked.only
+    if only and only[spot.item] then
+        only[spot.item] = nil
+        if not next(only) then picked.only = nil end
+        picked.item = nil
+    else
+        picked.only = only or {}
+        picked.only[spot.item] = true
+        picked.item = spot.item
+    end
     DrawMap()
     PinEnter(pin)
 end
@@ -284,7 +305,7 @@ local function DrawPins(width, height)
             pin:SetSize(size, size)
             local c = spot.can and KindColor(spot.kind) or T.muted
             pin.dot:SetVertexColor(c.r, c.g, c.b, 1)
-            local other = picked.only and spot.item ~= picked.only
+            local other = picked.only and not picked.only[spot.item]
             pin:SetAlpha(other and OTHER_ALPHA or not spot.can and LOCKED_ALPHA or spot.picked and PICKED_ALPHA or 1)
             pin:SetFrameLevel(canvas:GetFrameLevel() + (spot.can and 2 or 1))
             pin:ClearAllPoints()
@@ -439,8 +460,10 @@ end
 local function FilterClicked(filter)
     S.Set(filter.key, not S.Get(filter.key))
     PaintFilter(filter)
-    Farm.Changed()
-    picked.item, picked.only = nil, nil
+    if filter.key ~= "farmLoopAll" then
+        Farm.Changed()
+        picked.item, picked.only = nil, nil
+    end
     Page.Draw()
 end
 
@@ -516,6 +539,7 @@ local function BuildZones()
     NewFilter(box, "farmFish", TEXT_FISH, 4)
     NewFilter(box, "farmLocked", TEXT_LOCKED, 5)
     NewFilter(box, "farmPlan", TEXT_PLAN, 6)
+    NewFilter(box, "farmLoopAll", TEXT_LOOP_EVERY, 7)
     hiddenRow = CreateFrame("Button", nil, box)
     hiddenRow:SetHeight(FILTER_H)
     hiddenRow:SetPoint("TOPLEFT", ROW_IN, -(ROW_IN + (HIDDEN_ROW - 1) * FILTER_H))
