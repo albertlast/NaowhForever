@@ -40,6 +40,7 @@ local TEXT_ONLY = ns.L("Only %d of %d available; %s")
 local TEXT_BUNDLE = ns.L("Buys %d; %s")
 local TIP_BUY_HELP = ns.L("Buys this Shopping List shortage from the current vendor.")
 local TIP_BUY_ALL_HELP = ns.L("Buys every Shopping List shortage sold by this vendor.")
+local TIP_AUCTION = ns.L("Your last scan has it for %s each on the auction house.")
 
 local View = {}
 P.ShoppingVendorView = View
@@ -71,6 +72,11 @@ local function OnRowEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
     GameTooltip:SetItemByID(self.item)
+    local price = self.auction and ns.AuctionPrice and ns.AuctionPrice(self.item)
+    if price then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(TIP_AUCTION:format(Text.Money(price)), T.muted.r, T.muted.g, T.muted.b, true)
+    end
     GameTooltip:Show()
 end
 
@@ -121,7 +127,7 @@ local function Fill(list)
         local row = (entry or rows[index]) and (rows[index] or NewRow(index))
         if entry then
             local name = Shopping.ItemName(entry.itemID) or (TEXT_ITEM .. entry.itemID)
-            row.item = entry.itemID
+            row.item, row.auction = entry.itemID, entry.auction
             row.icon:SetTexture(C_Item.GetItemIconByID(entry.itemID))
             row.name:SetText(TEXT_ROW:format(entry.want, name))
             local cost = Text.Short(entry.cost)
@@ -135,7 +141,7 @@ local function Fill(list)
             Widgets.EnableButton(row.buy, not V.Waiting() and GetMoney() >= entry.cost)
             row:Show()
         elseif row then
-            row.item = nil
+            row.item, row.auction = nil, nil
             row:Hide()
         end
     end

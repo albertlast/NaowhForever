@@ -11162,3 +11162,4 @@ L["Selected modules now follow %s. Reload now to finish?"] = true
 L["Unchecked modules keep their settings on updates."] = true
 L["Choose Modules"] = true
 L["Settings and positions for selected modules"] = true
+L["Your last scan has it for %s each on the auction house."] = true

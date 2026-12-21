@@ -614,6 +614,37 @@ P.Shopping.VendorMaterials, P.VendorReagents = listed, nil
 merchantItems[3], merchantItems[4], merchantItems[5] = nil, nil, nil
 P.Settings.Set("shoppingVendorAuto", false)
 
+-- A material the last scan has cheaper on the auction house goes on the list's auction side, but a merchant
+-- that sells it still offers it: Deathweed at 72c listed against 95c at the poison vendor was never offered
+-- at the vendor. A click buys it there; Buy Vendor Items Automatically does not.
+local vendorSide, auctionSide = {}, { { item = 111, qty = 3 } }
+P.Shopping.VendorMaterials = function() return vendorSide, auctionSide end
+P.Settings.Set("shoppingVendorAuto", true)
+Fresh(0, 0)
+Visit()
+list = V.ShoppingNeeds()
+check("an open merchant offers a Shopping List material routed to the auction house",
+    #list == 1 and list[1].itemID == 111 and list[1].auction == true and list[1].count == 5)
+check("Buy Vendor Items Automatically buys nothing that the list routed to the auction house",
+    #purchases == bought)
+check("but a click on Buy buys it at the merchant", V.BuyShoppingItem(111) == true and BoughtOf(111) == 5)
+Land()
+check("and it counts on the Shopping List once it lands", drops[111] == 5)
+Leave()
+
+vendorSide = { { item = 222, qty = 2 } }
+Fresh(0, 0)
+Visit()
+check("beside a vendor-routed material, the automatic buy takes only that one",
+    BoughtOf(222) == 5 and BoughtOf(111) == 0)
+Land()
+list = V.ShoppingNeeds()
+check("the merchant lists the vendor-routed ones first, then the auction-routed ones",
+    list[1].itemID == 222 and not list[1].auction and list[2].itemID == 111 and list[2].auction)
+Leave()
+P.Settings.Set("shoppingVendorAuto", false)
+P.Shopping.VendorMaterials = listed
+
 local file = assert(io.open("NaowhForever_Professions/UI/ShoppingWindow.lua", "rb"))
 local source = file:read("*a")
 file:close()

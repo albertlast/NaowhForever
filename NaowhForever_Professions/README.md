@@ -913,6 +913,12 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   It is built only while the setting is on and a matching merchant is open. Buying is click-driven unless
   Buy Vendor Items Automatically is on; merchant stack sizes and limited stock are respected, and the
   close button dismisses it until another merchant opens.
+- The window also lists the auction-routed materials the open merchant sells, after the vendor-routed ones,
+  and a row's tooltip gives the scan price that routed it. The route compares a vendor price with the
+  scan's lowest listing, which a list needing many may not get: Deathweed at 72c against 95c at the
+  poison vendor was never offered there, and the player standing at the vendor could not buy it through
+  the list. Buy and Buy All take these rows too, as clicks; Buy Vendor Items Automatically
+  buys only the vendor-routed ones, so gold is spent unasked only where the route said to.
 - Buy Vendor Items Automatically (`shoppingVendorAuto`) is off by default. It needs Vendor Items on
   Shopping List and registers nothing of its own.
 - A real `MERCHANT_SHOW` arms it. The first time that merchant sells something on Buy from Vendor, it buys

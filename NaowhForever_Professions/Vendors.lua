@@ -340,9 +340,8 @@ local function Find(itemID)
     end
 end
 
-local function ShoppingNeeds(onlyItem, lessOwned)
-    local n, total = 0, 0
-    for _, material in ipairs(P.Shopping.VendorMaterials()) do
+local function AddNeeds(materials, auction, onlyItem, lessOwned, n, total)
+    for _, material in ipairs(materials or {}) do
         if not onlyItem or material.item == onlyItem then
             local index, price, stack, available = Find(material.item)
             local want = index and material.qty - (lessOwned and P.Shopping.Uncounted(material.item) or 0)
@@ -353,7 +352,7 @@ local function ShoppingNeeds(onlyItem, lessOwned)
                     n = n + 1
                     local entry = shoppingPool[n] or {}
                     shoppingPool[n] = entry
-                    entry.index, entry.itemID = index, material.item
+                    entry.index, entry.itemID, entry.auction = index, material.item, auction
                     entry.want, entry.count = want, buys * stack
                     entry.cost, entry.short = buys * price, available >= 0 and buys * stack < want
                     shoppingList[n] = entry
@@ -362,6 +361,13 @@ local function ShoppingNeeds(onlyItem, lessOwned)
             end
         end
     end
+    return n, total
+end
+
+local function ShoppingNeeds(onlyItem, lessOwned, vendorOnly)
+    local vendor, auction = P.Shopping.VendorMaterials()
+    local n, total = AddNeeds(vendor, false, onlyItem, lessOwned, 0, 0)
+    if not vendorOnly then n, total = AddNeeds(auction, true, onlyItem, lessOwned, n, total) end
     for i = n + 1, #shoppingList do shoppingList[i] = nil end
     return shoppingList, total
 end
@@ -443,7 +449,7 @@ end
 
 function AutoBuy()
     if not (autoArmed and AutoOn()) or waiting then return end
-    local list, total = ShoppingNeeds(nil, true)
+    local list, total = ShoppingNeeds(nil, true, true)
     if #list == 0 then return end
     autoArmed = false
     if total >= MERCHANT_HIGH_PRICE_COST then

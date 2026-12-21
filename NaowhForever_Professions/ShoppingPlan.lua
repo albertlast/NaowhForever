@@ -316,8 +316,8 @@ local function Materials()
 end
 
 local function VendorMaterials()
-    local _, _, _, materials = Materials()
-    return materials
+    local auction, _, _, materials = Materials()
+    return materials, auction
 end
 
 local function Drop(item, qty)
